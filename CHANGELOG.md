@@ -14,7 +14,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added (onboarding guidance)
 
-- **Nine answers per recommendation, plus a glossary and a learning path.** `OnboardingGuideBuilder` derives what, why, prerequisites, role, licence, impact, risk, evidence and recovery from the recommendation, the collected licences and each operation's reversibility; a missing licence reads as blocked rather than as a footnote. The glossary has 19 terms and the learning path has seven stages with the artefact each produces. Six tests. No in-app wizard or glossary page yet.
+- **Nine answers per recommendation, plus a glossary and a learning path.** `OnboardingGuideBuilder` derives what, why, prerequisites, role, licence, impact, risk, evidence and recovery from the recommendation, the collected licences and each operation's reversibility; a missing licence reads as blocked rather than as a footnote. The glossary has 19 terms and the learning path has seven stages with the artefact each produces; the Help Center now lists both and searches them alongside the existing articles. Six tests, plus a compile-checked Help view. No step-by-step wizard or hands-on labs yet.
 
 ### Added (store migration)
 

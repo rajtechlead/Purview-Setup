@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using PurviewCopilot.Application.Guidance;
 using PurviewCopilot.UI.Mvvm;
 
 namespace PurviewCopilot.UI.ViewModels;
@@ -36,7 +37,17 @@ public sealed class HelpViewModel : PageViewModel
 
     public ICommand ApplyFilterCommand { get; }
 
-    public static IReadOnlyList<HelpTopic> Topics { get; } = new[]
+    public static IReadOnlyList<HelpTopic> Topics { get; } = BuildTopics();
+
+    private static IReadOnlyList<HelpTopic> BuildTopics() => Articles
+        .Concat(OnboardingGuideBuilder.Glossary.Select(term => new HelpTopic(
+            term.Term, "Glossary", $"{term.Meaning} Applies to: {term.AppliesTo}.")))
+        .Concat(OnboardingGuideBuilder.LearningPath.Select(stage => new HelpTopic(
+            $"Stage {stage.Order} — {stage.Name}", "Learning path",
+            $"Outcome: {stage.Outcome} Artefact to keep as evidence: {stage.Evidence}.")))
+        .ToArray();
+
+    private static readonly IReadOnlyList<HelpTopic> Articles = new[]
     {
         new HelpTopic("What is Microsoft Purview?", "Foundations",
             "Microsoft Purview is Microsoft's data security, compliance and governance platform. It brings together sensitivity labels, data loss prevention, retention, records management, audit, insider risk, eDiscovery and data security posture management (DSPM) in one portal at purview.microsoft.com. It also includes a data map for cataloguing data across clouds and on-premises sources. This tool assesses the security and compliance half of Purview by reading configuration through Microsoft Graph and Security & Compliance PowerShell; it never changes anything unless you build, simulate and approve a change plan."),
