@@ -1,0 +1,6 @@
+FindingID,RepoID,FileHash,Finding,Evidence,Severity,Exploitability,DataOrTenantImpact,Mitigation,Disposition,Quarantined
+SEC-REV-001,EXT-017,,Documented install one-liner using iex/irm and an ASR loopback download example,"Markdown labs (Lab 11, Lab 6)",Medium,Requires a human to run a documented command,None from this product: repository not used,Rejected repository; no file imported,REJECTED,No
+SEC-REV-002,EXT-012,,Packaged zip and partner-API shared-key collector,Information Protection script and zip,Low,Would require executing unlicensed script with a key,None: not executed or imported,No licence; not used,REJECT-LICENCE,No
+SEC-REV-003,EXT-007/EXT-015/EXT-024,,Base64 use reported by scan,"PFX input (EXT-015), image validation (EXT-024); no code copied",Info,None,None,Reviewed in context; false positive,FALSE POSITIVE,No
+SEC-REV-004,EXT-001/EXT-010/EXT-019/EXT-026/EXT-027,,Binary PNG bytes matched iex/amsi text patterns,Image files read as text during scan,Info,None,None,Binary files excluded from review; nothing imported,FALSE POSITIVE,No
+SEC-REV-005,EXT-003,,No secrets found; GitHub OIDC trust and broad app permissions claimed,README and workflow inspection,Info,Would be relevant only if the action were adopted,No permissions granted,Not adopted,REFERENCE-ONLY,No

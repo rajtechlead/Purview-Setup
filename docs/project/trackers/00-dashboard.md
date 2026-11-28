@@ -10,8 +10,8 @@ here; no requirement count or status is duplicated elsewhere. Last verified **27
 | Branch state | `main` |
 | Requirements tracked | 158 (135 migrated, 23 added for the current master prompt and adopted review capability) |
 | Automated tests | 356 total: 350 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
-| Evidence index | [04](04-test-evidence.csv) holds 102 runnable rows covering all 69 Tested requirements. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
-| Public repositories | [09](09-public-repository-review.md) records all 27 proposed repositories, their licence, activity, verification and adopt/reject decision. |
+| Evidence index | [04](04-test-evidence.csv) holds 102 runnable rows; 101 cover the 68 Tested requirements and TE-102 records the Partial MON-05 slice. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
+| Public repositories | [third-party dashboard](third-party-research/00-third-party-review-dashboard.md) records exactly 27 `EXT` rows with immutable SHAs, licence, verification and decision; inventory is CSV. |
 | Open-item ledger | [08](08-completion-ledger.md) lists every Partial (12), Unsupported (7) and Blocked (1) requirement with what is real and the exact input needed to close it. |
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
 
@@ -125,10 +125,10 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 
 | Status | Count | Share |
 | --- | --- | --- |
-| Tested | 69 | 44% |
+| Tested | 68 | 43% |
 | Implemented (build-verified or documented) | 49 | 31% |
 | Simulated (code + tests, no live verification) | 20 | 13% |
-| Partial | 12 | 8% |
+| Partial | 13 | 8% |
 | Unsupported | 7 | 4% |
 | Blocked | 1 | 1% |
 | **Total** | **158** | |

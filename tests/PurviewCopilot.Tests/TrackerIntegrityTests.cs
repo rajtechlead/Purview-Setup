@@ -215,33 +215,37 @@ public class TrackerIntegrityTests
     }
 
     [Fact]
-    public void PublicRepositoryReviewCoversEveryProposedRepositoryOnce()
+    public void PublicRepositoryInventoryHasExactlyTwentySevenDecidedRows()
     {
-        var slugs = new[]
+        var rows = ReadCsv("docs/project/third-party-research/01-repository-inventory.csv");
+
+        Assert.Equal(27, rows.Count);
+        Assert.Equal(27, rows.Select(r => r["RepoID"]).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(27, rows.Select(r => r["URL"]).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(Enumerable.Range(1, 27).Select(i => $"EXT-{i:000}"), rows.Select(r => r["RepoID"]));
+
+        var decisions = new[]
         {
-            "microsoft/purview-data-governance-masterclass", "Niki9001/purview-unified-sdk",
-            "microsoft/PurviewIntegrations", "jcordtz/microsoft-purview-stuff",
-            "Macula-Systems-LLC/purview-automation", "givenscj/mslearn-purview",
-            "dannystewart/purviewer", "ByteEngr/Purview-Compliance-Baselines",
-            "mrobson1975/purview-api-cookbook", "Sanjanadhananjayaa/Microsoft-Purview-Sandbox",
-            "GarthVDW/m365-purview-dlp-enable-sensitivity-labels", "ProfKaz/MicrosoftPurviewTools",
-            "olafwrieden/microsoft-purview-network-isolated-deployment", "CoC-MS/ALSO-Microsoft-Security-Purview",
-            "s0undsystem/DLP-as-Code", "seyed-nouraie/Purview-Tools", "technofocus-pte/dplymntgdsdepth",
-            "Halhebshi/Purview-Copilot-Security-Lab", "imrajankumar95/microsoft-365-enterprise-rollout",
-            "Solomon-Botchway/Microsoft-365-Full-Administration-Purview-Lab-Portfolio",
-            "SamKloosK/purview-as-code", "JasSuri/msec-deployment-assistant", "CoC-MS/security-template",
-            "ganymededl/purview-copilot-walkthrough-kit", "Compcode1/sharepoint-purview",
-            "ejiroifie/azure-m365-secure-office-project", "JordanSTodd/enterprise-cloud-ai-governance"
+            "ADOPT-PORT", "ADOPT-OPTIONAL-ADAPTER", "ADOPT-DESIGN-ONLY", "REFERENCE-ONLY",
+            "REJECT-SECURITY", "REJECT-LICENCE", "REJECT-STALE", "REJECT-LOW-VALUE", "NOT-ACCESSIBLE"
         };
 
-        var review = File.ReadAllText(Path.Combine(Root, "docs/project/trackers/09-public-repository-review.md"));
-
-        Assert.Equal(slugs.Length, slugs.Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        foreach (var slug in slugs)
+        foreach (var row in rows)
         {
-            var url = $"https://github.com/{slug}";
-            Assert.Single(System.Text.RegularExpressions.Regex.Matches(review, System.Text.RegularExpressions.Regex.Escape(url)).Cast<System.Text.RegularExpressions.Match>());
+            Assert.Contains(row["PrimaryDecision"], decisions);
+            Assert.False(string.IsNullOrWhiteSpace(row["Reason"]), $"{row["RepoID"]} has no decision reason.");
+            Assert.False(string.IsNullOrWhiteSpace(row["SecondaryUse"]), $"{row["RepoID"]} has no secondary-use disposition.");
+            Assert.Matches("^[0-9a-f]{40}$", row["SnapshotSHA"]);
+            Assert.False(string.IsNullOrWhiteSpace(row["Licence"]), $"{row["RepoID"]} has no licence disposition.");
+            Assert.False(string.IsNullOrWhiteSpace(row["Reviewer"]));
+            Assert.Equal("2026-11-28", row["ReviewDate"]);
         }
+
+        var adopted = rows.Where(r => r["PrimaryDecision"].StartsWith("ADOPT", StringComparison.Ordinal)).ToList();
+        Assert.All(adopted, row => Assert.False(string.IsNullOrWhiteSpace(row["LicenceEvidencePath"])));
+
+        var provenance = ReadCsv("docs/project/third-party-research/03-license-provenance.csv");
+        Assert.Contains(provenance, p => p["RepoID"] == "EXT-007" && p["Licence"].StartsWith("MIT", StringComparison.Ordinal));
     }
 
     [Fact]

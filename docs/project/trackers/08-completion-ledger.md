@@ -1,6 +1,6 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 28 November 2026: 69 Tested, 49 Implemented, 20 Simulated, **12 Partial**,
+Status counts on 28 November 2026: 68 Tested, 49 Implemented, 20 Simulated, **13 Partial**,
 **7 Unsupported**, **1 Blocked** (157 total). `SEC-17` moved from Partial to Implemented when the
 release job gained checksums and attested provenance, so the open list is 12, not 15.
 
@@ -23,6 +23,7 @@ exercises it; the blocker column says what this repository cannot supply on its 
 | `IDN-03` | Certificate-based app-only automation identity exists. | There is no interactive user identity to separate from the automation registration. | `IDN-01`, then a separation test proving no shared credential or permission set. |
 | `CHG-05` | Reversibility is declared per operation and the gate blocks irreversible work until risk acceptance; `IrreversibilityGateTests`. | The catalog has no legal-hold, disposition, deletion or encryption operations, so those effects cannot be marked truthfully. Labelling existing "keep" policies would be false evidence. | Real operations for those four effects, classification and gate tests, and tenant verification. |
 | `GOV-01` | Nine guided answers, 19 glossary terms, seven-stage learning path and three hands-on labs; `OnboardingGuideTests` (7). | The multi-step onboarding wizard is not built. | Wizard UI plus a Windows render check. |
+| `MON-05` | Offline CSV/JSON audit parsing, analysis and CLI report with seven tests. | No WPF import/preview/drill-down/export/delete path, no encrypted import history, no column mapping or large-file streaming. | Complete the WPF vertical slice, persistence and acceptance tests from the unified delivery prompt; tenant APIs are not required. |
 | `SRV-07` | Typed collaboration client with `If-Match`, staged approval, audit and members; eight end-to-end HTTP tests. | The WPF screens still use local services; shared-mode sign-in needs `IDN-01`. | `IDN-01`, then wire sign-in, tenant selection, publish and approve through the client. |
 
 ## Unsupported (7)

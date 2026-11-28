@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Changed (third-party review reconciled to the delivery prompt)
+
+- **The 27-repository review now has one canonical evidence set.** `docs/project/third-party-research/` holds 27 `EXT` rows with immutable HEAD SHAs, licence/provenance, security, API and integration registers; the earlier summary doc was removed. The adopted audit-insights capability is recorded as design-only with no code copied. `MON-05` was corrected from Tested to Partial because the prompt requires a WPF vertical slice, which is the next task in `NEXT-SESSION.md`.
+
 ### Added (offline audit-log insights, MON-05)
 
 - **Exported Purview audit logs can now be investigated without a tenant.** `pgc audit-insights --file <csv|json>` parses a Unified Audit Log locally and reports event/user/IP counts, the time range, top operations and users, and findings for bulk downloads (20 in 30 minutes), after-hours activity and sensitive mailbox/sharing operations. CSV, Graph-style JSON, quoted cells and malformed rows are covered by seven tests. The capability was chosen after reviewing 27 public repositories; `docs/project/trackers/09-public-repository-review.md` records every licence, verification and decision, and no third-party code, binary or asset was copied.
