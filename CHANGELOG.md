@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Added (release publication)
+
+- **Tag builds now publish a release with hashes and attested provenance.** The new `release` job writes `SHA256SUMS` for the executable, MSIX, SBOM and release manifest, attests build provenance with GitHub's attestation service, and creates the GitHub release with every asset. SBOM and provenance were already produced by CI; they were never published together with hashes. Authenticode signing remains blocked on a certificate.
+
 ### Added (hands-on labs)
 
 - **Three guided labs now sit next to the glossary and learning path in Help.** Each lab uses only shipped behaviour (`pgc assess --demo`, `pgc decision-pack --demo`, plan simulation) and ends before approval, so a new operator can practise reading a tenant, interrogating a recommendation and recognising an unsafe plan without touching a real tenant. A test pins the commands and the stop-before-apply rule.

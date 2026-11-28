@@ -117,5 +117,62 @@ jobs:
       #     signtool sign /fd SHA256 /f ${{ secrets.SIGNING_CERT_PATH }} `
       #       /p ${{ secrets.SIGNING_CERT_PASSWORD }} `
       #       /tr http://timestamp.digicert.com /td SHA256 `
-            #     artifacts/publish/PurviewGovernanceCopilot.exe
+      #     artifacts/publish/PurviewGovernanceCopilot.exe
       #     dist/PurviewGovernanceCopilot-1.0.0.0.msix
+
+  release:
+    name: Publish release assets with hashes and provenance
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-test-publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+
+    steps:
+      - name: Download application
+        uses: actions/download-artifact@v4
+        with:
+          name: PurviewGovernanceCopilot-win-x64
+          path: artifacts/publish
+
+      - name: Download MSIX
+        uses: actions/download-artifact@v4
+        with:
+          name: PurviewGovernanceCopilot-msix
+          path: artifacts/msix
+
+      - name: Download SBOM and release manifest
+        uses: actions/download-artifact@v4
+        with:
+          name: release-provenance
+          path: artifacts/provenance
+
+      - name: Write SHA-256 checksums
+        run: |
+          cd artifacts
+          find publish msix provenance -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            artifacts/publish/PurviewGovernanceCopilot.exe
+            artifacts/msix/*.msix
+            artifacts/provenance/bom.json
+            artifacts/provenance/release-manifest.json
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "Purview Governance Copilot $GITHUB_REF_NAME" \
+            --generate-notes \
+            artifacts/publish/PurviewGovernanceCopilot.exe \
+            artifacts/msix/*.msix \
+            artifacts/provenance/bom.json \
+            artifacts/provenance/release-manifest.json \
+            artifacts/SHA256SUMS

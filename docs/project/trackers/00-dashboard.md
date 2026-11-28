@@ -124,9 +124,9 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 | Status | Count | Share |
 | --- | --- | --- |
 | Tested | 68 | 43% |
-| Implemented (build-verified or documented) | 46 | 29% |
+| Implemented (build-verified or documented) | 47 | 30% |
 | Simulated (code + tests, no live verification) | 20 | 13% |
-| Partial | 15 | 10% |
+| Partial | 14 | 9% |
 | Unsupported | 7 | 4% |
 | Blocked | 1 | 1% |
 | **Total** | **157** | |
