@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Added (onboarding guidance)
+
+- **Nine answers per recommendation, plus a glossary and a learning path.** `OnboardingGuideBuilder` derives what, why, prerequisites, role, licence, impact, risk, evidence and recovery from the recommendation, the collected licences and each operation's reversibility; a missing licence reads as blocked rather than as a footnote. The glossary has 19 terms and the learning path has seven stages with the artefact each produces. Six tests. No in-app wizard or glossary page yet.
+
 ### Added (store migration)
 
 - **`pgc store-copy` moves a single-node collaboration database to a shared one.** It migrates both stores, then copies memberships, assessments, plans, approvals and the audit chain, preserving GUID identifiers, plan/approval links and audit sequence numbers, and refuses a non-empty target or the same database. Three tests cover the copy and both guards; the command ran end to end between two SQLite files. SQL Server remains unverified because no instance is available.
