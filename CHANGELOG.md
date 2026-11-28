@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Added (offline audit-log insights, MON-05)
+
+- **Exported Purview audit logs can now be investigated without a tenant.** `pgc audit-insights --file <csv|json>` parses a Unified Audit Log locally and reports event/user/IP counts, the time range, top operations and users, and findings for bulk downloads (20 in 30 minutes), after-hours activity and sensitive mailbox/sharing operations. CSV, Graph-style JSON, quoted cells and malformed rows are covered by seven tests. The capability was chosen after reviewing 27 public repositories; `docs/project/trackers/09-public-repository-review.md` records every licence, verification and decision, and no third-party code, binary or asset was copied.
+
 ### Added (open-item ledger)
 
 - **Every Partial, Unsupported and Blocked requirement now has one place that says what is real and what is missing.** `docs/project/trackers/08-completion-ledger.md` records the exact blocker for each of the 12 Partial, 7 Unsupported and 1 Blocked requirement, and a tracker test fails if the ledger and the requirement file disagree. `REP-07` and `GOV-02` moved to Implemented: their code and unit tests were complete and only a Windows UI run was outstanding.

@@ -104,7 +104,7 @@ public class TrackerIntegrityTests
     public void RequirementIdsAreUniqueAndStatusesAreKnown()
     {
         var rows = Requirements();
-        Assert.Equal(157, rows.Count);
+        Assert.Equal(158, rows.Count);
         Assert.Equal(rows.Count, rows.Select(r => r["id"]).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         var known = new[] { "Tested", "Implemented", "Simulated", "Partial", "Unsupported", "Blocked" };
@@ -212,6 +212,36 @@ public class TrackerIntegrityTests
 
         Assert.True(missing.Length == 0, $"Open requirements absent from the ledger: {string.Join(", ", missing)}");
         Assert.True(stale.Length == 0, $"Ledger lists requirements that are no longer open: {string.Join(", ", stale)}");
+    }
+
+    [Fact]
+    public void PublicRepositoryReviewCoversEveryProposedRepositoryOnce()
+    {
+        var slugs = new[]
+        {
+            "microsoft/purview-data-governance-masterclass", "Niki9001/purview-unified-sdk",
+            "microsoft/PurviewIntegrations", "jcordtz/microsoft-purview-stuff",
+            "Macula-Systems-LLC/purview-automation", "givenscj/mslearn-purview",
+            "dannystewart/purviewer", "ByteEngr/Purview-Compliance-Baselines",
+            "mrobson1975/purview-api-cookbook", "Sanjanadhananjayaa/Microsoft-Purview-Sandbox",
+            "GarthVDW/m365-purview-dlp-enable-sensitivity-labels", "ProfKaz/MicrosoftPurviewTools",
+            "olafwrieden/microsoft-purview-network-isolated-deployment", "CoC-MS/ALSO-Microsoft-Security-Purview",
+            "s0undsystem/DLP-as-Code", "seyed-nouraie/Purview-Tools", "technofocus-pte/dplymntgdsdepth",
+            "Halhebshi/Purview-Copilot-Security-Lab", "imrajankumar95/microsoft-365-enterprise-rollout",
+            "Solomon-Botchway/Microsoft-365-Full-Administration-Purview-Lab-Portfolio",
+            "SamKloosK/purview-as-code", "JasSuri/msec-deployment-assistant", "CoC-MS/security-template",
+            "ganymededl/purview-copilot-walkthrough-kit", "Compcode1/sharepoint-purview",
+            "ejiroifie/azure-m365-secure-office-project", "JordanSTodd/enterprise-cloud-ai-governance"
+        };
+
+        var review = File.ReadAllText(Path.Combine(Root, "docs/project/trackers/09-public-repository-review.md"));
+
+        Assert.Equal(slugs.Length, slugs.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        foreach (var slug in slugs)
+        {
+            var url = $"https://github.com/{slug}";
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(review, System.Text.RegularExpressions.Regex.Escape(url)).Cast<System.Text.RegularExpressions.Match>());
+        }
     }
 
     [Fact]

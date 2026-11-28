@@ -1,4 +1,6 @@
 using System.Net.Http;
+using System.Text.Json;
+using PurviewCopilot.Application.Analytics;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Assessment;
 using PurviewCopilot.Application.Deployment;
@@ -45,6 +47,7 @@ internal static class Program
                 "store-copy" => await StoreCopyAsync(options),
                 "provenance" => Provenance(options),
                 "verify-audit" => await VerifyAuditAsync(options),
+                "audit-insights" => AuditInsights(options),
                 _ => Unknown(command)
             };
         }
@@ -58,6 +61,29 @@ internal static class Program
             Console.Error.WriteLine($"error: {ex.Message}");
             return 1;
         }
+    }
+
+    private static int AuditInsights(Dictionary<string, string?> options)
+    {
+        var file = Require(options, "file");
+        var events = AuditLogReader.ReadFile(Path.GetFullPath(file));
+        var report = AuditLogInsights.Analyze(events);
+
+        var format = (options.GetValueOrDefault("format") ?? "md").ToLowerInvariant();
+        var extension = format == "json" ? "json" : "md";
+        var output = Path.GetFullPath(options.GetValueOrDefault("out")
+            ?? $"audit-insights-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}.{extension}");
+        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+
+        File.WriteAllText(output, format == "json"
+            ? JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true })
+            : AuditLogInsights.RenderMarkdown(report));
+
+        Console.WriteLine($"Events      : {report.EventCount}");
+        Console.WriteLine($"Users / IPs : {report.UserCount} / {report.IpAddressCount}");
+        Console.WriteLine($"Findings    : {report.Findings.Count}");
+        Console.WriteLine($"Report      : {output}");
+        return 0;
     }
 
     private static int Provenance(Dictionary<string, string?> options)
@@ -388,6 +414,7 @@ internal static class Program
               pgc decision-pack --demo [--prices "E5=57;E3=36"] [--out decision-pack.md] [--by <author>]   (Windows: evidence store is DPAPI-protected)
               pgc provenance --version <v> --files "dist/a.msi;dist/b.msix" [--sbom bom.json] [--output manifest.json] [--commit <sha>]
               pgc verify-audit [--data-dir <path>]
+              pgc audit-insights --file <audit-log.csv|json> [--format md|json] [--out path]
               pgc store-copy --source <sqlite.db> --target "<connection string>" [--target-provider SqlServer|Sqlite]
 
             Options:

@@ -1,6 +1,6 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 28 November 2026: 68 Tested, 49 Implemented, 20 Simulated, **12 Partial**,
+Status counts on 28 November 2026: 69 Tested, 49 Implemented, 20 Simulated, **12 Partial**,
 **7 Unsupported**, **1 Blocked** (157 total). `SEC-17` moved from Partial to Implemented when the
 release job gained checksums and attested provenance, so the open list is 12, not 15.
 
