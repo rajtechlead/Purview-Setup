@@ -9,8 +9,9 @@ here; no requirement count or status is duplicated elsewhere. Last verified **27
 | Production target | .NET 10 LTS (supported to 2028-11-14) |
 | Branch state | `main` |
 | Requirements tracked | 157 (135 migrated, 22 added for the current master prompt) |
-| Automated tests | 347 total: 341 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
+| Automated tests | 348 total: 342 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
 | Evidence index | [04](04-test-evidence.csv) holds 101 runnable rows covering all 68 Tested requirements. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
+| Open-item ledger | [08](08-completion-ledger.md) lists every Partial (12), Unsupported (7) and Blocked (1) requirement with what is real and the exact input needed to close it. |
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
 
 ## Baseline audit — 27 November 2026
@@ -124,9 +125,9 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 | Status | Count | Share |
 | --- | --- | --- |
 | Tested | 68 | 43% |
-| Implemented (build-verified or documented) | 47 | 30% |
+| Implemented (build-verified or documented) | 49 | 31% |
 | Simulated (code + tests, no live verification) | 20 | 13% |
-| Partial | 14 | 9% |
+| Partial | 12 | 8% |
 | Unsupported | 7 | 4% |
 | Blocked | 1 | 1% |
 | **Total** | **157** | |
@@ -139,7 +140,7 @@ dashboard does not count Implemented, Simulated or Partial as complete.
 | Area | Health | Note |
 | --- | --- | --- |
 | Build | Green | Domain, Application and Infrastructure build in Release on .NET 10; WPF requires Windows |
-| Tests | Green | 341 pass, 6 skipped on non-Windows, 0 fail |
+| Tests | Green | 342 pass, 6 skipped on non-Windows, 0 fail |
 | Dependencies | Green | No vulnerable packages; audit advisories are build errors |
 | Security | Amber | Strong local controls and a published SBOM/provenance manifest; unsigned binaries and no live verification |
 | Coverage | Amber | Shared service delivered; SSO, desktop wiring and Data Map are absent |

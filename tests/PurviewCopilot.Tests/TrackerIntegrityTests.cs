@@ -194,6 +194,27 @@ public class TrackerIntegrityTests
     }
 
     [Fact]
+    public void EveryOpenRequirementAppearsInTheCompletionLedger()
+    {
+        var open = Requirements()
+            .Where(r => r["status"] is "Partial" or "Unsupported" or "Blocked")
+            .Select(r => r["id"])
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var ledger = File.ReadAllText(Path.Combine(Root, "docs/project/trackers/08-completion-ledger.md"));
+        var listed = System.Text.RegularExpressions.Regex
+            .Matches(ledger, @"^\|\s*`([A-Z]{2,3}-\d{2})`", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .Select(m => m.Groups[1].Value)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var missing = open.Except(listed).ToArray();
+        var stale = listed.Except(open).ToArray();
+
+        Assert.True(missing.Length == 0, $"Open requirements absent from the ledger: {string.Join(", ", missing)}");
+        Assert.True(stale.Length == 0, $"Ledger lists requirements that are no longer open: {string.Join(", ", stale)}");
+    }
+
+    [Fact]
     public void EveryRequirementCarriesOwnerReviewDateAndPriority()
     {
         foreach (var row in Requirements())

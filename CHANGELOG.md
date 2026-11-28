@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Added (open-item ledger)
+
+- **Every Partial, Unsupported and Blocked requirement now has one place that says what is real and what is missing.** `docs/project/trackers/08-completion-ledger.md` records the exact blocker for each of the 12 Partial, 7 Unsupported and 1 Blocked requirement, and a tracker test fails if the ledger and the requirement file disagree. `REP-07` and `GOV-02` moved to Implemented: their code and unit tests were complete and only a Windows UI run was outstanding.
+
 ### Added (release publication)
 
 - **Tag builds now publish a release with hashes and attested provenance.** The new `release` job writes `SHA256SUMS` for the executable, MSIX, SBOM and release manifest, attests build provenance with GitHub's attestation service, and creates the GitHub release with every asset. SBOM and provenance were already produced by CI; they were never published together with hashes. Authenticode signing remains blocked on a certificate.
