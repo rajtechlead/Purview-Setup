@@ -58,11 +58,20 @@ public class StoreCopyTests : IAsyncLifetime
             PlanHash = "hash", PayloadJson = "{}", UpdatedUtc = DateTimeOffset.UtcNow, ConcurrencyStamp = Guid.NewGuid()
         });
 
-        source.Audit.Add(new SharedAuditEntry
+        var at = new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
+        var previous = AuditChain.Genesis;
+        for (var sequence = 1; sequence <= 3; sequence++)
         {
-            TenantId = "contoso", Sequence = 1, AtUtc = DateTimeOffset.UtcNow, Actor = "alice",
-            Action = "AssessmentPublished", Subject = assessmentId.ToString(), Detail = "", PrevHash = "genesis", Hash = "h1"
-        });
+            var hash = AuditChain.Compute(previous, "contoso", sequence, at, "alice",
+                "AssessmentPublished", assessmentId.ToString(), $"step {sequence}");
+            source.Audit.Add(new SharedAuditEntry
+            {
+                TenantId = "contoso", Sequence = sequence, AtUtc = at, Actor = "alice",
+                Action = "AssessmentPublished", Subject = assessmentId.ToString(),
+                Detail = $"step {sequence}", PrevHash = previous, Hash = hash
+            });
+            previous = hash;
+        }
 
         await source.SaveChangesAsync();
     }
@@ -87,8 +96,8 @@ public class StoreCopyTests : IAsyncLifetime
             Assert.Equal(1, report.Assessments);
             Assert.Equal(1, report.Plans);
             Assert.Equal(1, report.Approvals);
-            Assert.Equal(1, report.AuditEntries);
-            Assert.Equal(5, report.Total);
+            Assert.Equal(3, report.AuditEntries);
+            Assert.Equal(7, report.Total);
         }
 
         await using (var target = Create(_targetPath))
@@ -96,13 +105,64 @@ public class StoreCopyTests : IAsyncLifetime
             planCount = await target.Plans.CountAsync();
             copiedPlanId = (await target.Plans.SingleAsync()).Id;
             copiedApprovalPlanId = (await target.Approvals.SingleAsync()).PlanId;
-            auditSequence = (await target.Audit.SingleAsync()).Sequence;
+            auditSequence = await target.Audit.MinAsync(a => a.Sequence);
             Assert.Equal("contoso", (await target.Memberships.SingleAsync()).TenantId);
         }
 
         Assert.Equal(1, planCount);
         Assert.Equal(copiedPlanId, copiedApprovalPlanId);
         Assert.Equal(1, auditSequence);
+    }
+
+    [Fact]
+    public async Task CopyPreservesTheAuditChainAndAllowsContinuation()
+    {
+        await SeedAsync();
+
+        await using (var source = Create(_sourcePath))
+        await using (var target = Create(_targetPath))
+        {
+            await target.Database.MigrateAsync();
+            await StoreCopier.CopyAsync(source, target);
+        }
+
+        var store = new CollaborationStore(new Factory(_targetPath), new Clock());
+        var copied = await store.VerifyAuditAsync("contoso");
+        Assert.True(copied.Valid, copied.Message);
+        Assert.Equal(3, copied.Checked);
+
+        await using (var target = Create(_targetPath))
+        {
+            var last = target.Audit.OrderBy(a => a.Sequence).Last();
+            var at = last.AtUtc.AddMinutes(1);
+            var hash = AuditChain.Compute(last.Hash, "contoso", last.Sequence + 1, at, "bob",
+                "PlanPublished", last.Subject, "after copy");
+            target.Audit.Add(new SharedAuditEntry
+            {
+                TenantId = "contoso", Sequence = last.Sequence + 1, AtUtc = at, Actor = "bob",
+                Action = "PlanPublished", Subject = last.Subject, Detail = "after copy",
+                PrevHash = last.Hash, Hash = hash
+            });
+            await target.SaveChangesAsync();
+        }
+
+        var continued = await store.VerifyAuditAsync("contoso");
+        Assert.True(continued.Valid, continued.Message);
+        Assert.Equal(4, continued.Checked);
+    }
+
+    private sealed class Factory : IDbContextFactory<CollaborationDbContext>
+    {
+        private readonly string _path;
+
+        public Factory(string path) => _path = path;
+
+        public CollaborationDbContext CreateDbContext() => Create(_path);
+    }
+
+    private sealed class Clock : PurviewCopilot.Application.Abstractions.IClock
+    {
+        public DateTimeOffset UtcNow { get; } = new(2026, 11, 28, 10, 0, 0, TimeSpan.Zero);
     }
 
     [Fact]
