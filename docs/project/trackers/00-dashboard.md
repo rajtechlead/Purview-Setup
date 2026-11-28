@@ -10,7 +10,7 @@ here; no requirement count or status is duplicated elsewhere. Last verified **27
 | Branch state | `main` |
 | Requirements tracked | 157 (135 migrated, 22 added for the current master prompt) |
 | Automated tests | 336 total: 330 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
-| Evidence index | [04](04-test-evidence.csv) holds 62 runnable rows covering 29 of the 69 Tested requirements. Rows are added only when a named test exists and was executed; the remaining Tested rows cite their test classes inline in [01](01-requirements.csv). |
+| Evidence index | [04](04-test-evidence.csv) holds 101 runnable rows covering all 68 Tested requirements. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
 
 ## Baseline audit — 27 November 2026
@@ -123,10 +123,10 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 
 | Status | Count | Share |
 | --- | --- | --- |
-| Tested | 69 | 44% |
+| Tested | 68 | 43% |
 | Implemented (build-verified or documented) | 46 | 29% |
 | Simulated (code + tests, no live verification) | 20 | 13% |
-| Partial | 14 | 9% |
+| Partial | 15 | 10% |
 | Unsupported | 7 | 4% |
 | Blocked | 1 | 1% |
 | **Total** | **157** | |
