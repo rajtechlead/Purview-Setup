@@ -15,7 +15,7 @@ public class UpdateCheckerTests
     private static string Sha256(byte[] bytes) =>
         Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
-    private static UpdateChecker Checker(string manifestJson, byte[]? download = null)
+    private static UpdateChecker Checker(string manifestJson, byte[]? download = null, string? publicKeyPem = null)
     {
         var handler = new StubHandler(request =>
             request.RequestUri!.AbsolutePath.EndsWith("latest.json", StringComparison.OrdinalIgnoreCase)
@@ -24,8 +24,20 @@ public class UpdateCheckerTests
                     ? Binary(download ?? InstallerBytes)
                     : new HttpResponseMessage(HttpStatusCode.NotFound));
 
-        return new UpdateChecker(new HttpClient(handler));
+        return new UpdateChecker(new HttpClient(handler), publicKeyPem);
     }
+
+    private static UpdateManifest Published(string version) =>
+        new(version, "https://updates.example.com/app.msi", Sha256(InstallerBytes));
+
+    private static string SignedJson(UpdateManifest manifest, RSA key) =>
+        JsonSerializer.Serialize(new
+        {
+            version = manifest.Version,
+            downloadUrl = manifest.DownloadUrl,
+            sha256 = manifest.Sha256,
+            signature = UpdateManifestSignature.Sign(manifest, key)
+        });
 
     private static HttpResponseMessage Json(string body) =>
         new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
@@ -49,6 +61,60 @@ public class UpdateCheckerTests
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
             Task.FromResult(_handler(request));
+    }
+
+    [Fact]
+    public async Task SignedManifest_IsAcceptedWhenThePublisherKeyMatches()
+    {
+        using var key = RSA.Create(2048);
+        var manifest = Published("1.2.0");
+
+        var result = await Checker(SignedJson(manifest, key), publicKeyPem: key.ExportSubjectPublicKeyInfoPem())
+            .CheckAsync("https://updates.example.com/latest.json", new Version(1, 0, 0));
+
+        Assert.True(result.UpdateAvailable);
+        Assert.Equal("1.2.0", result.LatestVersion);
+    }
+
+    [Fact]
+    public async Task UnsignedManifest_IsRejectedWhenAKeyIsConfigured()
+    {
+        using var key = RSA.Create(2048);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Checker(Manifest("1.2.0"), publicKeyPem: key.ExportSubjectPublicKeyInfoPem())
+                .CheckAsync("https://updates.example.com/latest.json", new Version(1, 0, 0)));
+
+        Assert.Contains("signature", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task TamperedManifest_IsRejectedEvenWithAValidLookingSignature()
+    {
+        using var key = RSA.Create(2048);
+        var signed = Published("1.9.0");
+        var json = SignedJson(signed, key);
+        var tampered = json.Replace(signed.Sha256, new string('a', 64), StringComparison.Ordinal);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Checker(tampered, publicKeyPem: key.ExportSubjectPublicKeyInfoPem())
+                .CheckAsync("https://updates.example.com/latest.json", new Version(1, 0, 0)));
+
+        Assert.Contains("signature", error.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SignatureFromAnotherKey_IsRejected()
+    {
+        using var publisher = RSA.Create(2048);
+        using var attacker = RSA.Create(2048);
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Checker(SignedJson(Published("2.0.0"), attacker),
+                    publicKeyPem: publisher.ExportSubjectPublicKeyInfoPem())
+                .CheckAsync("https://updates.example.com/latest.json", new Version(1, 0, 0)));
+
+        Assert.Contains("signature", error.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

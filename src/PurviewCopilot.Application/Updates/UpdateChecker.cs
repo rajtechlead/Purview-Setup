@@ -5,7 +5,12 @@ using System.Text.Json;
 namespace PurviewCopilot.Application.Updates;
 
 /// <summary>Published update descriptor. Only https URLs and a 64-character SHA-256 are accepted.</summary>
-public sealed record UpdateManifest(string Version, string DownloadUrl, string Sha256, string? Notes = null);
+public sealed record UpdateManifest(
+    string Version,
+    string DownloadUrl,
+    string Sha256,
+    string? Notes = null,
+    string? Signature = null);
 
 public sealed record UpdateCheckResult(
     bool UpdateAvailable,
@@ -26,8 +31,17 @@ public sealed class UpdateChecker
     };
 
     private readonly HttpClient _http;
+    private readonly string? _publisherPublicKeyPem;
 
-    public UpdateChecker(HttpClient http) => _http = http;
+    /// <summary>
+    /// When a publisher public key is supplied, every manifest must carry a valid detached signature;
+    /// an unsigned manifest is rejected rather than silently downgraded.
+    /// </summary>
+    public UpdateChecker(HttpClient http, string? publisherPublicKeyPem = null)
+    {
+        _http = http;
+        _publisherPublicKeyPem = string.IsNullOrWhiteSpace(publisherPublicKeyPem) ? null : publisherPublicKeyPem;
+    }
 
     public async Task<UpdateCheckResult> CheckAsync(
         string manifestUrl,
@@ -49,6 +63,12 @@ public sealed class UpdateChecker
         if (!IsSha256(manifest.Sha256))
         {
             throw new InvalidOperationException("Update manifest sha256 must be 64 hexadecimal characters.");
+        }
+
+        if (_publisherPublicKeyPem is not null && !UpdateManifestSignature.Verify(manifest, _publisherPublicKeyPem))
+        {
+            throw new InvalidOperationException(
+                "Update manifest signature is missing or invalid; the manifest was rejected.");
         }
 
         var current = Format(currentVersion);
