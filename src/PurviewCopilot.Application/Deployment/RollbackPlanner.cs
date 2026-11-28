@@ -101,21 +101,25 @@ public static class RollbackPlanner
         }
     }
 
-    public static string BuildScript(ChangePlan plan, RestorePlan restorePlan)
+    /// <summary>
+    /// A human checklist, not an executable script. Reversal commands depend on the object type and
+    /// its payload, so nothing is generated that could be run blindly; the operator restores each
+    /// step with the matching Purview cmdlet and records the outcome.
+    /// </summary>
+    public static string BuildChecklist(RestorePlan restorePlan)
     {
-        var script = new StringBuilder();
-        script.AppendLine("# Purview Governance Copilot — restore from backup");
-        script.AppendLine("# Review every step. Restoring configuration does not restore deleted content or audit history.");
-        script.AppendLine("Connect-IPPSSession -AppId $env:PGC_APP_ID -CertificateThumbprint $env:PGC_THUMBPRINT -Organization $env:PGC_ORG");
-        script.AppendLine();
+        var checklist = new StringBuilder();
+        checklist.AppendLine("Restore checklist — manual execution");
+        checklist.AppendLine("Restoring configuration does not restore deleted content or audit history.");
+        checklist.AppendLine();
 
-        foreach (var step in restorePlan.Steps)
+        for (var i = 0; i < restorePlan.Steps.Count; i++)
         {
-            script.AppendLine($"# {step.OperationId} ({step.Reversibility}) {step.Target}");
-            script.AppendLine($"# {step.Instruction}");
+            var step = restorePlan.Steps[i];
+            checklist.AppendLine($"{i + 1}. {step.Target} [{step.Reversibility}] — {step.Instruction}");
         }
 
-        return script.ToString();
+        return checklist.ToString();
     }
 
     private static List<ChangeOperation> ReadOperations(JsonElement root)

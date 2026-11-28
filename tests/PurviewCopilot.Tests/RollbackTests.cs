@@ -1,8 +1,6 @@
-using System.Text.Json;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Domain;
-using PurviewCopilot.Infrastructure.Deployment;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
@@ -62,7 +60,10 @@ public class RollbackTests
         Assert.True(restore.Ready, restore.Summary);
         var step = Assert.Single(restore.Steps);
         Assert.Contains("Restore", step.Instruction, StringComparison.Ordinal);
-        Assert.Contains("Connect-IPPSSession", RollbackPlanner.BuildScript(plan, restore), StringComparison.Ordinal);
+        var checklist = RollbackPlanner.BuildChecklist(restore);
+        Assert.Contains("manual execution", checklist, StringComparison.Ordinal);
+        Assert.Contains("lbl-1", checklist, StringComparison.Ordinal);
+        Assert.DoesNotContain("Connect-IPPSSession", checklist, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -129,62 +130,4 @@ public class RollbackTests
         Assert.Contains(restore.Checks, c => !c.Passed && c.Detail.Contains("lbl-2", StringComparison.Ordinal));
     }
 
-    [Fact]
-    public async Task ExecutorFailsClosedUnlessEnabledAndCertificateIsPresent()
-    {
-        var operation = Operation("lbl-1", OperationAction.Update);
-        var plan = Plan(operation);
-        var backup = await PhaseBackupAsync(plan, operation);
-        var runner = new FakeRunner();
-        var tenant = new TenantSnapshot { TenantId = Tenant, TenantDomain = Tenant };
-        var auth = new AuthConfiguration(AuthMode.Certificate, "tenant", "client", "THUMB", null, null);
-
-        var disabled = await new PowerShellRollbackExecutor(runner).RestoreAsync(backup, plan, auth, tenant);
-        Assert.False(disabled.Succeeded);
-        Assert.Equal(0, runner.Calls);
-
-        var secret = new AuthConfiguration(AuthMode.ClientSecret, "tenant", "client", null, "secret", null);
-        var enabled = new PowerShellRollbackExecutor(runner, allowLiveExecution: true);
-        var blocked = await enabled.RestoreAsync(backup, plan, secret, tenant);
-        Assert.False(blocked.Succeeded);
-        Assert.Equal(0, runner.Calls);
-
-        var ok = await enabled.RestoreAsync(backup, plan, auth, tenant);
-        Assert.True(ok.Succeeded);
-        Assert.Equal(1, runner.Calls);
-        Assert.Contains("Connect-IPPSSession", runner.Script, StringComparison.Ordinal);
-        Assert.Equal(Tenant, runner.Environment["PGC_ORG"]);
-    }
-
-    [Fact]
-    public async Task ExecutorRefusesABackupFromAnotherTenant()
-    {
-        var operation = Operation("lbl-1", OperationAction.Update);
-        var plan = Plan(operation);
-        var backup = await PhaseBackupAsync(plan, operation);
-        var runner = new FakeRunner();
-        var auth = new AuthConfiguration(AuthMode.Certificate, "tenant", "client", "THUMB", null, null);
-        var executor = new PowerShellRollbackExecutor(runner, allowLiveExecution: true);
-
-        var result = await executor.RestoreAsync(
-            backup, plan, auth, new TenantSnapshot { TenantId = "fabrikam.onmicrosoft.com" });
-
-        Assert.False(result.Succeeded);
-        Assert.Equal(0, runner.Calls);
-    }
-
-    private sealed class FakeRunner : IPowerShellRunner
-    {
-        public int Calls { get; private set; }
-        public string Script { get; private set; } = string.Empty;
-        public IReadOnlyDictionary<string, string> Environment { get; private set; } = new Dictionary<string, string>();
-
-        public Task<PowerShellResult> RunAsync(string script, IReadOnlyDictionary<string, string> environment, CancellationToken cancellationToken = default)
-        {
-            Calls++;
-            Script = script;
-            Environment = environment;
-            return Task.FromResult(new PowerShellResult(0, "done", string.Empty));
-        }
-    }
 }
