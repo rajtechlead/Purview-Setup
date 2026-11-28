@@ -207,6 +207,17 @@ public sealed class TenantSnapshot
 
     public bool DspmEnabled { get; set; }
     public bool DspmForAiEnabled { get; set; }
+
+    /// <summary>
+    /// True only when a collector actually read DSPM signals. A default false value means "not
+    /// collected", not "disabled"; readiness reports Unknown until this is set or evidence is supplied.
+    /// </summary>
+    public bool DspmSignalsCollected { get; set; }
+    public string DspmEvidenceSource { get; set; } = string.Empty;
+    public string DspmEvidenceUri { get; set; } = string.Empty;
+    public DateTimeOffset? DspmEvidenceUtc { get; set; }
+    public string DspmAttestedBy { get; set; } = string.Empty;
+    public string DspmAttestationNote { get; set; } = string.Empty;
     public bool AiGovernancePolicyConfigured { get; set; }
     public int CopilotLicenses { get; set; }
     public int CopilotGovernanceControls { get; set; }

@@ -2,7 +2,7 @@
 
 Status source of truth: [00 — Project dashboard](project/trackers/00-dashboard.md). This page explains sequencing and why anything is still open.
 
-**Current position (27 November 2026):** 157 tracked requirements — 68 tested, 46 implemented, 20 simulated, 15 partial, 7 unsupported, 1 blocked. Build succeeds on .NET 10; 356 tests (350 pass, 6 Windows-only skipped); MSI and unsigned MSIX are produced. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
+**Current position (27 November 2026):** 157 tracked requirements — 68 tested, 46 implemented, 20 simulated, 15 partial, 7 unsupported, 1 blocked. Build succeeds on .NET 10; 365 tests (359 pass, 6 Windows-only skipped); MSI and unsigned MSIX are produced. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
 
 ## Completed phases
 
@@ -46,7 +46,7 @@ Ordered by risk to a commercial claim.
 0. **Desktop wiring and Entra SSO (SRV-07, IDN-01–IDN-07).** The customer-hosted service now exists and is tested: shared store, seven-role server RBAC, tenant isolation, concurrency, durable approvals and a per-tenant audit chain ([service guide](11-collaboration-service.md)). Remaining: wire the WPF client to it, add MSAL/WAM sign-in and claim mapping, verify SQL Server against a real instance, and ship versioned migrations.
 1. **Code signing and update trust (SEC-11, SEC-16).** Owner supplies an Authenticode certificate; CI signs the EXE/MSI/MSIX; publish a hosted HTTPS manifest and decide whether automatic install is allowed. The hash-verified download path already exists. Owner action, not code-complete here.
 2. **Automated rollback restore (DEP-03, SAF-02).** Implement a reviewed restore of the exported object backup against a live tenant, execute it through the fail-closed executor, validate post-restore state and record the result. Blocked without a tenant; must not be faked.
-3. **DSPM and AI-governance discovery (DSC-08) and Defender/Compliance Manager ingestion (DSC-11).** DSPM enablement and Compliance Manager scores have no stable public API used here; Defender alerts/incidents can be added, but the compliance-score half remains blocked. Keep these reporting as warnings, not false passes.
+3. **DSPM and AI-governance discovery (DSC-08) and Defender/Compliance Manager ingestion (DSC-11).** DSPM readiness is now evidence-based (licence, audit, collected signals, attributed attestation, staleness) and reports Unknown instead of failing when nothing was read; live E5 tenant verification remains external. Compliance Manager scores still have no stable public API used here; Defender alerts/incidents can be added, but the compliance-score half remains blocked.
 4. **Graph SDK and optional SQL Server (ARC-05, ARC-08).** The REST adapter is deliberate and tested; adopting the SDK is a dependency decision. SQL Server requires an additional store implementation and integration tests against a real instance.
 5. **SQLCipher page encryption (SEC-14).** Payloads are DPAPI-encrypted; database pages and indexed metadata are not. Adding SQLCipher changes the storage dependency and migration path.
 6. **WinUI 3 shell (ARC-02).** Not buildable in this environment. The Application layer is UI-agnostic, so a second shell remains feasible without rewriting domain logic.

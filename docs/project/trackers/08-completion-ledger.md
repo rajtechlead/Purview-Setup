@@ -1,6 +1,6 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 28 November 2026: 68 Tested, 49 Implemented, 20 Simulated, **13 Partial**,
+Status counts on 28 November 2026: 68 Tested, 49 Implemented, 21 Simulated, **12 Partial**,
 **7 Unsupported**, **1 Blocked** (157 total). `SEC-17` moved from Partial to Implemented when the
 release job gained checksums and attested provenance, so the open list is 12, not 15.
 
@@ -12,7 +12,6 @@ exercises it; the blocker column says what this repository cannot supply on its 
 
 | Requirement | What is already real | Exact blocker to completion | What closes it |
 | --- | --- | --- | --- |
-| `DSC-08` | Controls `DSP-01`…`DSP-03`, `AIG-01`…`AIG-03`; the demo snapshot exercises both pass and fail paths. | Microsoft Graph exposes no stable tenant flag for "DSPM enabled" or "DSPM for AI enabled". Inferring it from licences or DLP presence would be a guess, not discovery. | A confirmed Graph or PowerShell source for both flags, plus an E5 tenant run. |
 | `DSC-11` | Secure score is collected from Graph; `CPM-01` warns when the compliance score is absent. | Defender product/integration signals are not ingested and the Compliance Manager score has no public Graph endpoint used here. | Confirmed Defender and Compliance Manager APIs, a licence that exposes them, and a live tenant run. |
 | `DEP-03` | Review, modify, three-stage approval and pre-change backup are implemented and tested; apply is gated to script generation. | No Windows host, live tenant or signing certificate exists here, so no apply or rollback can be executed and observed. | Execute apply → verify → rollback against a disposable tenant from a Windows host. |
 | `SAF-02` | Backup validation, readiness verdict and manual restore checklist; `RollbackTests` (6). | Automatic restore needs a payload-specific reversal per object type, and executing it needs a live tenant. | Reversal executors for each managed object type plus a live restore rehearsal. |

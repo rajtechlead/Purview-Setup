@@ -1,3 +1,4 @@
+using PurviewCopilot.Application.Discovery;
 using PurviewCopilot.Domain;
 using static PurviewCopilot.Application.Modules.ControlRule;
 
@@ -17,6 +18,25 @@ public static class ModuleCatalog
     private static readonly string[] Sox = { "SOC 2 CC6.1", "SOC 2 CC7.2" };
 
     public static IReadOnlyList<ControlRule> All { get; } = Build();
+
+    /// <summary>
+    /// DSPM outcomes distinguish "not enabled" from "not collected", so a live assessment without a
+    /// supported DSPM signal warns instead of reporting a failure it cannot prove.
+    /// </summary>
+    private static RuleOutcome DspmOutcome(TenantSnapshot snapshot, bool forAi)
+    {
+        var report = DspmReadiness.Assess(snapshot);
+        var state = forAi ? report.ForAiState : report.State;
+
+        return state switch
+        {
+            DspmReadinessState.EnabledAndVerified => Pass(report.Summary),
+            DspmReadinessState.NotDetected => Fail(forAi
+                ? "DSPM for AI is not detected in the collected signals."
+                : "DSPM is not detected in the collected signals."),
+            _ => Warn(report.Summary)
+        };
+    }
 
     private static List<ControlRule> Build()
     {
@@ -221,17 +241,18 @@ public static class ModuleCatalog
 
         // ---------------- DSPM ----------------
         Add("DSP-01", ModuleKey.Dspm, "Data Security Posture Management is enabled", Severity.High,
-            s => s.DspmEnabled ? Pass("DSPM is enabled.") : Fail("DSPM is not enabled."),
+            s => DspmOutcome(s, forAi: false),
             "Enable DSPM to get a unified view of sensitive data, risk and remediation actions.",
             new[] { "ISO 27001 A.8.12", "NIST CSF ID.RA-5" }, new[] { "E5" });
 
         Add("DSP-02", ModuleKey.Dspm, "DSPM for AI monitors generative AI use", Severity.High,
-            s => s.DspmForAiEnabled ? Pass("DSPM for AI is enabled.") : Fail("DSPM for AI is not enabled."),
+            s => DspmOutcome(s, forAi: true),
             "Enable DSPM for AI to discover prompts and responses containing sensitive data.",
             new[] { "ISO 42001 A.8", "NIST AI RMF MP-4" }, new[] { "E5", "DSPM for AI" });
 
         Add("DSP-03", ModuleKey.Dspm, "Posture findings are connected to enforcement", Severity.Medium,
-            s => s.DspmEnabled && s.DlpPolicyCount > 0 ? Pass("DSPM and DLP are both present.")
+            s => DspmReadiness.Assess(s).State == DspmReadinessState.EnabledAndVerified && s.DlpPolicyCount > 0
+                ? Pass("DSPM and DLP are both present.")
                 : Warn("Posture insights are not yet connected to enforcement."),
             "Convert DSPM recommendations into DLP policies and label changes with owners and due dates.",
             new[] { "NIST CSF ID.RA-6" }, new[] { "E5" });

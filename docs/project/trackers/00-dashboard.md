@@ -9,8 +9,8 @@ here; no requirement count or status is duplicated elsewhere. Last verified **27
 | Production target | .NET 10 LTS (supported to 2028-11-14) |
 | Branch state | `main` |
 | Requirements tracked | 158 (135 migrated, 23 added for the current master prompt and adopted review capability) |
-| Automated tests | 356 total: 350 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
-| Evidence index | [04](04-test-evidence.csv) holds 102 runnable rows; 101 cover the 68 Tested requirements and TE-102 records the Partial MON-05 slice. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
+| Automated tests | 365 total: 359 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
+| Evidence index | [04](04-test-evidence.csv) holds 103 runnable rows; 101 cover the 68 Tested requirements, TE-102 records the Partial MON-05 slice and TE-103 records the Simulated DSC-08 readiness model. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
 | Public repositories | [third-party dashboard](third-party-research/00-third-party-review-dashboard.md) records exactly 27 `EXT` rows with immutable SHAs, licence, verification and decision; inventory is CSV. |
 | Open-item ledger | [08](08-completion-ledger.md) lists every Partial (12), Unsupported (7) and Blocked (1) requirement with what is real and the exact input needed to close it. |
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
@@ -79,8 +79,9 @@ here; no requirement count or status is duplicated elsewhere. Last verified **27
   API and is resolved against the tenant's Graph service principal; certificate rotation and the
   admin-consent hand-off are policy-tested. Captured in [03](03-entra-permissions.csv) and `IDN-06`.
 - **No Data Map / Unified Catalog, Adaptive Protection, Information Barriers, PAM or Data Security
-  Investigations** (`DSC-15`, `DSC-16`). DSPM and DSPM for AI evidence is unavailable from a stable
-  API used here (`R-06`).
+  Investigations** (`DSC-15`, `DSC-16`). DSPM enablement has no stable universal tenant flag, so
+  readiness is derived from licence, audit, collected signals and attributed attestation; an
+  uncollected signal reports Unknown rather than a false failure (`DSC-08`, `R-06`).
 - **Approval hardening.** Plan-hash binding, a 7-day expiry, self-approval refusal, a
   pre-execution drift recheck and a per-stage quorum of distinct approvers are enforced and tested
   (`CHG-03`, `CHG-04`). The desktop and the service host both enforce the configured quorum.
@@ -127,8 +128,8 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 | --- | --- | --- |
 | Tested | 68 | 43% |
 | Implemented (build-verified or documented) | 49 | 31% |
-| Simulated (code + tests, no live verification) | 20 | 13% |
-| Partial | 13 | 8% |
+| Simulated (code + tests, no live verification) | 21 | 13% |
+| Partial | 12 | 8% |
 | Unsupported | 7 | 4% |
 | Blocked | 1 | 1% |
 | **Total** | **158** | |

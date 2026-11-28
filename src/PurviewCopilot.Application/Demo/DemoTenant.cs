@@ -61,6 +61,7 @@ public static class DemoTenant
         EdiscoveryPremiumEnabled = false,
         DspmEnabled = true,
         DspmForAiEnabled = false,
+        DspmSignalsCollected = true,
         AiGovernancePolicyConfigured = false,
         CopilotLicenses = 60,
         CopilotGovernanceControls = 1,

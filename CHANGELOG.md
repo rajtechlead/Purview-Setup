@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Added (DSPM readiness, DSC-08)
+
+- **DSPM existence is no longer guessed from a missing flag.** `DspmReadiness` derives a state from the E5/A5/G5 licence, unified audit, collected tenant signals and a named admin attestation with a 90-day freshness limit, returning EnabledAndVerified, ConfiguredButNotVerified, PrerequisitesMissing, NotDetected, Unknown, UnsupportedInCloud, InsufficientPermission or StaleEvidence. DSP-01/02 now warn when nothing was read instead of failing, and DSP-03 requires verified DSPM plus DLP. Nine tests cover the matrix; live E5 verification remains external.
+
 ### Changed (third-party review reconciled to the delivery prompt)
 
 - **The 27-repository review now has one canonical evidence set.** `docs/project/third-party-research/` holds 27 `EXT` rows with immutable HEAD SHAs, licence/provenance, security, API and integration registers; the earlier summary doc was removed. The adopted audit-insights capability is recorded as design-only with no code copied. `MON-05` was corrected from Tested to Partial because the prompt requires a WPF vertical slice, which is the next task in `NEXT-SESSION.md`.
