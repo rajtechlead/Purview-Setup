@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Added (hands-on labs)
+
+- **Three guided labs now sit next to the glossary and learning path in Help.** Each lab uses only shipped behaviour (`pgc assess --demo`, `pgc decision-pack --demo`, plan simulation) and ends before approval, so a new operator can practise reading a tenant, interrogating a recommendation and recognising an unsafe plan without touching a real tenant. A test pins the commands and the stop-before-apply rule.
+
 ### Added (signed update manifests)
 
 - **An update manifest can now be verified against a publisher key, not just HTTPS.** `UpdateManifestSignature` signs a canonical `version/URL/SHA-256` payload with RSA-PSS over SHA-256, and `UpdateChecker` accepts an optional public key: with a key configured, unsigned, tampered or wrong-key manifests are rejected before any download. Four tests cover acceptance, unsigned, tampered and wrong-key paths. Installation stays manual and no Authenticode or hosted manifest exists.

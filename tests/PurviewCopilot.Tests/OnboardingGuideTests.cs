@@ -96,6 +96,26 @@ public class OnboardingGuideTests
     }
 
     [Fact]
+    public void LabsUseShippedCommandsAndNeverAskForAnApply()
+    {
+        Assert.Equal(3, OnboardingGuideBuilder.Labs.Count);
+        Assert.Equal(Enumerable.Range(1, 3).Select(i => i.ToString()),
+            OnboardingGuideBuilder.Labs.Select(l => l.Order));
+
+        var steps = string.Join(" ", OnboardingGuideBuilder.Labs.SelectMany(l => l.Steps));
+        Assert.Contains("pgc assess --demo", steps, StringComparison.Ordinal);
+        Assert.Contains("pgc decision-pack --demo", steps, StringComparison.Ordinal);
+
+        Assert.All(OnboardingGuideBuilder.Labs, lab =>
+        {
+            Assert.NotEmpty(lab.Steps);
+            Assert.False(string.IsNullOrWhiteSpace(lab.Goal));
+            Assert.False(string.IsNullOrWhiteSpace(lab.Evidence));
+            Assert.Contains("no tenant change", lab.Safety, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
     public void OwnersCoverEveryStandardModule()
     {
         foreach (var module in Enum.GetValues<ModuleKey>().Where(m => m != ModuleKey.Custom))

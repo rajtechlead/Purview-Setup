@@ -45,6 +45,9 @@ public sealed class HelpViewModel : PageViewModel
         .Concat(OnboardingGuideBuilder.LearningPath.Select(stage => new HelpTopic(
             $"Stage {stage.Order} — {stage.Name}", "Learning path",
             $"Outcome: {stage.Outcome} Artefact to keep as evidence: {stage.Evidence}.")))
+        .Concat(OnboardingGuideBuilder.Labs.Select(lab => new HelpTopic(
+            $"Lab {lab.Order} — {lab.Title}", "Hands-on lab",
+            $"Goal: {lab.Goal} Steps: {string.Join(" ", lab.Steps)} Evidence: {lab.Evidence} Safety: {lab.Safety}")))
         .ToArray();
 
     private static readonly IReadOnlyList<HelpTopic> Articles = new[]
