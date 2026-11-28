@@ -21,7 +21,7 @@ policy in its own settings, so local and shared approvals behave identically.
 ## Schema management
 
 The store ships a committed EF Core migration (`InitialCreate`) and applies it at startup with
-`MigrateAsync`; a fresh SQLite file is created entirely by migrations, which the 43 service tests
+`MigrateAsync`; a fresh SQLite file is created entirely by migrations, which the service tests
 exercise. A database created by a pre-migration build must be recreated — no such build has shipped.
 SQL Server uses the same migration, but has not been run against a real instance. An existing
 single-node SQLite database is moved with `pgc store-copy` (see [Migrating an existing store](#migrating-an-existing-store)).

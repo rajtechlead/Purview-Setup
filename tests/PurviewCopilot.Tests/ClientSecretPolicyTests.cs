@@ -12,7 +12,7 @@ public class ClientSecretPolicyTests
     {
         Assert.Equal(12, ClientSecretPolicy.DefaultLifetimeMonths);
         Assert.Equal(24, ClientSecretPolicy.MaxLifetimeMonths);
-        Assert.Equal(ClientSecretPolicy.SupportedMonths.Max(), ClientSecretPolicy.MaxLifetimeMonths);
+        Assert.Equal(ClientSecretPolicy.MaxLifetimeMonths, ClientSecretPolicy.SupportedMonths.Max());
     }
 
     [Theory]

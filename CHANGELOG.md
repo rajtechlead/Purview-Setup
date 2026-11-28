@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Added (tracker integrity checks)
+
+- **The tracker files now test themselves.** Four tests read `01-requirements.csv`, `04-test-evidence.csv` and the dashboard: ids must be unique, statuses known, dashboard counts must match the requirement file, every evidence row must point at an existing requirement and test file, and every Tested requirement must have an evidence row (ranges such as `AIA-06..AIA-10` are expanded). They immediately caught three evidence rows pointing at deleted `UX-*` requirements; those rows now reference the requirements they actually cover. CI also now fails the vulnerability step instead of printing the report and exiting zero.
+
 ### Added (onboarding guidance)
 
 - **Nine answers per recommendation, plus a glossary and a learning path.** `OnboardingGuideBuilder` derives what, why, prerequisites, role, licence, impact, risk, evidence and recovery from the recommendation, the collected licences and each operation's reversibility; a missing licence reads as blocked rather than as a footnote. The glossary has 19 terms and the learning path has seven stages with the artefact each produces; the Help Center now lists both and searches them alongside the existing articles. Six tests, plus a compile-checked Help view. No step-by-step wizard or hands-on labs yet.

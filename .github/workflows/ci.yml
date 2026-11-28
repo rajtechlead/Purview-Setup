@@ -37,7 +37,13 @@ jobs:
           -c Release --no-build --logger "trx;LogFileName=test-results.trx"
 
       - name: Vulnerability scan
-        run: dotnet list PurviewGovernanceCopilot.sln package --vulnerable --include-transitive
+        shell: pwsh
+        run: |
+          $report = dotnet list PurviewGovernanceCopilot.sln package --vulnerable --include-transitive
+          $report | Write-Host
+          if ($report -match 'has the following vulnerable packages') {
+            throw "Vulnerable packages detected; review the report above."
+          }
 
       - name: Collaboration service tests
         run: dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.csproj -c Release --logger "trx;LogFileName=service-test-results.trx"

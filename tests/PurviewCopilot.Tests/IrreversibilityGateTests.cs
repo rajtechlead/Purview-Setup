@@ -68,7 +68,7 @@ public class IrreversibilityGateTests
             Authorization(riskAccepted: false));
 
         Assert.False(result.Blocked);
-        Assert.Equal(0, result.Reasons.Count);
+        Assert.Empty(result.Reasons);
     }
 
     [Fact]
