@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Fixed (script injection through imported plans)
+
+- **A newline in an imported plan's title or target could start a PowerShell line.** Script headers and manual-step comments interpolated those strings directly, so a crafted JSON package could place a command after a comment. Title, tenant, operation id, target and derived control ids are now flattened before they reach a comment, and a test feeds a plan with embedded CRLF through both the apply and rollback generators. The cmdlet bodies themselves were always fixed templates and never interpolated payload data.
+
 ### Added (tracker integrity checks)
 
 - **The tracker files now test themselves.** Four tests read `01-requirements.csv`, `04-test-evidence.csv` and the dashboard: ids must be unique, statuses known, dashboard counts must match the requirement file, every evidence row must point at an existing requirement and test file, and every Tested requirement must have an evidence row (ranges such as `AIA-06..AIA-10` are expanded). They immediately caught three evidence rows pointing at deleted `UX-*` requirements; those rows now reference the requirements they actually cover. CI also now fails the vulnerability step instead of printing the report and exiting zero.

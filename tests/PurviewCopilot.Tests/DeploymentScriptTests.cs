@@ -94,6 +94,33 @@ public class DeploymentScriptTests
     }
 
     [Fact]
+    public void ImportedMetadataCannotBreakOutOfAComment()
+    {
+        var malicious = "legit\r\nWrite-Host PWNED";
+        var plan = Plan(Operation(ModuleKey.DataLossPrevention, "DLP-01")) with
+        {
+            Title = malicious,
+            TenantId = malicious,
+            Operations = new[]
+            {
+                Operation(ModuleKey.DataLossPrevention, "DLP-01") with
+                {
+                    Id = malicious,
+                    Target = $"Purview/DLP/{malicious}"
+                }
+            }
+        };
+
+        var executor = new ChangeExecutor();
+        foreach (var script in new[] { executor.GenerateScript(plan), executor.GenerateRollbackScript(plan) })
+        {
+            Assert.DoesNotContain("\nWrite-Host PWNED", script, StringComparison.Ordinal);
+            Assert.DoesNotContain("\rWrite-Host PWNED", script, StringComparison.Ordinal);
+            Assert.Contains("Write-Host PWNED", script, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void ConfigurationPackage_RejectsPlanWithoutOperations()
     {
         var empty = Plan();

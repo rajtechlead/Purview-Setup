@@ -57,7 +57,8 @@ public static class PurviewScriptLibrary
     public static string ControlId(ChangeOperation operation)
     {
         var parts = operation.Target.Split('/', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length > 0 ? parts[^1] : operation.Id;
+        var value = parts.Length > 0 ? parts[^1] : operation.Id;
+        return value.Replace('\r', ' ').Replace('\n', ' ');
     }
 
     public static string Verification(ModuleKey module) => module switch
