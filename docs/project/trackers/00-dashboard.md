@@ -9,8 +9,8 @@ here; no requirement count or status is duplicated elsewhere. Last verified **27
 | Production target | .NET 10 LTS (supported to 2028-11-14) |
 | Branch state | `main` |
 | Requirements tracked | 158 (135 migrated, 23 added for the current master prompt and adopted review capability) |
-| Automated tests | 365 total: 359 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
-| Evidence index | [04](04-test-evidence.csv) holds 103 runnable rows; 101 cover the 68 Tested requirements, TE-102 records the Partial MON-05 slice and TE-103 records the Simulated DSC-08 readiness model. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
+| Automated tests | 372 total: 366 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
+| Evidence index | [04](04-test-evidence.csv) holds 104 runnable rows; 101 cover the 68 Tested requirements, TE-102 records the Partial MON-05 slice, TE-103 records the Simulated DSC-08 readiness model and TE-104 records the SAF-02 rollback rehearsal. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
 | Public repositories | [third-party dashboard](third-party-research/00-third-party-review-dashboard.md) records exactly 27 `EXT` rows with immutable SHAs, licence, verification and decision; inventory is CSV. |
 | Open-item ledger | [08](08-completion-ledger.md) lists every Partial (12), Unsupported (7) and Blocked (1) requirement with what is real and the exact input needed to close it. |
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
@@ -62,7 +62,7 @@ here; no requirement count or status is duplicated elsewhere. Last verified **27
 | Signed plugin manifests with hash and allowlist | `SEC-18`, `PluginTrustTests` |
 | Reversibility model and irreversible-change gate | `CHG-05`, `IrreversibilityGateTests` |
 | Three-option decision pack with Markdown export (UI button and CLI) | `REP-07`, `DecisionPackTests` |
-| Backup restore-readiness checks and a manual checklist (no automatic restore) | `SAF-02`, `RollbackTests` |
+| Restore readiness, per-object-type reversal handlers and an in-memory rollback rehearsal (no tenant restore) | `SAF-02`, `RollbackTests`, `RestoreRehearsalTests` |
 | Brownfield debt assessment with three remediation waves and deployment-view card | `GOV-02`, `BrownfieldAssessmentTests` |
 
 ### Gaps and duplication found
@@ -128,8 +128,8 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 | --- | --- | --- |
 | Tested | 68 | 43% |
 | Implemented (build-verified or documented) | 49 | 31% |
-| Simulated (code + tests, no live verification) | 21 | 13% |
-| Partial | 12 | 8% |
+| Simulated (code + tests, no live verification) | 22 | 14% |
+| Partial | 11 | 7% |
 | Unsupported | 7 | 4% |
 | Blocked | 1 | 1% |
 | **Total** | **158** | |

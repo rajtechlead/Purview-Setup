@@ -1,8 +1,8 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 28 November 2026: 68 Tested, 49 Implemented, 21 Simulated, **12 Partial**,
+Status counts on 28 November 2026: 68 Tested, 49 Implemented, 22 Simulated, **11 Partial**,
 **7 Unsupported**, **1 Blocked** (157 total). `SEC-17` moved from Partial to Implemented when the
-release job gained checksums and attested provenance, so the open list is 12, not 15.
+release job gained checksums and attested provenance, so the open list is 11, not 15.
 
 This ledger exists so no Partial, Unsupported or Blocked requirement is left implicit, and so the
 next action is unambiguous. A requirement may only leave this list with real code and a test that
@@ -14,7 +14,6 @@ exercises it; the blocker column says what this repository cannot supply on its 
 | --- | --- | --- | --- |
 | `DSC-11` | Secure score is collected from Graph; `CPM-01` warns when the compliance score is absent. | Defender product/integration signals are not ingested and the Compliance Manager score has no public Graph endpoint used here. | Confirmed Defender and Compliance Manager APIs, a licence that exposes them, and a live tenant run. |
 | `DEP-03` | Review, modify, three-stage approval and pre-change backup are implemented and tested; apply is gated to script generation. | No Windows host, live tenant or signing certificate exists here, so no apply or rollback can be executed and observed. | Execute apply → verify → rollback against a disposable tenant from a Windows host. |
-| `SAF-02` | Backup validation, readiness verdict and manual restore checklist; `RollbackTests` (6). | Automatic restore needs a payload-specific reversal per object type, and executing it needs a live tenant. | Reversal executors for each managed object type plus a live restore rehearsal. |
 | `SEC-16` | HTTPS manifest, version/URL validation, SHA-256 check, optional RSA-PSS signature; `UpdateCheckerTests` (10). | No Authenticode certificate, no hosted manifest, and the WPF shell does not yet pass a publisher key. | Certificate, published manifest, shell wiring, and a signed install test on Windows. |
 | `ARC-01` | Solution targets .NET 10 LTS per `PLT-05`; Release build is clean. | The criterion names .NET 9. It cannot be satisfied as written without reverting the platform decision, and criteria must not be rewritten to match the build. | Owner decision: supersede the criterion with `PLT-05`, or change the platform. |
 | `ARC-05` | Graph is consumed through typed `HttpClient` calls to v1.0/beta REST. | The Microsoft Graph SDK is not referenced; adopting it is a code change, but the SDK calls would still need a tenant to verify. | Migrate collection to `Microsoft.Graph` and verify against a tenant. |

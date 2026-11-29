@@ -2,7 +2,7 @@
 
 Status source of truth: [00 — Project dashboard](project/trackers/00-dashboard.md). This page explains sequencing and why anything is still open.
 
-**Current position (27 November 2026):** 157 tracked requirements — 68 tested, 46 implemented, 20 simulated, 15 partial, 7 unsupported, 1 blocked. Build succeeds on .NET 10; 365 tests (359 pass, 6 Windows-only skipped); MSI and unsigned MSIX are produced. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
+**Current position (27 November 2026):** 157 tracked requirements — 68 tested, 46 implemented, 20 simulated, 15 partial, 7 unsupported, 1 blocked. Build succeeds on .NET 10; 372 tests (366 pass, 6 Windows-only skipped); MSI and unsigned MSIX are produced. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
 
 ## Completed phases
 
@@ -19,7 +19,7 @@ Complete except automated tenant restore.
 - **Six-phase rollout and validation** — done: per-phase backup, approval, execution and post-deployment comparison of identity, audit, labels, DLP and retention.
 - **Configuration-as-code** — done: plan JSON export/import with forced re-approval, PowerShell generation, and ARM/Bicep/Terraform for the Azure Purview account.
 - **Object backups** — done (unverified live): read-only export of labels, label policies, auto-label rules, DLP, retention and compliance tags stored as an encrypted `objects/` backup.
-- **Rollback** — **partial (DEP-03, SAF-02)**: a reversal script and stored package exist, but no automated tenant restore executes. This needs a live tenant and a reviewed restore design; it is the top engineering gap in this phase.
+- **Rollback** — **simulated (DEP-03, SAF-02)**: stored packages, per-object-type reversal handlers and an in-memory rehearsal that proves the original state exist; no tenant restore executes. This needs a live tenant and a reviewed restore design; it remains the top engineering gap in this phase.
 
 ### Phase 1.2A — Authentication provisioning
 

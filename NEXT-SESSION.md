@@ -14,7 +14,11 @@
 - **MON-05 corrected to Partial.** The CLI analyzer and seven tests exist, but the prompt requires a
   WPF vertical slice; the earlier "Tested" label was too strong. Ledger, dashboard and gates updated.
 - Verified locally: `dotnet build PurviewGovernanceCopilot.sln -c Release` zero warnings;
-  desktop 300 passed / 6 Windows-only skipped / 0 failed; service 50 passed.
+  desktop 316 passed / 6 Windows-only skipped / 0 failed; service 50 passed.
+- **DSC-08** readiness is evidence-based (licence, audit, collected signals, attributed 90-day
+  attestation) and DSPM controls no longer fail when nothing was read; nine tests.
+- **SAF-02** gained per-object-type reversal handlers and an in-memory rollback rehearsal that
+  proves the captured original state; seven tests. Live restore still needs a tenant.
 
 ## First incomplete task (do this next)
 
