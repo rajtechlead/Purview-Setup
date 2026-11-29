@@ -156,7 +156,7 @@ public class ProvisioningTests
         int secretMonths = 12) =>
         new(
             Tenant,
-            "Purview Governance Copilot",
+            "Purview Deployment & Governance Assistant",
             mode,
             CertificateAlgorithm.Rsa4096,
             months,

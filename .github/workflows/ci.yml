@@ -67,15 +67,12 @@ jobs:
             tests/PurviewCopilot.Service.Tests/TestResults/*.trx
           if-no-files-found: ignore
 
-      - name: Upload application
-        uses: actions/upload-artifact@v4
-        with:
-          name: PurviewGovernanceCopilot-win-x64
-          path: artifacts/publish/
-          retention-days: 14
+      - name: Install Inno Setup
+        run: choco install innosetup --version=6.3.3 -y --no-progress
 
-      - name: Build MSIX (unsigned)
-        run: powershell -NoProfile -ExecutionPolicy Bypass -File installer/msix/Build-Msix.ps1 -PublishDir artifacts/publish -Version 1.0.0.0
+      - name: Build EXE setup
+        shell: pwsh
+        run: ./installer/build.ps1 -Version 1.0.0
 
       - name: SBOM and release provenance
         shell: pwsh
@@ -83,7 +80,7 @@ jobs:
           dotnet tool install --global CycloneDX --version 6.3.2
           dotnet CycloneDX PurviewGovernanceCopilot.sln -o artifacts/sbom -F json
           if ($LASTEXITCODE -ne 0) { throw "SBOM generation failed ($LASTEXITCODE)." }
-          $artefacts = @(Get-ChildItem -Path artifacts/publish/PurviewGovernanceCopilot.exe, dist/*.msix | ForEach-Object FullName)
+          $artefacts = @(Get-ChildItem -Path artifacts/publish/PurviewGovernanceCopilot.exe, dist/Purview-Deployment-Governance-Assistant-Setup.exe | ForEach-Object FullName)
           dotnet run --project src/PurviewCopilot.Cli -c Release --no-build -- provenance `
             --version 1.0.0 --commit ${{ github.sha }} `
             --files ($artefacts -join ';') --sbom artifacts/sbom/bom.json `
@@ -99,26 +96,18 @@ jobs:
             artifacts/release-manifest.json
           retention-days: 90
 
-      - name: Upload MSIX
+      - name: Upload EXE setup
         uses: actions/upload-artifact@v4
         with:
-          name: PurviewGovernanceCopilot-msix
+          name: Purview-Deployment-Governance-Assistant-Setup
           path: |
-            dist/*.msix
-            dist/*.msix.sha256
+            dist/Purview-Deployment-Governance-Assistant-Setup.exe
+            dist/Purview-Deployment-Governance-Assistant-Setup.exe.sha256
           retention-days: 14
 
-      # Code signing is required for production releases.
-      # Configure a certificate in repository secrets and enable this step:
-      #
-      # - name: Sign executable
-      #   if: startsWith(github.ref, 'refs/tags/')
-      #   run: |
-      #     signtool sign /fd SHA256 /f ${{ secrets.SIGNING_CERT_PATH }} `
-      #       /p ${{ secrets.SIGNING_CERT_PASSWORD }} `
-      #       /tr http://timestamp.digicert.com /td SHA256 `
-      #     artifacts/publish/PurviewGovernanceCopilot.exe
-      #     dist/PurviewGovernanceCopilot-1.0.0.0.msix
+      # Authenticode signing is optional for this MVP. When an organisation supplies a
+      # certificate, pass -SigningCertificate to installer/build.ps1; never describe an
+      # unsigned setup as publisher-verified.
 
   release:
     name: Publish release assets with hashes and provenance
@@ -131,17 +120,11 @@ jobs:
       attestations: write
 
     steps:
-      - name: Download application
+      - name: Download setup installer
         uses: actions/download-artifact@v4
         with:
-          name: PurviewGovernanceCopilot-win-x64
-          path: artifacts/publish
-
-      - name: Download MSIX
-        uses: actions/download-artifact@v4
-        with:
-          name: PurviewGovernanceCopilot-msix
-          path: artifacts/msix
+          name: Purview-Deployment-Governance-Assistant-Setup
+          path: artifacts/setup
 
       - name: Download SBOM and release manifest
         uses: actions/download-artifact@v4
@@ -152,15 +135,14 @@ jobs:
       - name: Write SHA-256 checksums
         run: |
           cd artifacts
-          find publish msix provenance -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          find setup provenance -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
           cat SHA256SUMS
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            artifacts/publish/PurviewGovernanceCopilot.exe
-            artifacts/msix/*.msix
+            artifacts/setup/*.exe
             artifacts/provenance/bom.json
             artifacts/provenance/release-manifest.json
 
@@ -169,10 +151,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            --title "Purview Governance Copilot $GITHUB_REF_NAME" \
+            --title "Purview Deployment & Governance Assistant $GITHUB_REF_NAME" \
             --generate-notes \
-            artifacts/publish/PurviewGovernanceCopilot.exe \
-            artifacts/msix/*.msix \
+            artifacts/setup/*.exe \
+            artifacts/setup/*.sha256 \
             artifacts/provenance/bom.json \
             artifacts/provenance/release-manifest.json \
             artifacts/SHA256SUMS

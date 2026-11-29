@@ -15,7 +15,7 @@ public sealed record ReleaseManifest(
     string? SbomSha256,
     IReadOnlyList<ReleaseFile> Files)
 {
-    public const string ProductName = "Purview Governance Copilot";
+    public const string ProductName = "Purview Deployment & Governance Assistant";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

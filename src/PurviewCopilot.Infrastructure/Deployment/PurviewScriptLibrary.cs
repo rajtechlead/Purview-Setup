@@ -95,7 +95,7 @@ public static class PurviewScriptLibrary
         $labelName = "PGC-Confidential-Baseline"
         if (-not (Get-Label -Identity $labelName -ErrorAction SilentlyContinue)) {
             New-Label -Name $labelName -DisplayName "Confidential (PGC baseline)" `
-                -Tooltip "Baseline label applied by Purview Governance Copilot" `
+                -Tooltip "Baseline label applied by Purview Deployment & Governance Assistant" `
                 -Comment "Created from control IPT-01; review encryption and content marking before publishing."
         } else {
             Write-Host "Label $labelName already exists; no change."

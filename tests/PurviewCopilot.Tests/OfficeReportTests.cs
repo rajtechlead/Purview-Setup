@@ -46,7 +46,7 @@ public class OfficeReportTests
         var text = Encoding.Latin1.GetString(bytes);
 
         Assert.StartsWith("%PDF-1.4", text, StringComparison.Ordinal);
-        Assert.Contains("Purview Governance Copilot", text, StringComparison.Ordinal);
+        Assert.Contains("Purview Deployment & Governance Assistant", text, StringComparison.Ordinal);
         Assert.Contains("Contoso", text, StringComparison.Ordinal);
         Assert.Contains("AUD-01", text, StringComparison.Ordinal);
         Assert.Contains("startxref", text, StringComparison.Ordinal);

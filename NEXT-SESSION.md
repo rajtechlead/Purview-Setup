@@ -1,56 +1,53 @@
 # Next session checkpoint
 
-**Date:** 2026-11-28. **Branch:** `main`. **Baseline before this slice:** `63b0262`.
+**Date:** 2026-11-28. **Branch:** `main`. **Baseline:** `1ca89cd`.
 **State:** buildable, tests green; all work below is committed.
 
-## Completed in this session
+## Completed
 
-- Read all three supplied prompts and adopted the unified prompt's sequencing (Phase A → Phase B → Phase C).
-- **Phase A complete:** canonical third-party research set under `docs/project/third-party-research/`
-  with exactly 27 `EXT-001`…`EXT-027` rows, immutable remote HEAD SHAs captured 2026-11-28T23:08Z,
-  licence evidence, security findings, API evidence, integration decisions and provenance. The old
-  summary doc was removed so there is one inventory. Tracker tests now enforce 27 unique decided rows
-  with reasons, SHAs, licences and a provenance record for the design-only adoption.
-- **MON-05 corrected to Partial.** The CLI analyzer and seven tests exist, but the prompt requires a
-  WPF vertical slice; the earlier "Tested" label was too strong. Ledger, dashboard and gates updated.
-- Verified locally: `dotnet build PurviewGovernanceCopilot.sln -c Release` zero warnings;
-  desktop 316 passed / 6 Windows-only skipped / 0 failed; service 50 passed.
-- **DSC-08** readiness is evidence-based (licence, audit, collected signals, attributed 90-day
-  attestation) and DSPM controls no longer fail when nothing was read; nine tests.
-- **SAF-02** gained per-object-type reversal handlers and an in-memory rollback rehearsal that
-  proves the captured original state; seven tests. Live restore still needs a tenant.
+- **Product-owner decisions applied.** Product is **Purview Deployment & Governance Assistant**,
+  published by Belle-Raja Corp (owner mentions only). Metadata, window title, About, scripts and
+  docs were updated.
+- **EXE setup replaces MSI/MSIX as the release format.** `installer/PurviewDeploymentGovernanceAssistant.iss`
+  defines a per-user install in `%LOCALAPPDATA%\Programs`, Start Menu and optional desktop
+  shortcuts, uninstall registration, upgrade preservation and no user-data deletion.
+  `installer/build.ps1` publishes and compiles it with Inno Setup 6.3+, optionally signs, and writes
+  a SHA-256. CI installs Inno Setup and builds/uploads the setup. **No setup was compiled here**
+  because this is Linux; `INS-07` records that blocker.
+- **SAF-06 disclaimer/production gate.** Draft disclaimer marked legal review required; versioned
+  acknowledgement with user/time; Unknown environment blocks; Production requires confirmation and
+  sandbox validation or documented exception; Settings records acknowledgement and audits it;
+  `DeploymentGate` enforces it. Six tests.
+- **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
+  optional signing.
+- **Trackers reconciled:** 159 requirements (68 Tested, 44 Implemented, 26 Simulated, 10 Partial,
+  10 Unsupported, 1 Blocked); 382 tests / 376 pass / 6 Windows-only skipped; SEC-11, SEC-16 and
+  INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
+- Verified: zero-warning Release build; 326 desktop passed, 6 skipped; 50 service passed.
 
-## First incomplete task (do this next)
+## First incomplete task
 
-**Phase B — Audit Insights WPF vertical slice.** Required outcome from the unified prompt:
+**Compile and verify the EXE setup on Windows CI.** Run the `ci` workflow on `windows-latest`,
+confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced, install it on a clean
+Windows VM, verify shortcuts/uninstall/data preservation, then record the artifact path and result
+and move `INS-07` to Tested. Do not claim this from Linux.
 
-1. Add a **Audit Insights** page and navigation entry (WPF) with an import command.
-2. Import a Purview Unified Audit Log CSV (and optionally Entra sign-in CSV), with encoding/delimiter
-   and header detection, a preview and column-mapping/validation step before accepting data.
-3. Stream large files (target 100k+ rows) instead of `File.ReadAllText`; keep the 200 MB guard as a
-   backstop, not the primary strategy.
-4. Normalise to a versioned internal event model retaining source filename/hash, import time, schema
-   profile and row provenance. Add date/workload/operation/actor filters, summary cards, top
-   operations/users, findings, and drill-down from a summary to underlying rows.
-5. Persist imports with the product's existing DPAPI/SQLite protection, audit import/export/delete, and
-   enforce workspace separation; add import history, reprocess and secure delete.
-6. Export filtered summaries to CSV/JSON/Markdown; include an empty-state sample dataset.
-7. Add tests for schema variants, BOM/encoding, malformed/duplicate rows, timezone edges, CSV
-   injection in exported values, redaction, permission denial, cancellation and deterministic metrics.
-8. Update `MON-05` to Complete-Verified only when the UI slice and tests pass; keep Windows UI runtime
-   evidence separate.
+Then resume **MON-05 Audit Insights WPF vertical slice** (unchanged requirements in the previous
+checkpoint section of the trackers): import/preview/mapping, streaming, filters, drill-down,
+persistence, exports and the specified tests.
 
-## Exact commands
+## Honest gaps
+
+- Windows EXE setup compile/install is unverified; no artifact exists in `dist/` yet.
+- No production Authenticode certificate; unsigned setup may show Unknown Publisher/SmartScreen.
+- Disclaimer is a draft pending legal review; UI acknowledgement screen was not rendered on Windows.
+- Live tenant, Entra SSO, SQL Server and live restore remain external gates.
+
+## Commands
 
 ```bash
 export PATH="$HOME/.dotnet:$PATH"
 dotnet build PurviewGovernanceCopilot.sln -c Release
 dotnet test tests/PurviewCopilot.Tests/PurviewCopilot.Tests.csproj -c Release
 dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.csproj -c Release
-dotnet run --project src/PurviewCopilot.Cli -c Release -- audit-insights --file <export.csv> --format md --out <report.md>
 ```
-
-## Genuine external gaps (unchanged)
-
-Live tenant validation, Entra SSO registrations, production Authenticode certificate and hosted
-update manifest, and SQL Server instance validation. None blocks the Audit Insights slice.

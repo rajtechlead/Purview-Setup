@@ -22,7 +22,7 @@
 | `Interactive` | `InteractiveBrowserCredential` (loopback redirect) | First-run/diagnostic only |
 | `ClientSecret` | `ClientSecretCredential` | Lab/testing only, labelled in the UI |
 
-Certificate requirements: RSA 2048/3072/4096 or ECC P-256/P-384, SHA-256/384, client-auth EKU, 12-month default validity (6/12/24/36/60/120 months; 120 needs explicit acknowledgement), subject `CN=Purview Governance Copilot` (configurable). The certificate is created in the per-user store, never machine-wide, and export requires an operator-chosen PFX password. Graph receives only the public DER as `keyCredentials`.
+Certificate requirements: RSA 2048/3072/4096 or ECC P-256/P-384, SHA-256/384, client-auth EKU, 12-month default validity (6/12/24/36/60/120 months; 120 needs explicit acknowledgement), subject `CN=Purview Deployment & Governance Assistant` (configurable). The certificate is created in the per-user store, never machine-wide, and export requires an operator-chosen PFX password. Graph receives only the public DER as `keyCredentials`.
 
 Rotation: `Rotate` creates the replacement first (no authentication gap), returns the new thumbprint, and leaves removal of the old certificate to the operator after the app registration is updated. `CertificateInfo.DaysUntilExpiry` drives the 30-day warning on the Settings page.
 

@@ -4,10 +4,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
-    <Company>Belle-RajaCorp</Company>
-    <Product>Purview Governance Copilot</Product>
+    <Company>Belle-Raja Corp</Company>
+    <Product>Purview Deployment &amp; Governance Assistant</Product>
+    <AssemblyTitle>Purview Deployment &amp; Governance Assistant</AssemblyTitle>
+    <Description>Purview assessment, governance and safe change workspace.</Description>
     <Authors>Raj Raja</Authors>
-    <Copyright>Copyright (c) Belle-RajaCorp</Copyright>
+    <Copyright>Copyright (c) Belle-Raja Corp</Copyright>
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

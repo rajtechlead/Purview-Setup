@@ -405,7 +405,7 @@ internal static class Program
     private static void PrintHelp()
     {
         Console.WriteLine("""
-            pgc — Purview Governance Copilot headless CLI
+            pgc — Purview Deployment & Governance Assistant headless CLI
 
             Usage:
               pgc assess --demo [--format json] [--out report.json]

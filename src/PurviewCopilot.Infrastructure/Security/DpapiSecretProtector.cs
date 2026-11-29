@@ -34,7 +34,7 @@ public static class DpapiSecretProtector
             input.Size = data.Length;
             Marshal.Copy(data, 0, input.Data, data.Length);
 
-            if (!CryptProtectData(ref input, "Purview Governance Copilot", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero,
+            if (!CryptProtectData(ref input, "Purview Deployment & Governance Assistant", IntPtr.Zero, IntPtr.Zero, IntPtr.Zero,
                     CryptProtectUiForbidden, ref output))
             {
                 throw new InvalidOperationException(

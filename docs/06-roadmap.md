@@ -2,7 +2,7 @@
 
 Status source of truth: [00 — Project dashboard](project/trackers/00-dashboard.md). This page explains sequencing and why anything is still open.
 
-**Current position (27 November 2026):** 157 tracked requirements — 68 tested, 46 implemented, 20 simulated, 15 partial, 7 unsupported, 1 blocked. Build succeeds on .NET 10; 372 tests (366 pass, 6 Windows-only skipped); MSI and unsigned MSIX are produced. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
+**Current position (28 November 2026):** 159 tracked requirements — 68 tested, 44 implemented, 26 simulated, 10 partial, 10 unsupported, 1 blocked. Build succeeds on .NET 10; 382 tests (376 pass, 6 Windows-only skipped). The EXE setup definition is in place; no setup was compiled in this Linux sandbox. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
 
 ## Completed phases
 
@@ -36,7 +36,7 @@ Complete.
 - **Licence optimisation** — exact utilisation plus optional per-SKU pricing for monetary opportunity.
 - **Greenfield and mode differentiation** — empty-tenant detection and distinct behaviour for all six modes.
 - **Entra and workload discovery** — role/PIM/CA/service-principal signals plus Graph usage-report mailbox and OneDrive counts.
-- **Installer** — MSI and unsigned MSIX built, checked and hashed; MSIX signing is supported but no certificate exists.
+- **Installer** — per-user EXE setup defined with Start Menu/optional desktop shortcuts, uninstall registration, data-preserving upgrade and optional signing. It has not been compiled on Windows in this sandbox; CI is configured to build it.
 - **Per-module lifecycle** — complete: discovery rules, assessment, recommendations, module-tagged deployment operations, module-scoped validation, reporting, rollback traversal and module-tagged drift signals. The depth of DSPM/Defender evidence is tracked separately under DSC-08/DSC-11.
 
 ## Phase 2 — Remaining engineering
@@ -44,7 +44,7 @@ Complete.
 Ordered by risk to a commercial claim.
 
 0. **Desktop wiring and Entra SSO (SRV-07, IDN-01–IDN-07).** The customer-hosted service now exists and is tested: shared store, seven-role server RBAC, tenant isolation, concurrency, durable approvals and a per-tenant audit chain ([service guide](11-collaboration-service.md)). Remaining: wire the WPF client to it, add MSAL/WAM sign-in and claim mapping, verify SQL Server against a real instance, and ship versioned migrations.
-1. **Code signing and update trust (SEC-11, SEC-16).** Owner supplies an Authenticode certificate; CI signs the EXE/MSI/MSIX; publish a hosted HTTPS manifest and decide whether automatic install is allowed. The hash-verified download path already exists. Owner action, not code-complete here.
+1. **Windows installer verification (INS-07).** Run Windows CI, install the EXE setup on a clean VM, verify shortcuts/uninstall/data preservation and record the artifact. Code signing and automatic updates are deferred/excluded by owner decision (SEC-11, SEC-16).
 2. **Automated rollback restore (DEP-03, SAF-02).** Implement a reviewed restore of the exported object backup against a live tenant, execute it through the fail-closed executor, validate post-restore state and record the result. Blocked without a tenant; must not be faked.
 3. **DSPM and AI-governance discovery (DSC-08) and Defender/Compliance Manager ingestion (DSC-11).** DSPM readiness is now evidence-based (licence, audit, collected signals, attributed attestation, staleness) and reports Unknown instead of failing when nothing was read; live E5 tenant verification remains external. Compliance Manager scores still have no stable public API used here; Defender alerts/incidents can be added, but the compliance-score half remains blocked.
 4. **Graph SDK and optional SQL Server (ARC-05, ARC-08).** The REST adapter is deliberate and tested; adopting the SDK is a dependency decision. SQL Server requires an additional store implementation and integration tests against a real instance.

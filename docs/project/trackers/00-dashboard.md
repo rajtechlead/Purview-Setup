@@ -1,18 +1,18 @@
 # 00 — Project dashboard
 
-The single status source of truth for the Purview Governance Copilot. Every other document links
-here; no requirement count or status is duplicated elsewhere. Last verified **27 November 2026**.
+The single status source of truth for Purview Deployment & Governance Assistant. Every other document links
+here; no requirement count or status is duplicated elsewhere. Last verified **28 November 2026**.
 
 | Field | Value |
 | --- | --- |
 | Version | 1.0.0 |
 | Production target | .NET 10 LTS (supported to 2028-11-14) |
 | Branch state | `main` |
-| Requirements tracked | 158 (135 migrated, 23 added for the current master prompt and adopted review capability) |
-| Automated tests | 372 total: 366 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
-| Evidence index | [04](04-test-evidence.csv) holds 104 runnable rows; 101 cover the 68 Tested requirements, TE-102 records the Partial MON-05 slice, TE-103 records the Simulated DSC-08 readiness model and TE-104 records the SAF-02 rollback rehearsal. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
+| Requirements tracked | 159 (135 migrated, 24 added for the current master, adopted review capability and 28 November product-owner decisions) |
+| Automated tests | 382 total: 376 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
+| Evidence index | [04](04-test-evidence.csv) holds 106 runnable rows; 101 cover the 68 Tested requirements, TE-102 records the Partial MON-05 slice, TE-103 records the Simulated DSC-08 readiness model, TE-104 the SAF-02 rollback rehearsal, TE-105 the SAF-06 disclaimer gate and TE-106 the EXE installer definition. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
 | Public repositories | [third-party dashboard](third-party-research/00-third-party-review-dashboard.md) records exactly 27 `EXT` rows with immutable SHAs, licence, verification and decision; inventory is CSV. |
-| Open-item ledger | [08](08-completion-ledger.md) lists every Partial (12), Unsupported (7) and Blocked (1) requirement with what is real and the exact input needed to close it. |
+| Open-item ledger | [08](08-completion-ledger.md) lists every Partial (10), Unsupported (10) and Blocked (1) requirement with what is real and the exact input needed to close it. |
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
 
 ## Baseline audit — 27 November 2026
@@ -127,10 +127,10 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 | Status | Count | Share |
 | --- | --- | --- |
 | Tested | 68 | 43% |
-| Implemented (build-verified or documented) | 49 | 31% |
-| Simulated (code + tests, no live verification) | 22 | 14% |
-| Partial | 11 | 7% |
-| Unsupported | 7 | 4% |
+| Implemented (build-verified or documented) | 44 | 28% |
+| Simulated (code + tests, no live verification) | 26 | 16% |
+| Partial | 10 | 6% |
+| Unsupported | 10 | 6% |
 | Blocked | 1 | 1% |
 | **Total** | **158** | |
 

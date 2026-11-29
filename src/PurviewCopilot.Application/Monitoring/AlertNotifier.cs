@@ -36,7 +36,7 @@ public sealed class AlertNotifier
 
         var payload = new
         {
-            source = "Purview Governance Copilot",
+            source = "Purview Deployment & Governance Assistant",
             sentUtc,
             alerts = alerts.Select(a => new
             {

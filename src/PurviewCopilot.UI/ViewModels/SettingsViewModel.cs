@@ -7,6 +7,7 @@ using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Ai;
 using PurviewCopilot.Application.Approvals;
 using PurviewCopilot.Application.Auth;
+using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Application.Updates;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
@@ -88,7 +89,7 @@ public sealed class SettingsViewModel : PageViewModel
     private string _keyVaultStatus = "Key Vault is optional; the Windows store remains the default.";
     private TenantProfile? _selectedTenant;
     private bool _busy;
-    private string _provisionDisplayName = "Purview Governance Copilot";
+    private string _provisionDisplayName = "Purview Deployment & Governance Assistant";
     private string _provisionOwners = string.Empty;
     private string _provisionApprover = string.Empty;
     private string _provisionApproverRole = "Change Manager";
@@ -100,6 +101,12 @@ public sealed class SettingsViewModel : PageViewModel
     private bool _provisionAcknowledge;
     private string _provisionStatus = "No provisioning run in this session.";
     private string _provisionSteps = string.Empty;
+    private TenantEnvironment _environment = TenantEnvironment.Unknown;
+    private bool _sandboxValidated;
+    private bool _exceptionDocumented;
+    private bool _productionConfirmed;
+    private bool _disclaimerChecked;
+    private string _disclaimerStatus = "The disclaimer has not been acknowledged.";
 
     public SettingsViewModel(
         GovernanceWorkspace workspace,
@@ -139,6 +146,7 @@ public sealed class SettingsViewModel : PageViewModel
         DownloadUpdateCommand = new AsyncRelayCommand(DownloadUpdateAsync, () => !Busy && _updateManifest is not null);
         UploadKeyVaultCommand = new AsyncRelayCommand(UploadKeyVaultAsync, () => !Busy);
         DownloadKeyVaultCommand = new AsyncRelayCommand(DownloadKeyVaultAsync, () => !Busy);
+        AcknowledgeDisclaimerCommand = new AsyncRelayCommand(AcknowledgeDisclaimerAsync, () => !Busy && DisclaimerChecked);
     }
 
     public override string Title => "Settings";
@@ -150,6 +158,7 @@ public sealed class SettingsViewModel : PageViewModel
     public IReadOnlyList<int> CertificateValidityMonths { get; } = AuthenticationProvisioningService.SupportedValidityMonths;
     public IReadOnlyList<int> SecretValidityMonths { get; } = AuthenticationProvisioningService.SupportedSecretMonths;
     public IReadOnlyList<ProvisioningEnvironment> ProvisioningEnvironments { get; } = Enum.GetValues<ProvisioningEnvironment>();
+    public IReadOnlyList<TenantEnvironment> Environments { get; } = Enum.GetValues<TenantEnvironment>();
     public IReadOnlyList<string> ApproverRoles { get; } = SeparationOfDuties.RecommendedApproverRoles;
     public IReadOnlyList<AiRedactionMode> RedactionModes { get; } = Enum.GetValues<AiRedactionMode>();
 
@@ -198,6 +207,24 @@ public sealed class SettingsViewModel : PageViewModel
     public bool ProvisionAcknowledge { get => _provisionAcknowledge; set => SetProperty(ref _provisionAcknowledge, value); }
     public string ProvisionStatus { get => _provisionStatus; private set => SetProperty(ref _provisionStatus, value); }
     public string ProvisionSteps { get => _provisionSteps; private set => SetProperty(ref _provisionSteps, value); }
+
+    public TenantEnvironment SelectedEnvironment { get => _environment; set => SetProperty(ref _environment, value); }
+    public bool SandboxValidated { get => _sandboxValidated; set => SetProperty(ref _sandboxValidated, value); }
+    public bool ExceptionDocumented { get => _exceptionDocumented; set => SetProperty(ref _exceptionDocumented, value); }
+    public bool ProductionConfirmed { get => _productionConfirmed; set => SetProperty(ref _productionConfirmed, value); }
+    public bool DisclaimerChecked
+    {
+        get => _disclaimerChecked;
+        set
+        {
+            if (SetProperty(ref _disclaimerChecked, value))
+                (AcknowledgeDisclaimerCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+    public string DisclaimerStatus { get => _disclaimerStatus; private set => SetProperty(ref _disclaimerStatus, value); }
+    public string DisclaimerText => DisclaimerPolicy.Text;
+    public string DisclaimerVersion => $"Disclaimer {DisclaimerPolicy.Version} · {DisclaimerPolicy.LegalStatus}";
+    public ICommand AcknowledgeDisclaimerCommand { get; }
 
     public TenantProfile? SelectedTenant
     {
@@ -263,6 +290,13 @@ public sealed class SettingsViewModel : PageViewModel
         SecurityApprovals = _settings.ApprovalPolicy.SecurityApprovals;
         ComplianceApprovals = _settings.ApprovalPolicy.ComplianceApprovals;
         CabApprovals = _settings.ApprovalPolicy.CabApprovals;
+        SelectedEnvironment = _settings.Environment;
+        SandboxValidated = _settings.SandboxValidated;
+        ExceptionDocumented = _settings.ExceptionDocumented;
+        ProductionConfirmed = _settings.ProductionConfirmed;
+        DisclaimerStatus = _settings.Disclaimer is { } acknowledgement
+            ? $"Accepted by {acknowledgement.AcceptedBy} at {acknowledgement.AcceptedUtc:u} for {acknowledgement.Version}."
+            : "The disclaimer has not been acknowledged.";
         UpdateManifestUrl = _settings.UpdateManifestUrl ?? string.Empty;
         LicensePricesText = string.Join("; ", _settings.LicensePrices.Select(p => $"{p.Key}={p.Value.ToString(CultureInfo.InvariantCulture)}"));
         KeyVaultUri = _settings.KeyVaultUri ?? string.Empty;
@@ -297,6 +331,42 @@ public sealed class SettingsViewModel : PageViewModel
         Raise(nameof(CertificateWarning));
     }
 
+    private async Task AcknowledgeDisclaimerAsync()
+    {
+        if (!DisclaimerChecked)
+        {
+            DisclaimerStatus = "Tick the acknowledgement before continuing.";
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            var at = DateTimeOffset.UtcNow;
+            var acceptance = DisclaimerPolicy.Acknowledge(
+                System.Environment.UserName, at, SandboxValidated, ExceptionDocumented);
+            _settings.Disclaimer = acceptance;
+            _settings.Environment = SelectedEnvironment;
+            _settings.SandboxValidated = SandboxValidated;
+            _settings.ExceptionDocumented = ExceptionDocumented;
+            _settings.ProductionConfirmed = ProductionConfirmed;
+            await _settingsStore.SaveAsync(_settings).ConfigureAwait(true);
+            await _auditLog.WriteAsync(new AuditEntry(
+                Guid.NewGuid(), at, Environment.UserName, "DisclaimerAcknowledged", DisclaimerPolicy.Version,
+                $"Version={acceptance.Version}; SandboxValidated={acceptance.SandboxValidated}; ExceptionDocumented={acceptance.ExceptionDocumented}; Environment={SelectedEnvironment}",
+                null)).ConfigureAwait(true);
+            DisclaimerStatus = $"Accepted by {acceptance.AcceptedBy} at {at:u} for {acceptance.Version}.";
+        }
+        catch (Exception ex)
+        {
+            DisclaimerStatus = $"Acknowledgement failed: {ex.Message}";
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
     private async Task SaveAsync()
     {
         Busy = true;
@@ -313,6 +383,10 @@ public sealed class SettingsViewModel : PageViewModel
             policy.Validate();
             _settings.ApprovalPolicy = policy;
 
+            _settings.Environment = SelectedEnvironment;
+            _settings.SandboxValidated = SandboxValidated;
+            _settings.ExceptionDocumented = ExceptionDocumented;
+            _settings.ProductionConfirmed = ProductionConfirmed;
             _settings.UpdateManifestUrl = string.IsNullOrWhiteSpace(UpdateManifestUrl) ? null : UpdateManifestUrl.Trim();
             _settings.LicensePrices = ParseLicensePrices(LicensePricesText);
             _settings.KeyVaultUri = string.IsNullOrWhiteSpace(KeyVaultUri) ? null : KeyVaultUri.Trim();
@@ -366,12 +440,12 @@ public sealed class SettingsViewModel : PageViewModel
                 ProvisionDryRun,
                 ProvisionAcknowledge,
                 BuildAuth(),
-                Environment.UserName,
+                System.Environment.UserName,
                 ProvisionApprover.Trim(),
                 ProvisionApproverRole)).ConfigureAwait(true);
 
             _provisionRollback = result.RollbackScript;
-            ProvisionSteps = string.Join(Environment.NewLine,
+            ProvisionSteps = string.Join(System.Environment.NewLine,
                 result.Steps.Select(s => $"{s.Status.ToUpperInvariant(),-8} {s.Name}: {s.Detail}"));
             ProvisionStatus = result.Summary;
 
@@ -630,7 +704,7 @@ public sealed class SettingsViewModel : PageViewModel
         try
         {
             var directory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
                 "PurviewGovernanceCopilot",
                 "updates");
 

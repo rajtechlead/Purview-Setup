@@ -58,7 +58,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 372 tests (366 pass, 6 Windows-only skipped) |
+| Full test suite | Pass — 382 tests (376 pass, 6 Windows-only skipped) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Configured (`.github/workflows/codeql.yml`); first run happens on push to GitHub |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |
@@ -70,4 +70,4 @@ Complete for each release and keep the record with the build.
 | Signing | Application signing not performed — no certificate available (SEC-11 partial). Plugin assemblies require a signed manifest (SEC-18). |
 | Independent penetration test | Not performed — owner action before an enterprise GA claim |
 
-Engineering owner: Belle-RajaCorp. Product owner sign-off is recorded outside this repository when a release is approved.
+Engineering owner: Belle-Raja Corp. Product owner sign-off is recorded outside this repository when a release is approved.

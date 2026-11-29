@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Installs the Purview Governance Copilot collaboration service as a Windows service.
+    Installs the Purview Deployment & Governance Assistant collaboration service as a Windows service.
 
 .DESCRIPTION
     Publishes are expected to be produced separately (or pass -Publish). The script copies the
@@ -79,8 +79,8 @@ if ($existing) {
     }
 }
 elseif ($PSCmdlet.ShouldProcess($ServiceName, 'Create and start service')) {
-    sc.exe create $ServiceName binPath= "`"$exe`" --urls https://+:$Port" start= auto DisplayName= 'Purview Governance Copilot Collaboration' | Out-Null
-    sc.exe description $ServiceName 'Customer-hosted collaboration API for Purview Governance Copilot. Serves HTTPS only.' | Out-Null
+    sc.exe create $ServiceName binPath= "`"$exe`" --urls https://+:$Port" start= auto DisplayName= 'Purview Deployment & Governance Assistant Collaboration' | Out-Null
+    sc.exe description $ServiceName 'Customer-hosted collaboration API for Purview Deployment & Governance Assistant. Serves HTTPS only.' | Out-Null
     sc.exe failure $ServiceName reset= 86400 actions= restart/60000/restart/60000/restart/60000 | Out-Null
     Start-Service -Name $ServiceName
 }

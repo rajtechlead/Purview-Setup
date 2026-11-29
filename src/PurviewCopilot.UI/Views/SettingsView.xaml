@@ -300,16 +300,30 @@
 
         <Border Style="{StaticResource Card}" Margin="0,14,0,0">
             <StackPanel>
-                <TextBlock Text="Updates" Style="{StaticResource SectionHeader}" />
-                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
-                           Text="Point at an https update manifest ({ version, downloadUrl, sha256 }). Downloads are verified against the manifest hash and saved for you to install; code signing is still recommended for enterprise rollout." />
+                <TextBlock Text="Production use — disclaimer and environment" Style="{StaticResource SectionHeader}" />
+                <TextBlock Text="{Binding DisclaimerVersion}" Style="{StaticResource Muted}" Margin="0,0,0,8" />
+                <TextBox Text="{Binding DisclaimerText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                         Height="150" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                    <TextBox Width="360" Text="{Binding UpdateManifestUrl}" Margin="0,0,8,0"
-                             ToolTip="https://updates.example.com/purview/latest.json" />
-                    <Button Content="Check for updates" Command="{Binding CheckUpdatesCommand}" Margin="0,0,8,0" />
-                    <Button Content="Download verified MSI" Command="{Binding DownloadUpdateCommand}" />
+                    <TextBlock Text="Tenant environment" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox Width="150" ItemsSource="{Binding Environments}" SelectedItem="{Binding SelectedEnvironment}" Margin="0,0,16,0" />
+                    <CheckBox Content="Sandbox validation completed" IsChecked="{Binding SandboxValidated}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <CheckBox Content="Exception documented" IsChecked="{Binding ExceptionDocumented}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <CheckBox Content="Production change confirmed" IsChecked="{Binding ProductionConfirmed}" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Text="{Binding UpdateStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Content="I have read and accept this disclaimer" IsChecked="{Binding DisclaimerChecked}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                    <Button Content="Record acknowledgement" Command="{Binding AcknowledgeDisclaimerCommand}" />
+                </StackPanel>
+                <TextBlock Text="{Binding DisclaimerStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+            <StackPanel>
+                <TextBlock Text="Updates" Style="{StaticResource SectionHeader}" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
+                           Text="Updates are manual. Download the newer EXE setup from your approved distribution channel, verify its published SHA-256, and install it over this version; user data is preserved. This build does not check for or install updates automatically." />
             </StackPanel>
         </Border>
 

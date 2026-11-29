@@ -1,0 +1,97 @@
+using PurviewCopilot.Application.Deployment;
+using PurviewCopilot.Application.Safety;
+using PurviewCopilot.Domain;
+using Xunit;
+
+namespace PurviewCopilot.Tests;
+
+public class DisclaimerPolicyTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 28, 12, 0, 0, TimeSpan.Zero);
+
+    private static DisclaimerAcceptance Accepted(bool sandbox = true, bool exceptionDocumented = false) =>
+        DisclaimerPolicy.Acknowledge("alice", Now.AddMinutes(-5), sandbox, exceptionDocumented);
+
+    private static ChangePlan Plan() => new(
+        Guid.NewGuid(), "contoso.onmicrosoft.com", DeploymentMode.GuidedDeployment, "Plan",
+        Array.Empty<string>(),
+        new[] { new ChangeOperation("a", ModuleKey.Audit, OperationAction.Update, "Target", "{}", false, false) },
+        new ChangeImpact("", "", "", "", "", "", "", Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>()),
+        Now, "alice", true);
+
+    private static PhaseExecution Execution() => new(
+        Guid.NewGuid(), Guid.NewGuid(), DeploymentPhase.InformationProtection, PhaseStatus.Approved,
+        "alice", "Change Manager", Now, Array.Empty<string>());
+
+    [Fact]
+    public void MissingAcknowledgementBlocksEverything()
+    {
+        var decision = DisclaimerPolicy.Evaluate(null, TenantEnvironment.Sandbox, false, "alice", Now);
+
+        Assert.False(decision.Allowed);
+        Assert.Contains(decision.Reasons, r => r.Contains("not been acknowledged", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void StaleVersionOrDifferentUserBlocks()
+    {
+        var stale = Accepted() with { Version = "old" };
+        Assert.False(DisclaimerPolicy.Evaluate(stale, TenantEnvironment.Sandbox, false, "alice", Now).Allowed);
+
+        var otherUser = Accepted() with { AcceptedBy = "bob" };
+        Assert.False(DisclaimerPolicy.Evaluate(otherUser, TenantEnvironment.Sandbox, false, "alice", Now).Allowed);
+    }
+
+    [Fact]
+    public void UnknownEnvironmentBlocksUntilClassified()
+    {
+        var decision = DisclaimerPolicy.Evaluate(Accepted(), TenantEnvironment.Unknown, false, "alice", Now);
+
+        Assert.False(decision.Allowed);
+        Assert.Contains(decision.Reasons, r => r.Contains("Classify", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void SandboxAllowsAfterAcknowledgement()
+    {
+        Assert.True(DisclaimerPolicy.Evaluate(Accepted(), TenantEnvironment.Sandbox, false, "alice", Now).Allowed);
+    }
+
+    [Fact]
+    public void ProductionNeedsConfirmationAndSandboxValidation()
+    {
+        var noConfirmation = DisclaimerPolicy.Evaluate(
+            Accepted(sandbox: false), TenantEnvironment.Production, false, "alice", Now);
+        Assert.False(noConfirmation.Allowed);
+        Assert.Contains(noConfirmation.Reasons, r => r.Contains("production confirmation", StringComparison.OrdinalIgnoreCase));
+
+        var noValidation = DisclaimerPolicy.Evaluate(
+            Accepted(sandbox: false), TenantEnvironment.Production, true, "alice", Now);
+        Assert.False(noValidation.Allowed);
+
+        var exception = DisclaimerPolicy.Evaluate(
+            Accepted(sandbox: false, exceptionDocumented: true), TenantEnvironment.Production, true, "alice", Now);
+        Assert.True(exception.Allowed);
+    }
+
+    [Fact]
+    public void DeploymentGateRequiresDisclaimerAndProductionConfirmation()
+    {
+        var missingDisclaimer = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
+            true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
+            Environment: TenantEnvironment.Production, ProductionConfirmed: true));
+        Assert.True(missingDisclaimer.Blocked);
+        Assert.Contains(missingDisclaimer.Reasons, r => r.Contains("disclaimer", StringComparison.OrdinalIgnoreCase));
+
+        var missingConfirmation = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
+            true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
+            DisclaimerAccepted: true, Environment: TenantEnvironment.Production));
+        Assert.True(missingConfirmation.Blocked);
+        Assert.Contains(missingConfirmation.Reasons, r => r.Contains("production confirmation", StringComparison.OrdinalIgnoreCase));
+
+        var allowed = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
+            true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
+            DisclaimerAccepted: true, Environment: TenantEnvironment.Production, ProductionConfirmed: true));
+        Assert.False(allowed.Blocked);
+    }
+}

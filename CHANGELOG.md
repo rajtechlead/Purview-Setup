@@ -12,6 +12,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Changed (product-owner decisions, 28 November 2026)
+
+- **Renamed the product to Purview Deployment & Governance Assistant.** Belle-Raja Corp appears only as publisher/owner in metadata and About; the executable keeps the internal `PurviewGovernanceCopilot` identifier. No Microsoft affiliation is implied.
+- **Distribution is now a per-user Windows EXE setup.** `installer/PurviewDeploymentGovernanceAssistant.iss` and `installer/build.ps1` produce `dist/Purview-Deployment-Governance-Assistant-Setup.exe` with Start Menu and optional desktop shortcuts, uninstall registration, data-preserving upgrades and optional signing. MSI/MSIX are superseded; the setup has not been compiled or installed on Windows here.
+- **Automatic updates and production Authenticode signing are out of scope for this release.** Manual versioned releases, checksums, SBOM and provenance remain; unsigned setups must not be described as publisher-verified.
+- **Disclaimer and production-use gate (SAF-06).** `DisclaimerPolicy` carries the draft disclaimer marked for legal review, records version/user/time, blocks unknown environments and requires production confirmation plus sandbox validation or a documented exception. The deployment gate enforces it and acknowledgement is audited. Six tests.
+- **Installation requirement records reconciled:** INS-01/03/06 are simulated definitions, INS-02/SEC-11/SEC-16 are unsupported by owner decision, and INS-07 is blocked on a Windows/Inno build artifact.
+
 ### Added (rollback rehearsal, SAF-02)
 
 - **Rollback can now be proved before a tenant is touched.** Per-object-type reversal handlers cover every built-in module, and `RestoreRehearsal` applies a plan in memory, reverses it and compares the JSON state with the captured original. Missing before-state, unsupported modules and irreversible work fail closed; no tenant call is made. Seven new tests supplement the six readiness tests. Live restore remains external and is recorded as such.

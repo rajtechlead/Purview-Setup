@@ -45,7 +45,7 @@ public class ReleaseManifestTests : IDisposable
         using var document = JsonDocument.Parse(manifest.ToJson());
         var root = document.RootElement;
 
-        Assert.Equal("Purview Governance Copilot", root.GetProperty("product").GetString());
+        Assert.Equal("Purview Deployment & Governance Assistant", root.GetProperty("product").GetString());
         Assert.Equal("1.2.3", root.GetProperty("version").GetString());
         Assert.Equal("deadbee", root.GetProperty("commit").GetString());
         Assert.Equal(1, root.GetProperty("files").GetArrayLength());

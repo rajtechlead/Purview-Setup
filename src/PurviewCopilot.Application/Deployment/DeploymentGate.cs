@@ -1,3 +1,4 @@
+using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Domain;
 
 namespace PurviewCopilot.Application.Deployment;
@@ -13,7 +14,10 @@ public sealed record DeploymentAuthorization(
     bool RiskAccepted,
     bool WhatIfAcknowledged,
     bool DriftRecheckPerformed = false,
-    string CurrentFingerprint = "");
+    string CurrentFingerprint = "",
+    bool DisclaimerAccepted = false,
+    TenantEnvironment Environment = TenantEnvironment.Sandbox,
+    bool ProductionConfirmed = false);
 
 public sealed record DeploymentGateResult(bool Blocked, IReadOnlyList<string> Reasons)
 {
@@ -42,6 +46,11 @@ public static class DeploymentGate
                 $"{string.Join(", ", plan.IrreversibleOperationIds)}.");
         }
         if (!authorization.WhatIfAcknowledged) reasons.Add("The operator has not acknowledged the what-if report.");
+        if (!authorization.DisclaimerAccepted) reasons.Add("The disclaimer has not been acknowledged.");
+        if (authorization.Environment == TenantEnvironment.Unknown)
+            reasons.Add("Classify the tenant as sandbox or production before execution.");
+        if (authorization.Environment == TenantEnvironment.Production && !authorization.ProductionConfirmed)
+            reasons.Add("Production execution requires an explicit production confirmation.");
 
         if (!authorization.DriftRecheckPerformed)
         {

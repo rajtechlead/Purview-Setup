@@ -7,6 +7,7 @@ using PurviewCopilot.Application.Approvals;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Modules;
+using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Auth;
@@ -421,6 +422,16 @@ public sealed class DeploymentViewModel : PageViewModel
         try
         {
             var settings = await _settings.LoadAsync().ConfigureAwait(true);
+
+            var use = DisclaimerPolicy.Evaluate(
+                settings.Disclaimer, settings.Environment, settings.ProductionConfirmed, Actor,
+                DateTimeOffset.UtcNow);
+            if (!use.Allowed)
+            {
+                PhaseStatusText = $"Execution blocked. {use.Summary}";
+                return;
+            }
+
             var (verified, message) = await _verifier.VerifyAsync(settings.Auth).ConfigureAwait(true);
 
             // Re-read the tenant immediately before execution. A change since simulation makes the
@@ -444,7 +455,10 @@ public sealed class DeploymentViewModel : PageViewModel
                 PhaseRiskAccepted || Plan.DestructiveOperationCount == 0,
                 PhaseWhatIfAcknowledged,
                 DriftRecheckPerformed: true,
-                CurrentFingerprint: drift.CurrentFingerprint);
+                CurrentFingerprint: drift.CurrentFingerprint,
+                DisclaimerAccepted: true,
+                Environment: settings.Environment,
+                ProductionConfirmed: settings.ProductionConfirmed);
 
             var result = await _liveExecutor.ExecuteAsync(Plan, _phaseExecution, settings.Auth, tenant, authorization)
                 .ConfigureAwait(true);

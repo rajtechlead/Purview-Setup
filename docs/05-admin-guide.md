@@ -22,7 +22,7 @@ dotnet publish src/PurviewCopilot.UI -c Release -r win-x64 --self-contained true
 
 Output: `artifacts/publish/PurviewGovernanceCopilot.exe` plus the .NET runtime payload.
 
-For a one-command publish + MSI + checksum, run `powershell -File installer/build.ps1`. Add `-SigningCertificate <pfx>` to sign the executable and MSI when a certificate is available. Build the MSIX separately with `installer/msix/Build-Msix.ps1`.
+For a one-command publish + EXE setup + checksum, run `powershell -File installer/build.ps1 -Version 1.0.0`. Add `-SigningCertificate <pfx>` to sign the executable and setup when an approved certificate is available. No MSI or MSIX is produced.
 
 ## 3. Entra app registration and authentication provisioning
 
@@ -40,7 +40,7 @@ Client-secret mode is accepted only when Environment is **Lab**, stores the secr
 
 ### Manual fallback
 
-1. **Entra admin center → App registrations → New registration**. Name `Purview Governance Copilot`, single tenant, no redirect URI (app-only).
+1. **Entra admin center → App registrations → New registration**. Name `Purview Deployment & Governance Assistant`, single tenant, no redirect URI (app-only).
 2. **Certificates & secrets → Certificates → Upload certificate**: upload the `.cer` (public key) exported from the app's Settings page.
 3. **API permissions → Microsoft Graph → Application permissions**:
    - `Organization.Read.All`
@@ -67,53 +67,43 @@ For an Azure VM or managed workstation, choose `ManagedIdentity`, optionally sup
 
 ## 4. Install options
 
-### MSI (WiX)
+### EXE setup (primary and only distribution format)
 
-Project: `installer/PurviewGovernanceCopilot.wixproj` + `Package.wxs`.
-
-```powershell
-dotnet tool install --global wix
-dotnet build installer/PurviewGovernanceCopilot.wixproj -c Release `
-  -p:PublishDir=..\artifacts\publish\
-msiexec /i artifacts\PurviewGovernanceCopilot.msi /qn
-```
-
-Silent install: `/qn`. Per-machine install is possible by changing the `StandardDirectory` scope to `ProgramFiles64Folder` (already used) and running elevated; the default per-user deployment needs no elevation.
-
-### MSIX
-
-`installer/msix/AppxManifest.xml` with the `runFullTrust` capability. Package with MakeAppx and sign with your code-signing certificate:
+Build the per-user installer with Inno Setup 6.3+:
 
 ```powershell
-makeappx pack /d artifacts\publish /p artifacts\PurviewGovernanceCopilot.msix
-signtool sign /fd SHA256 /f cert.pfx /p <password> artifacts\PurviewGovernanceCopilot.msix
+.\installer\build.ps1 -Version 1.0.0
 ```
+
+Output: `dist\Purview-Deployment-Governance-Assistant-Setup.exe` plus its `.sha256`. It installs
+to `%LOCALAPPDATA%\Programs\Purview Deployment & Governance Assistant`, creates Start Menu
+shortcuts, offers an unchecked desktop shortcut and registers a normal Windows uninstaller. No
+elevation is required.
+
+See [the Windows installer guide](12-windows-installer-guide.md) for prerequisites, silent
+switches, verification, upgrade/uninstall and signing.
 
 ### Intune (Win32 app)
 
-1. Package the publish folder with the Intune Content Prep Tool (`IntuneWinAppUtil.exe`).
-2. Install command: `PurviewGovernanceCopilot.msi /qn` (or `msiexec /i ... /qn`).
-3. Uninstall command: `msiexec /x {ProductCode} /qn`.
-4. Detection: MSI product code, or file `%ProgramFiles%\Purview Governance Copilot\PurviewGovernanceCopilot.exe`.
+1. Wrap the setup EXE with the Intune Content Prep Tool, or upload it as a Win32 app.
+2. Install command: `Purview-Deployment-Governance-Assistant-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+3. Uninstall: the registered Inno Setup uninstaller, or the app entry in **Apps & features**.
+4. Detection: product version or `%LOCALAPPDATA%\Programs\Purview Deployment & Governance Assistant\PurviewGovernanceCopilot.exe`.
 5. Requirement: 64-bit Windows 10 1809+.
 
 ### MECM/SCCM
 
-Create an MSI application from the WiX output; use the same detection method. Deploy to a governance workstation collection — not to all users, because the tool holds assessment evidence and AI configuration.
+Create an application from the same setup EXE with the install command above. Deploy only to a
+governance workstation collection, not all users, because the tool holds assessment evidence and
+AI configuration.
 
 ## 5. Upgrade and rollback
 
 - **Deployment rollback**: every phase is backed up before execution. Use **Mark rolled back** for the phase, export the reviewed reversal script from the plan, and restore the named backup. Re-run the assessment afterwards; validation compares labels, DLP, retention and audit against the pre-phase snapshot.
-- **Upgrade**: MSI uses `MajorUpgrade` (same UpgradeCode, higher version). Install over the existing version; settings and database remain in `%LOCALAPPDATA%`.
-- **Rollback**: run `Rollback-PurviewGovernanceCopilot.ps1 -PreviousMsi <path>` from an elevated PowerShell prompt. It finds every installed copy, uninstalls it with `msiexec`, installs the named previous MSI, and verifies the registered version. Add `-WhatIf` to review the steps. Both msiexec runs write verbose logs to `%TEMP%`; exit code 3010 means a restart is required. The database schema is additive and created idempotently; older builds tolerate newer tables because they only query known ones. The script ships beside the application in the install directory.
-- **Manual rollback**: if the script is unavailable, uninstall the current version from Apps & features, then install the previous MSI and confirm the displayed version.
+- **Upgrade**: run the newer setup over the installed version. Inno Setup keeps the previous install directory and shortcut tasks; the SQLite database, settings, logs and backups remain in `%LOCALAPPDATA%\PurviewGovernanceCopilot`.
+- **Rollback of the application**: uninstall the new version and reinstall the previous signed/approved setup. There is no MSI product code and no automatic rollback of the application binaries.
 - **Back up before upgrade**: copy `%LOCALAPPDATA%\PurviewGovernanceCopilot` (database plus generated scripts).
-
-### MSIX sideload
-
-Build the package with `powershell -File installer/msix/Build-Msix.ps1 -PublishDir artifacts/publish -Version 1.0.0.0`. The output is `dist/PurviewGovernanceCopilot-<version>.msix` plus a SHA-256 file. The package is framework-dependent, so install the .NET 10 Desktop Runtime first.
-
-Install with `Add-AppxPackage .\dist\PurviewGovernanceCopilot-1.0.0.0.msix`. Unsigned packages require developer mode or a trusted signing certificate whose subject matches `CN=Belle-RajaCorp`; supply `-CertificatePath` and set `PGC_MSIX_CERT_PASSWORD` to sign during the build. Remove with `Remove-AppxPackage BelleRajaCorp.PurviewGovernanceCopilot_<version>_x64__*`.
+- **Uninstall safety**: uninstall removes the application directory only; it never deletes the user-data directory.
 
 ### Module plugins
 
@@ -221,8 +211,8 @@ Use `--data-dir` to point at a service account's evidence store. The CLI never a
 
 ## 9. Uninstall
 
-MSI: `msiexec /x {ProductCode} /qn`. MSIX: `Remove-AppxPackage`. Then optionally delete `%LOCALAPPDATA%\PurviewGovernanceCopilot` and the per-user certificates (`certmgr.msc` → Personal → Certificates → subject `Purview Governance Copilot`). Removing the certificate breaks authentication until a new one is registered.
+Uninstall from **Settings → Apps → Installed apps**, or run the registered `unins000.exe /VERYSILENT`. Then, only when the organisation approves destroying its data, delete `%LOCALAPPDATA%\PurviewGovernanceCopilot` and the per-user certificates (`certmgr.msc` → Personal → Certificates → subject `Purview Deployment & Governance Assistant`). Removing the certificate breaks authentication until a new one is registered.
 
 ## 10. Support
 
-Belle-RajaCorp · contact@belle-rajacorp.com
+Belle-Raja Corp · contact@belle-rajacorp.com

@@ -46,7 +46,7 @@ public class AlertNotifierTests
         var alert = document.RootElement.GetProperty("alerts")[0];
         Assert.Equal("ALERT-SCORE-DROP", alert.GetProperty("id").GetString());
         Assert.Equal("High", alert.GetProperty("severity").GetString());
-        Assert.Equal("Purview Governance Copilot", document.RootElement.GetProperty("source").GetString());
+        Assert.Equal("Purview Deployment & Governance Assistant", document.RootElement.GetProperty("source").GetString());
     }
 
     [Fact]

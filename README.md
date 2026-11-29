@@ -1,8 +1,8 @@
-# Purview Governance Copilot
+# Purview Deployment & Governance Assistant
 
 A Windows desktop workspace for **assessing, planning, deploying, monitoring and reporting** Microsoft Purview governance — with a mandatory local privacy guard in front of every AI call.
 
-Designed and built by **Raj Raja** · Owned by **Belle-RajaCorp** · contact@belle-rajacorp.com
+Designed and built by **Raj Raja** · Owned by **Belle-Raja Corp** · contact@belle-rajacorp.com
 
 ---
 
@@ -18,7 +18,7 @@ Designed and built by **Raj Raja** · Owned by **Belle-RajaCorp** · contact@bel
 | Monitoring | Drift detection, local alerts with optional HTTPS webhook delivery, an in-app check schedule, a generated daily Task Scheduler job for the CLI, licence utilisation and optimisation insights, score trends and a module × severity risk heatmap |
 | National clouds | Connection selector for Commercial/GCC, GCC High and DoD with matching Entra, Graph and compliance PowerShell endpoints |
 | Multi-tenant | Customer tenant registry with per-customer Viewer/Operator/Approver/Administrator access with per-tenant credentials, tenant activation, a cross-tenant portfolio of latest scores and CSV export |
-| Updates | HTTPS manifest check with version comparison and SHA-256-verified MSI download; installing stays manual |
+| Distribution | Per-user Windows EXE setup; manual versioned releases, no automatic updater |
 | Action centre | Owner, due date, status and DPAPI-encrypted notes for every open finding, stored per tenant |
 | Collaboration | Optional customer-hosted Windows service/API with a shared SQL Server or SQLite store, seven server-enforced roles, tenant isolation, concurrency control, durable approvals and a per-tenant hash-chained audit ([guide](docs/11-collaboration-service.md)) |
 | Reporting | PDF, DOCX, XLSX, HTML, JSON, CSV and Markdown executive/framework reports (ISO 27001, NIST CSF, CIS v8, SOC 2, HIPAA, GDPR, PCI-DSS, ISO 42001, NIST AI RMF), generated with no external report library |
@@ -37,8 +37,8 @@ dotnet run --project src/PurviewCopilot.UI
 dotnet test tests/PurviewCopilot.Tests
 dotnet test tests/PurviewCopilot.Service.Tests
 
-# SBOM and release provenance (after building the installers)
-./scripts/New-ReleaseProvenance.ps1 -Version 1.0.0 -Files dist/PurviewGovernanceCopilot-1.0.0.0.msix
+# SBOM and release provenance (after building the setup installer)
+./scripts/New-ReleaseProvenance.ps1 -Version 1.0.0 -Files dist/Purview-Deployment-Governance-Assistant-Setup.exe
 ```
 
 No tenant yet? Open **Assessment → Load sample tenant**: the entire workspace (scores, findings, plan, reports) runs against clearly-labelled demo data.
@@ -72,10 +72,10 @@ src/
   PurviewCopilot.Cli/             # headless `pgc assess` / `pgc decision-pack` / `pgc verify-audit`
 tests/
   PurviewCopilot.Tests/           # desktop tests (6 Windows-only DPAPI tests skipped elsewhere)
-  PurviewCopilot.Service.Tests/   # store, HTTP API and client tests (372 tests in total)
+  PurviewCopilot.Service.Tests/   # store, HTTP API and client tests (382 tests in total)
 docs/                             # architecture, design, security, guides, trackers
-installer/                        # WiX MSI project + MSIX build script and assets
-dist/                             # built MSI and MSIX + SHA-256 (framework-dependent, unsigned)
+installer/                        # Inno Setup EXE installer definition and build script
+dist/                             # built EXE setup + SHA-256 (unsigned unless a certificate is supplied)
 .github/workflows/                # CI build/test/publish and CodeQL
 ```
 
@@ -104,6 +104,7 @@ dotnet run --project src/PurviewCopilot.Cli -c Release -- verify-audit
 | [Project trackers](docs/project/trackers/00-dashboard.md) | Canonical dashboard, requirements, Purview capabilities, Entra permissions, test evidence, risks, platform support and release gates |
 | [10 Security assurance](docs/10-security-assurance.md) | SDL/SSDF mapping, threat model and release security sign-off |
 | [11 Collaboration service](docs/11-collaboration-service.md) | Customer-hosted service: deployment, Entra setup, roles, endpoints, database and limits |
+| [12 Windows installer guide](docs/12-windows-installer-guide.md) | EXE setup build, per-user install, upgrade, uninstall and optional signing |
 | [SECURITY.md](SECURITY.md) | Vulnerability disclosure and the severity bug bar |
 
 ## Status

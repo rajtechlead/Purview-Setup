@@ -60,7 +60,7 @@ public sealed class PdfReportExporter : IReportExporter
         var scores = assessment.Scores;
         var type = context.ReportType;
 
-        Put("Purview Governance Copilot", "F2", 19);
+        Put("Purview Deployment & Governance Assistant", "F2", 19);
         Put($"{type} governance report — {context.OrganizationName}", "F2", 13);
         Put($"Generated {context.GeneratedUtc:yyyy-MM-dd HH:mm} UTC by {context.GeneratedBy}", "F1", 9);
         Put($"Tenant {context.Tenant.TenantName} · Assessment {assessment.Id} · {assessment.RuleCount} rules evaluated", "F1", 9);
@@ -132,7 +132,7 @@ public sealed class PdfReportExporter : IReportExporter
 
         for (var i = 0; i < pages.Count; i++)
         {
-            pages[i] += FormattableString.Invariant($"BT /F1 8 Tf 50 30 Td (Page {i + 1} of {pages.Count} — Belle-RajaCorp) Tj ET\n");
+            pages[i] += FormattableString.Invariant($"BT /F1 8 Tf 50 30 Td (Page {i + 1} of {pages.Count} — Belle-Raja Corp) Tj ET\n");
         }
 
         return BuildPdf(pages);
@@ -296,7 +296,7 @@ public sealed class DocxReportExporter : IReportExporter
             body.Append("</w:rPr><w:t xml:space=\"preserve\">").Append(Xml(text)).Append("</w:t></w:r></w:p>");
         }
 
-        Para("Purview Governance Copilot", bold: true, halfPoints: 40);
+        Para("Purview Deployment & Governance Assistant", bold: true, halfPoints: 40);
         Para($"Governance report — {context.OrganizationName}", bold: true, halfPoints: 28);
         Para($"Generated {context.GeneratedUtc:yyyy-MM-dd HH:mm} UTC by {context.GeneratedBy}", halfPoints: 18, color: "5B6B85");
         Para($"Tenant {context.Tenant.TenantName} · Assessment {assessment.Id}", halfPoints: 18, color: "5B6B85");

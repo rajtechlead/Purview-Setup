@@ -5,13 +5,13 @@
          IgnorableNamespaces="uap rescap">
 
   <Identity Name="BelleRajaCorp.PurviewGovernanceCopilot"
-            Publisher="CN=Belle-RajaCorp"
+            Publisher="CN=Belle-Raja Corp"
             Version="1.0.0.0"
             ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Purview Governance Copilot</DisplayName>
-    <PublisherDisplayName>Belle-RajaCorp</PublisherDisplayName>
+    <DisplayName>Purview Deployment & Governance Assistant</DisplayName>
+    <PublisherDisplayName>Belle-Raja Corp</PublisherDisplayName>
     <Description>Assess, plan, govern and monitor Microsoft Purview with local AI privacy guardrails.</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
@@ -26,7 +26,7 @@
 
   <Applications>
     <Application Id="App" Executable="PurviewGovernanceCopilot.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Purview Governance Copilot"
+      <uap:VisualElements DisplayName="Purview Deployment & Governance Assistant"
                           Description="Purview assessment, governance and AI privacy workspace"
                           Square150x150Logo="Assets\Square150x150Logo.png"
                           Square44x44Logo="Assets\Square44x44Logo.png"

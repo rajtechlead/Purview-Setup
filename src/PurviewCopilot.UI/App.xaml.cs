@@ -20,7 +20,7 @@ public partial class App : System.Windows.Application
         if (!platform.IsSupported)
         {
             MessageBox.Show(
-                $"{platform.Title}.\n\n{platform.Detail}\n\nPurview Governance Copilot requires {PlatformSupport.Describe()}",
+                $"{platform.Title}.\n\n{platform.Detail}\n\nPurview Deployment & Governance Assistant requires {PlatformSupport.Describe()}",
                 "Unsupported operating system", MessageBoxButton.OK, MessageBoxImage.Stop);
             Shutdown(1);
             return;
@@ -69,7 +69,7 @@ public partial class App : System.Windows.Application
         e.Handled = true;
         MessageBox.Show(
             $"An unexpected error occurred.\n\n{e.Exception.Message}\n\nDetails were written to the local audit log where possible.",
-            "Purview Governance Copilot",
+            "Purview Deployment & Governance Assistant",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
     }
@@ -77,7 +77,7 @@ public partial class App : System.Windows.Application
     private static void ShowFatal(Exception? exception)
     {
         MessageBox.Show(
-            $"Purview Governance Copilot could not start.\n\n{exception?.Message}\n\n{exception?.StackTrace}",
+            $"Purview Deployment & Governance Assistant could not start.\n\n{exception?.Message}\n\n{exception?.StackTrace}",
             "Startup failure",
             MessageBoxButton.OK,
             MessageBoxImage.Error);

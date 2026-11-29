@@ -52,7 +52,7 @@ public class PhasedDeploymentTests
             Plan(Operation("a", ModuleKey.Audit)),
             Execution(PhaseStatus.Approved),
             new DeploymentAuthorization(true, true, true, true, true, true, true, true,
-                DriftRecheckPerformed: true));
+                DriftRecheckPerformed: true, DisclaimerAccepted: true));
 
         Assert.False(result.Blocked);
     }
@@ -76,7 +76,7 @@ public class PhasedDeploymentTests
             Plan(Operation("a", ModuleKey.Audit)),
             Execution(PhaseStatus.Approved) with { BaselineFingerprint = "baseline" },
             new DeploymentAuthorization(true, true, true, true, true, true, true, true,
-                DriftRecheckPerformed: true, CurrentFingerprint: "changed"));
+                DriftRecheckPerformed: true, CurrentFingerprint: "changed", DisclaimerAccepted: true));
 
         Assert.True(result.Blocked);
         Assert.Contains(result.Reasons, r => r.Contains("stale", StringComparison.Ordinal));
@@ -89,7 +89,7 @@ public class PhasedDeploymentTests
             Plan(Operation("a", ModuleKey.Audit)),
             Execution(PhaseStatus.Approved) with { BaselineFingerprint = "same" },
             new DeploymentAuthorization(true, true, true, true, true, true, true, true,
-                DriftRecheckPerformed: true, CurrentFingerprint: "same"));
+                DriftRecheckPerformed: true, CurrentFingerprint: "same", DisclaimerAccepted: true));
 
         Assert.False(result.Blocked);
     }
@@ -247,7 +247,7 @@ public class PhasedDeploymentTests
             DateTimeOffset.UtcNow, Array.Empty<string>());
 
     private static DeploymentAuthorization Authorization() =>
-        new(true, true, true, true, true, true, true, true, DriftRecheckPerformed: true);
+        new(true, true, true, true, true, true, true, true, DriftRecheckPerformed: true, DisclaimerAccepted: true);
 
     private static ChangeOperation Operation(string id, ModuleKey module) =>
         new(id, module, OperationAction.Update, id, "{}", false, true);

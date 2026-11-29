@@ -9,7 +9,7 @@ public class CertificateLifecyclePolicyTests
     private static readonly DateTimeOffset Now = new(2026, 11, 27, 0, 0, 0, TimeSpan.Zero);
 
     private static CertificateInfo Certificate(DateTimeOffset notAfter) =>
-        new("THUMB", "CN=Purview Governance Copilot", "CN=Self", Now.AddMonths(-11), notAfter, true, "CurrentUser\\My");
+        new("THUMB", "CN=Purview Deployment & Governance Assistant", "CN=Self", Now.AddMonths(-11), notAfter, true, "CurrentUser\\My");
 
     [Fact]
     public void DefaultLifetimeIsTwelveMonths()

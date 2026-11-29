@@ -19,7 +19,8 @@ public class IrreversibilityGateTests
             DateTimeOffset.UtcNow, Array.Empty<string>());
 
     private static DeploymentAuthorization Authorization(bool riskAccepted) =>
-        new(true, true, true, true, true, true, riskAccepted, true, DriftRecheckPerformed: true);
+        new(true, true, true, true, true, true, riskAccepted, true, DriftRecheckPerformed: true,
+            DisclaimerAccepted: true);
 
     [Fact]
     public void PlanCountsAndNamesIrreversibleOperations()

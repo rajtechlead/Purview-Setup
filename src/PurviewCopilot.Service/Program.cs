@@ -11,7 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 if (OperatingSystem.IsWindows())
 {
     builder.Host.UseWindowsService(options =>
-        options.ServiceName = "Purview Governance Copilot Collaboration");
+        options.ServiceName = "Purview Deployment & Governance Assistant Collaboration");
 }
 
 var provider = builder.Configuration["Collaboration:Provider"] ?? "Sqlite";

@@ -6,16 +6,16 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 
 | Gate | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
-| G1 | Clean Release build | Domain, Application, Infrastructure build on .NET 10; WPF/MSI require a Windows agent | **Pass** (Windows WPF build not run here) |
-| G2 | All tests pass | 366 pass, 6 Windows-only skipped, 0 fail (316 desktop + 50 service) | **Pass** |
+| G1 | Clean Release build | Domain, Application and Infrastructure build on .NET 10; the WPF app and Inno Setup EXE require a Windows agent | **Pass** (Windows WPF build not run here) |
+| G2 | All tests pass | 376 pass, 6 Windows-only skipped, 0 fail (326 desktop + 50 service) | **Pass** |
 | G3 | No unresolved critical or high security issue | `dotnet list package --vulnerable` clean; NuGet advisories fail the build | **Pass** |
-| G4 | Every requirement maps to code and reproducible proof | 158 tracked; 68 Tested, 49 Implemented, 22 Simulated, 11 Partial, 7 Unsupported, 1 Blocked | **Open** — Simulated/Partial cannot be counted as done |
+| G4 | Every requirement maps to code and reproducible proof | 159 tracked; 68 Tested, 44 Implemented, 26 Simulated, 10 Partial, 10 Unsupported, 1 Blocked | **Open** — Simulated/Partial cannot be counted as done |
 | G5 | Entra SSO and multi-client tenant-isolated approvals | Service, migration-created store, server RBAC, tenant-isolated approvals, audit and a typed client are tested over HTTP; the WPF screens are not bound to the client and Entra SSO is absent | **Open** (`SRV-07`, `IDN-01`) |
 | G6 | Certificate-first provisioning, 12-month defaults, rotation and consent hand-off | Certificate-first with a 12-month default, 30-day warning, ordered overlap rotation and a tenant-specific admin-consent hand-off link are tested; the live grant still needs a tenant | **Pass, simulated only** |
 | G7 | Production writes cannot bypass approval, backup, simulation and revalidation | Fail-closed executor plus gate tests; approvals bind to the plan hash, expire after seven days, refuse self-approval and repeat stage approvals, require a configurable quorum of distinct approvers, name irreversible operations and block them until risk acceptance, and execution is blocked unless a fresh drift recheck matches the approved fingerprint | **Pass, simulated only** |
 | G8 | Privacy tests prove secrets/PII are blocked before egress and Local-only makes zero cloud calls | `PrivacyTests`, `ProviderSequenceTests` | **Pass** |
 | G9 | AI failover, dashboards and advertised exports work | `AuditChainAndHealthTests`, `DashboardAnalyticsTests`, `OfficeReportTests`, `ReportTypeTests` | **Pass** |
-| G10 | Current Windows matrix and a self-contained installer that builds, validates, upgrades and uninstalls | Matrix implemented and tested; MSI/MSIX unsigned and framework-dependent; upgrade/uninstall not executed here | **Open** |
+| G10 | Current Windows matrix and a self-contained installer that builds, validates, upgrades and uninstalls | EXE setup definition and CI build are in place; the setup is unsigned and has not been compiled, installed, upgraded or uninstalled here | **Open** |
 | G11 | Documentation covers user, admin, security, API, permissions, operations, troubleshooting, build and install | Guides exist; API specification is consumed-surface only; no accessibility review | **Open** |
 | G12 | Signed release with SBOM and provenance | CycloneDX SBOM and a hash/commit provenance manifest are generated and published by CI; no code-signing certificate, so nothing is signed and provenance is not attested | **Fail** (`SEC-11` only) |
 | G13 | Live verification on a pilot tenant | No tenant, certificate, vault or paid API key available | **Fail** (`R-01`) |
@@ -31,7 +31,7 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 
 ### Installer
 
-- Primary MSI is WiX 5 (`installer/Package.wxs`); MSIX is an alternative package.
+- Primary distribution is the per-user Inno Setup EXE (`installer/PurviewDeploymentGovernanceAssistant.iss`). No MSI or MSIX is part of the release.
 - Both currently require the .NET 10 Desktop Runtime and are **unsigned**. Development artifacts
   must be labelled unsigned in any hand-off.
 - Upgrade, rollback (`installer/Rollback-PurviewGovernanceCopilot.ps1`) and uninstall must be

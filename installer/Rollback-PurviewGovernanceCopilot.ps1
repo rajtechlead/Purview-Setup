@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Rolls Purview Governance Copilot back to a named previous MSI.
+    Rolls Purview Deployment & Governance Assistant back to a named previous MSI.
 
 .DESCRIPTION
-    Finds every per-machine installation of Purview Governance Copilot, uninstalls it with
+    Finds every per-machine installation of Purview Deployment & Governance Assistant, uninstalls it with
     msiexec, then installs the supplied previous MSI. Settings, the database and generated
     scripts in %LOCALAPPDATA%\PurviewGovernanceCopilot are not touched.
 
@@ -37,7 +37,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$productName = 'Purview Governance Copilot'
+$productName = 'Purview Deployment & Governance Assistant'
 $uninstallRoots = @(
     'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall',
     'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'

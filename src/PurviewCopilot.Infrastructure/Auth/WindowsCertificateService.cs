@@ -12,8 +12,8 @@ namespace PurviewCopilot.Infrastructure.Auth;
 /// </summary>
 public sealed class WindowsCertificateService : ICertificateService
 {
-    public const string DefaultSubject = "CN=Purview Governance Copilot";
-    private const string AppSubjectMarker = "Purview Governance Copilot";
+    public const string DefaultSubject = "CN=Purview Deployment & Governance Assistant";
+    private const string AppSubjectMarker = "Purview Deployment & Governance Assistant";
 
     public CertificateInfo CreateSelfSigned(string subject, int validMonths, bool installToStore) =>
         CreateSelfSigned(subject, validMonths, installToStore, CertificateAlgorithm.Rsa4096);

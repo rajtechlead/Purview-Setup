@@ -170,7 +170,7 @@ public sealed class AuthenticationProvisioningService
         string? thumbprint)
     {
         return $$"""
-            # Purview Governance Copilot — authentication rollback
+            # Purview Deployment & Governance Assistant — authentication rollback
             # Review before running. Removes the application, service principal and local certificate.
             # Requires Microsoft Graph PowerShell: Install-Module Microsoft.Graph -Scope CurrentUser
             Connect-MgGraph -Scopes 'Application.ReadWrite.All', 'Directory.ReadWrite.All'
