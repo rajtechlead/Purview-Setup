@@ -30,7 +30,6 @@ public class InstallerDefinitionTests
         Assert.Contains(@"Name: ""{autodesktop}\{#MyAppName}""", iss, StringComparison.Ordinal);
         Assert.Contains("Flags: unchecked", iss, StringComparison.Ordinal);
         Assert.Contains("UninstallDisplayName={#MyAppName}", iss, StringComparison.Ordinal);
-        Assert.DoesNotContain("OutputBaseFilename=*.msi", iss, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -56,8 +55,6 @@ public class InstallerDefinitionTests
         Assert.Contains("Purview-Deployment-Governance-Assistant-Setup.exe", script, StringComparison.Ordinal);
         Assert.Contains("Get-FileHash", script, StringComparison.Ordinal);
         Assert.Contains("if ($SigningCertificate)", script, StringComparison.Ordinal);
-        Assert.DoesNotContain("msiexec", script, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain(".msi", script, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -31,10 +31,10 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 
 ### Installer
 
-- Primary distribution is the per-user Inno Setup EXE (`installer/PurviewDeploymentGovernanceAssistant.iss`). No MSI or MSIX is part of the release.
+- Primary distribution is the per-user Inno Setup EXE (`installer/PurviewDeploymentGovernanceAssistant.iss`). No legacy package format is part of the release.
 - Both currently require the .NET 10 Desktop Runtime and are **unsigned**. Development artifacts
   must be labelled unsigned in any hand-off.
-- Upgrade, rollback (`installer/Rollback-PurviewGovernanceCopilot.ps1`) and uninstall must be
+- Upgrade, rollback (uninstall and reinstall the previous approved EXE setup) and uninstall must be
   executed on a clean Windows VM and recorded here before release.
 
 ### Upgrade and rollback

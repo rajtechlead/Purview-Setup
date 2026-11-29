@@ -10,7 +10,7 @@ namespace PurviewCopilot.Tests;
 
 public class UpdateCheckerTests
 {
-    private static readonly byte[] InstallerBytes = Encoding.UTF8.GetBytes("fake-msi-payload");
+    private static readonly byte[] InstallerBytes = Encoding.UTF8.GetBytes("fake-setup-payload");
 
     private static string Sha256(byte[] bytes) =>
         Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
@@ -20,7 +20,7 @@ public class UpdateCheckerTests
         var handler = new StubHandler(request =>
             request.RequestUri!.AbsolutePath.EndsWith("latest.json", StringComparison.OrdinalIgnoreCase)
                 ? Json(manifestJson)
-                : request.RequestUri.AbsolutePath.EndsWith(".msi", StringComparison.OrdinalIgnoreCase)
+                : request.RequestUri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
                     ? Binary(download ?? InstallerBytes)
                     : new HttpResponseMessage(HttpStatusCode.NotFound));
 
@@ -28,7 +28,7 @@ public class UpdateCheckerTests
     }
 
     private static UpdateManifest Published(string version) =>
-        new(version, "https://updates.example.com/app.msi", Sha256(InstallerBytes));
+        new(version, "https://updates.example.com/app.exe", Sha256(InstallerBytes));
 
     private static string SignedJson(UpdateManifest manifest, RSA key) =>
         JsonSerializer.Serialize(new
@@ -45,7 +45,7 @@ public class UpdateCheckerTests
     private static HttpResponseMessage Binary(byte[] body) =>
         new(HttpStatusCode.OK) { Content = new ByteArrayContent(body) };
 
-    private static string Manifest(string version, string url = "https://updates.example.com/app.msi", string? hash = null) =>
+    private static string Manifest(string version, string url = "https://updates.example.com/app.exe", string? hash = null) =>
         JsonSerializer.Serialize(new
         {
             version,
@@ -165,7 +165,7 @@ public class UpdateCheckerTests
 
             Assert.True(File.Exists(path));
             Assert.Equal(InstallerBytes, await File.ReadAllBytesAsync(path));
-            Assert.EndsWith("PurviewGovernanceCopilot-1.2.0.msi", path, StringComparison.OrdinalIgnoreCase);
+            Assert.EndsWith("Purview-Deployment-Governance-Assistant-Setup-1.2.0.exe", path, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
@@ -180,7 +180,7 @@ public class UpdateCheckerTests
 
         try
         {
-            var manifest = new UpdateManifest("1.2.0", "https://updates.example.com/app.msi", new string('0', 64));
+            var manifest = new UpdateManifest("1.2.0", "https://updates.example.com/app.exe", new string('0', 64));
 
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 Checker(Manifest("1.2.0")).DownloadAsync(manifest, directory));

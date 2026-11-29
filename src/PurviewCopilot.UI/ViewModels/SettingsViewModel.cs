@@ -681,7 +681,7 @@ public sealed class SettingsViewModel : PageViewModel
 
             _updateManifest = result.UpdateAvailable ? result.Manifest : null;
             UpdateStatus = result.UpdateAvailable
-                ? $"{result.Message} Download it, verify the hash shown by your distribution channel, then run the MSI."
+                ? $"{result.Message} Download it, verify the hash shown by your distribution channel, then run the setup."
                 : result.Message;
         }
         catch (Exception ex)
@@ -709,7 +709,7 @@ public sealed class SettingsViewModel : PageViewModel
                 "updates");
 
             var path = await _updates.DownloadAsync(_updateManifest, directory).ConfigureAwait(true);
-            UpdateStatus = $"Update verified (SHA-256) and saved to {path}. Run the MSI to upgrade; code signing is still recommended before enterprise rollout.";
+            UpdateStatus = $"Update verified (SHA-256) and saved to {path}. Run the setup to upgrade; code signing is still recommended before enterprise rollout.";
         }
         catch (Exception ex)
         {

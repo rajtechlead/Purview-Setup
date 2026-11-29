@@ -11,7 +11,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | Design | Threat modelling and attack-surface review | `docs/03-security-architecture.md` §Trust boundaries and `docs/01-solution-architecture.md` record the local store, token provider, Graph/PowerShell collectors, AI providers, plugins and the update channel. |
 | Implementation | Approved patterns, no secrets in code | Two runtime NuGet dependencies (`Azure.Identity`, `Microsoft.Data.Sqlite`); Graph over REST; secrets arrive through process environment, DPAPI or Key Vault. `ScrubForLog` and the privacy detector cover log/prompt egress. |
 | Verification | Static analysis, dependency and secret checks | `.github/workflows/codeql.yml` runs CodeQL for C#; `.github/workflows/ci.yml` builds, runs the desktop and service test suites, scans NuGet packages for known vulnerabilities, publishes without symbols and generates the SBOM plus release manifest. |
-| Release | Signing, packaging and rollback | WiX MSI with `MajorUpgrade`, SHA-256 checksum, `wix msi validate`, and the shipped `Rollback-PurviewGovernanceCopilot.ps1`. Authenticode is wired in CI but no certificate exists here (SEC-11 partial). |
+| Release | Signing, packaging and rollback | Per-user Inno Setup EXE with SHA-256, data-preserving upgrade and uninstall registration; optional Authenticode signing. No certificate exists here (SEC-11 deferred). |
 | Response | Vulnerability handling | `SECURITY.md` bug bar with severity, fix targets and disclosure contact. |
 | Post-release | Monitoring and drift | Monitoring compares assessments for drift, exports a trend report and can deliver alerts to an operator webhook; the audit log is hash-chained and verified in Settings. |
 
@@ -25,7 +25,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | PO.5 — Secure environments | Local-first store, DPAPI, no hosted tenant data | `DpapiSecretProtector`, `SqliteStore`, `docs/03` |
 | PS.1 — Protect code | Branch protection and review are repository settings; changes are committed with reviewable diffs | Git history |
 | PS.2 — Verify third-party components | Only two runtime packages; vulnerability scan in CI | `ci.yml` vulnerability step |
-| PS.3 — Archive releases | Versioned MSI, SHA-256 and artifacts | `dist/`, CI artifact upload |
+| PS.3 — Archive releases | Versioned EXE setup, SHA-256 and artifacts | `dist/`, CI artifact upload |
 | PW.1 — Threat modelling | Trust boundaries and abuse cases documented | `docs/03-security-architecture.md` |
 | PW.2 — Secure design review | Design decisions recorded before implementation | `docs/01`, `docs/02`, roadmap decisions |
 | PW.4 — Reuse secure components | Platform crypto (CNG/DPAPI), Azure.Identity, no custom crypto except hashing for the audit chain | `WindowsCertificateService`, `DpapiSecretProtector` |
@@ -47,7 +47,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | Graph / compliance access | Over-privileged app | Certificate-first app-only auth, least-privilege scopes, admin consent recorded, separation of duties |
 | Change execution | Accidental or malicious destructive change | Six-phase plan, simulation, per-phase backup, SoD approval, opt-in session-only live execution, post-validation, rollback package |
 | AI prompt | PII, secret or customer data leaving the machine | Local deterministic detection, four redaction modes, optional prompt review, cloud AI switch, offline local-only mode, audit without values |
-| Update channel | Tampered MSI | HTTPS-only manifest, version and URL validation, mandatory SHA-256 over the downloaded bytes, explicit operator install; signing pending |
+| Update channel | Tampered setup | HTTPS-only manifest, version and URL validation, mandatory SHA-256 over the downloaded bytes, explicit operator install; signing pending |
 | Plugins | Malicious local assembly | A `<name>.plugin.json` manifest must be signed by the declared publisher key, match the DLL's SHA-256, declare a version and request only `assessment:read`; unsigned, tampered or over-permissioned plugins are rejected before any code loads, and each assembly still loads in isolation |
 | Reports | Formula or HTML injection | CSV quoting, HTML escaping, formula-prefix neutralisation where data is tabular |
 
@@ -63,7 +63,7 @@ Complete for each release and keep the record with the build.
 | CodeQL workflow present and green | Configured (`.github/workflows/codeql.yml`); first run happens on push to GitHub |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |
 | Live execution defaults | Fail-closed and opt-in per session |
-| Rollback package and script | Generated for every plan; MSI rollback script shipped |
+| Rollback package | Generated for every plan; application rollback is uninstall/reinstall of the previous approved setup |
 | Privacy guard tests | Pass |
 | Software bill of materials | Pass — CycloneDX 1.7 SBOM generated for the solution (106 components) and published with the release manifest |
 | Release provenance | Pass — `pgc provenance` records version, commit, SBOM digest and the SHA-256 of every shipped artefact; CI uploads both |

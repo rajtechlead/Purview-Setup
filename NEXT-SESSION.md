@@ -8,7 +8,7 @@
 - **Product-owner decisions applied.** Product is **Purview Deployment & Governance Assistant**,
   published by Belle-Raja Corp (owner mentions only). Metadata, window title, About, scripts and
   docs were updated.
-- **EXE setup replaces MSI/MSIX as the release format.** `installer/PurviewDeploymentGovernanceAssistant.iss`
+- **EXE setup replaces the legacy package formats.** `installer/PurviewDeploymentGovernanceAssistant.iss`
   defines a per-user install in `%LOCALAPPDATA%\Programs`, Start Menu and optional desktop
   shortcuts, uninstall registration, upgrade preservation and no user-data deletion.
   `installer/build.ps1` publishes and compiles it with Inno Setup 6.3+, optionally signs, and writes

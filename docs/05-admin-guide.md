@@ -22,7 +22,7 @@ dotnet publish src/PurviewCopilot.UI -c Release -r win-x64 --self-contained true
 
 Output: `artifacts/publish/PurviewGovernanceCopilot.exe` plus the .NET runtime payload.
 
-For a one-command publish + EXE setup + checksum, run `powershell -File installer/build.ps1 -Version 1.0.0`. Add `-SigningCertificate <pfx>` to sign the executable and setup when an approved certificate is available. No MSI or MSIX is produced.
+For a one-command publish + EXE setup + checksum, run `powershell -File installer/build.ps1 -Version 1.0.0`. Add `-SigningCertificate <pfx>` to sign the executable and setup when an approved certificate is available. No legacy package format is produced.
 
 ## 3. Entra app registration and authentication provisioning
 
@@ -101,7 +101,7 @@ AI configuration.
 
 - **Deployment rollback**: every phase is backed up before execution. Use **Mark rolled back** for the phase, export the reviewed reversal script from the plan, and restore the named backup. Re-run the assessment afterwards; validation compares labels, DLP, retention and audit against the pre-phase snapshot.
 - **Upgrade**: run the newer setup over the installed version. Inno Setup keeps the previous install directory and shortcut tasks; the SQLite database, settings, logs and backups remain in `%LOCALAPPDATA%\PurviewGovernanceCopilot`.
-- **Rollback of the application**: uninstall the new version and reinstall the previous signed/approved setup. There is no MSI product code and no automatic rollback of the application binaries.
+- **Rollback of the application**: uninstall the new version and reinstall the previous signed/approved setup. There is no installer product code and no automatic rollback of the application binaries.
 - **Back up before upgrade**: copy `%LOCALAPPDATA%\PurviewGovernanceCopilot` (database plus generated scripts).
 - **Uninstall safety**: uninstall removes the application directory only; it never deletes the user-data directory.
 

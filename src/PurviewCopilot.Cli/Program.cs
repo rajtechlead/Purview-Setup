@@ -444,7 +444,7 @@ internal static class Program
               pgc assess --tenant <id> --client <app-id> --thumbprint <thumb> [--mode AssessmentOnly] [--format pdf] [--out path]
               pgc assess --tenant <id> --client <app-id> --client-secret <secret>   (lab only)
               pgc decision-pack --demo [--prices "E5=57;E3=36"] [--out decision-pack.md] [--by <author>]   (Windows: evidence store is DPAPI-protected)
-              pgc provenance --version <v> --files "dist/a.msi;dist/b.msix" [--sbom bom.json] [--output manifest.json] [--commit <sha>]
+              pgc provenance --version <v> --files "dist/a.exe;dist/b.exe" [--sbom bom.json] [--output manifest.json] [--commit <sha>]
               pgc verify-audit [--data-dir <path>]
               pgc audit-insights --file <audit-log.csv|json> [--format md|json] [--out path]
               pgc rollback-rehearse --backup <backup.json> --plan <plan.json> [--out report.json]

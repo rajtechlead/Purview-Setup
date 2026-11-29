@@ -50,7 +50,7 @@ The script publishes a self-contained `win-x64` build to `artifacts\publish\`, t
 - output `dist\Purview-Deployment-Governance-Assistant-Setup.exe`;
 - checksum `dist\Purview-Deployment-Governance-Assistant-Setup.exe.sha256`.
 
-No MSI or portable package is produced. The setup is per-user (`PrivilegesRequired=lowest`) and
+No legacy or portable package is produced. The setup is per-user (`PrivilegesRequired=lowest`) and
 installs to `%LOCALAPPDATA%\Programs\Purview Deployment & Governance Assistant`, so no elevation
 is required. Start Menu shortcuts are created; the desktop shortcut is optional and unchecked by
 default. Windows Apps & features gets a normal uninstall entry.

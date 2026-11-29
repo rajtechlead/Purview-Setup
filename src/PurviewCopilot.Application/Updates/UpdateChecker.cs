@@ -21,7 +21,7 @@ public sealed record UpdateCheckResult(
 
 /// <summary>
 /// Checks a signed-in-CI update manifest and downloads the installer only after its SHA-256
-/// matches. Installing remains an explicit operator action; the updater never launches the MSI.
+/// matches. Installing remains an explicit operator action; the updater never launches the setup.
 /// </summary>
 public sealed class UpdateChecker
 {
@@ -95,7 +95,7 @@ public sealed class UpdateChecker
             throw new InvalidOperationException("Downloaded update failed SHA-256 verification; the file was discarded.");
         }
 
-        var path = Path.Combine(directory, $"PurviewGovernanceCopilot-{manifest.Version}.msi");
+        var path = Path.Combine(directory, $"Purview-Deployment-Governance-Assistant-Setup-{manifest.Version}.exe");
         await File.WriteAllBytesAsync(path, bytes, cancellationToken).ConfigureAwait(false);
         return path;
     }

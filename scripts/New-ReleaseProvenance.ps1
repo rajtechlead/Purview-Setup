@@ -8,7 +8,7 @@
     installers so the manifest covers what is actually shipped.
 
 .EXAMPLE
-    ./scripts/New-ReleaseProvenance.ps1 -Version 1.0.0 -Files dist/PurviewGovernanceCopilot-1.0.0.0.msix
+    ./scripts/New-ReleaseProvenance.ps1 -Version 1.0.0 -Files dist/Purview-Deployment-Governance-Assistant-Setup.exe
 #>
 [CmdletBinding()]
 param(

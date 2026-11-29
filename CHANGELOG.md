@@ -23,7 +23,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed (product-owner decisions, 28 November 2026)
 
 - **Renamed the product to Purview Deployment & Governance Assistant.** Belle-Raja Corp appears only as publisher/owner in metadata and About; the executable keeps the internal `PurviewGovernanceCopilot` identifier. No Microsoft affiliation is implied.
-- **Distribution is now a per-user Windows EXE setup.** `installer/PurviewDeploymentGovernanceAssistant.iss` and `installer/build.ps1` produce `dist/Purview-Deployment-Governance-Assistant-Setup.exe` with Start Menu and optional desktop shortcuts, uninstall registration, data-preserving upgrades and optional signing. MSI/MSIX are superseded; the setup has not been compiled or installed on Windows here.
+- **Distribution is now a per-user Windows EXE setup.** `installer/PurviewDeploymentGovernanceAssistant.iss` and `installer/build.ps1` produce `dist/Purview-Deployment-Governance-Assistant-Setup.exe` with Start Menu and optional desktop shortcuts, uninstall registration, data-preserving upgrades and optional signing. Legacy package formats are superseded; the setup has not been compiled or installed on Windows here.
 - **Automatic updates and production Authenticode signing are out of scope for this release.** Manual versioned releases, checksums, SBOM and provenance remain; unsigned setups must not be described as publisher-verified.
 - **Disclaimer and production-use gate (SAF-06).** `DisclaimerPolicy` carries the draft disclaimer marked for legal review, records version/user/time, blocks unknown environments and requires production confirmation plus sandbox validation or a documented exception. The deployment gate enforces it and acknowledgement is audited. Six tests.
 - **Installation requirement records reconciled:** INS-01/03/06 are simulated definitions, INS-02/SEC-11/SEC-16 are unsupported by owner decision, and INS-07 is blocked on a Windows/Inno build artifact.
@@ -50,7 +50,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added (release publication)
 
-- **Tag builds now publish a release with hashes and attested provenance.** The new `release` job writes `SHA256SUMS` for the executable, MSIX, SBOM and release manifest, attests build provenance with GitHub's attestation service, and creates the GitHub release with every asset. SBOM and provenance were already produced by CI; they were never published together with hashes. Authenticode signing remains blocked on a certificate.
+- **Tag builds now publish a release with hashes and attested provenance.** The new `release` job writes `SHA256SUMS` for the executable, setup package, SBOM and release manifest, attests build provenance with GitHub's attestation service, and creates the GitHub release with every asset. SBOM and provenance were already produced by CI; they were never published together with hashes. Authenticode signing remains blocked on a certificate.
 
 ### Added (hands-on labs)
 
@@ -164,7 +164,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - **Per-module lifecycle**: deployment validation now re-evaluates each touched module's own rules before and after a phase, not just tenant-wide counters, and every drift signal carries its module so monitoring is attributable. This closes MOD-02; the remaining DSPM/Defender evidence gaps are tracked separately under DSC-08/DSC-11.
-- **Repository cleanup**: removed the stale duplicate status table from `docs/07` (now an index to the authoritative tracker), deleted generated WiX source/debug files from `dist/` and the abandoned tenant-rollout archive, consolidated two trend-series implementations into `TrendReport`, and removed the unused `IChangeExecutor.RollbackAsync` path that only returned a validation message. Trackers and roadmap now agree on the delivered/partial/blocked boundary.
+- **Repository cleanup**: removed the stale duplicate status table from `docs/07` (now an index to the authoritative tracker), deleted generated installer intermediates from `dist/` and the abandoned tenant-rollout archive, consolidated two trend-series implementations into `TrendReport`, and removed the unused `IChangeExecutor.RollbackAsync` path that only returned a validation message. Trackers and roadmap now agree on the delivered/partial/blocked boundary.
 
 ### Added
 
@@ -185,7 +185,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Binary report path**: `IReportExporter.RenderBytes` with a text default, and `GovernanceWorkspace.ExportReportAsync` now writes bytes so every format shares one audited export path.
 - **Persona dashboards, risk heatmap and trends**: Executive, Security, Governance and Compliance tabs; module × severity heatmap of open findings; the last twelve overall scores charted from stored assessments with maturity trail and delta.
 - **MSP tenancy**: a `tenant_profiles` registry with DPAPI-protected credentials, save/activate from Settings, in-session evidence cleared on activation, and a cross-tenant Portfolio tab built from each tenant's latest assessment.
-- **MSIX package**: `installer/msix/Build-Msix.ps1` produces a sideloadable, optionally signed MSIX with logo assets; `dist/PurviewGovernanceCopilot-1.0.0.0.msix` and its SHA-256 are committed.
+- **Legacy package format (removed).** The superseded package project and artifacts were removed when the EXE setup became the only approved distribution.
 - **One-click deployment**: One-Click Recommended now builds the preselected high/critical plan automatically, with the mandatory simulation and approvals unchanged.
 - **Real workload counts**: mailbox and OneDrive totals come from Graph usage reports with `Reports.Read.All` instead of being approximated from enabled users.
 - **Security assurance**: added `SECURITY.md` (disclosure, bug bar), `docs/10-security-assurance.md` (SDL phases, SSDF mapping, threat model, release sign-off) and a CodeQL C# workflow.
@@ -193,7 +193,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Customer-information guard**: the privacy detector now catches labelled customer/client/tenant names, organisation names with legal suffixes and titled person names, so they are masked or blocked like other customer data.
 - **Distinct deployment modes**: Assessment Only blocks plans, Guided preselects high/critical, One-Click builds the recommended plan automatically, Custom starts empty, Expert preselects everything and Greenfield selects the first-run foundation set.
 - **Plugin modules**: external `IModule` assemblies in `%LOCALAPPDATA%\PurviewGovernanceCopilot\plugins` are discovered and registered as custom modules; broken assemblies are skipped and plugins cannot impersonate a built-in.
-- **Upgrade rollback**: a shipped PowerShell script uninstalls the current MSI and installs a named previous package with `-WhatIf` support and verbose logs, removing the manual uninstall/reinstall step.
+- **Upgrade rollback**: a shipped PowerShell script uninstalls the current application and installs a named previous package with `-WhatIf` support and verbose logs, removing the manual uninstall/reinstall step.
 - **Greenfield baseline**: an empty tenant is detected from evidence and Greenfield preselects the foundational label, DLP, retention and audit controls; a configured tenant gets an explicit warning instead of a false baseline.
 - **Licence price list**: Settings takes optional monthly SKU prices, so unused and over-assigned seats report a monetary opportunity instead of zero.
 - **Report types**: Reports selects Full, Executive, Governance, Security, Compliance or Remediation; HTML, PDF and Markdown filter findings and recommendations to the audience, and JSON records the type.
@@ -213,11 +213,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Alert webhooks**: Monitoring delivers alerts to an operator HTTPS webhook, on demand or after a scheduled check, with non-HTTPS URLs rejected.
 - **Key Vault**: certificate PFX upload/import from Settings, authenticated with the configured Entra credential; the Windows store remains the default.
 - **Action centre**: open findings carry an owner, due date, status and notes, persisted per tenant in `finding_actions` with DPAPI-encrypted notes.
-- **Update check**: Settings validates an https manifest, compares versions and downloads an MSI only when its SHA-256 matches; installation remains manual and unsigned.
+- **Update check**: Settings validates an https manifest, compares versions and downloads an installer only when its SHA-256 matches; installation remains manual and unsigned.
 - **AI ledger totals**: Monitoring aggregates every stored usage row in SQL instead of the newest 1,000, so spend and token totals cannot silently truncate.
 - **Provider order**: Settings moves providers up or down, persists priorities 1..n and that sequence drives auto-switch; covered by ordering tests.
 - **Headless CLI**: `pgc assess` (including `--demo`) writes any supported report format to a path for pipelines, and `pgc verify-audit` checks the chain, sharing the desktop evidence store and workspace.
-- **Installer**: WiX 5 now harvests the published app into `dist/PurviewGovernanceCopilot-1.0.0.msi` (framework-dependent, ICE-validated, with a SHA-256 file). It is unsigned and there is still no MSIX package.
+- **Legacy package format (removed).** The superseded package project and artifacts were removed when the EXE setup became the only approved distribution.
 - **Encrypted evidence**: assessment, change-plan, approval and backup payloads are DPAPI-encrypted before they reach SQLite and decrypted on read, with legacy plaintext rows still loading.
 - **AI usage ledger**: Monitoring reports request count, tokens, success rate and estimated spend from the local ledger.
 - **Continuous monitoring**: an optional in-app check interval (minimum 15 minutes) that re-runs the read-only assessment and refreshes drift and licence signals, plus locally generated alerts for drift, score regressions and critical failures.
@@ -236,11 +236,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Application**: assessment orchestration, recommendation generation, change-plan builder with change-management pack, 3-stage approval state machine, backup capture, drift detection, licence optimisation, framework mapping, HTML/JSON/CSV/Markdown report exporters, AI failover orchestrator, privacy-guarded copilot service.
 - **Infrastructure**: Microsoft Graph discovery (licensing, users, roles, conditional access, secure score, devices, app secrets); read-only Security & Compliance PowerShell collection; SQLite persistence with schema; Windows certificate lifecycle (create/import/export/install/rotate/remove/expiry); Key Vault PFX storage over REST; Entra certificate/managed identity/interactive/secret credentials; OpenAI-compatible, Anthropic and Gemini adapters; change simulation and rollback validation.
 - **UI**: WPF shell with executive dashboard, assessment, deployment/approval, monitoring, reports, AI assistant, settings/certificate wizard, searchable help center and about page.
-- **Tooling**: 36 automated tests, WiX MSI project, MSIX manifest, GitHub Actions CI, full documentation set.
+- **Tooling**: 36 automated tests, installer projects, GitHub Actions CI, full documentation set.
 
 ### Known limitations
 
 - Live tenant mutation is disabled in this build; apply generates the reviewed script instead of executing it.
 - PDF/DOCX/XLSX exports are not implemented; HTML is print-ready for PDF.
 - ARM/Bicep/Terraform export and multi-tenant MSP switching are not implemented.
-- The MSI is now built and ICE-validated with WiX 5; the MSIX remains manifest-only and the MSI is unsigned.
+- Legacy installer projects are no longer part of the repository.

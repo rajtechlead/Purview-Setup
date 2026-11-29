@@ -5,8 +5,7 @@ artifacts/
 *.user
 *.suo
 
-# Generated installer intermediates (keep only shipped MSI/MSIX and checksums)
-dist/*.wixpdb
+# Generated installer intermediates (keep only the shipped setup and checksum)
 dist/*.wxs
 
 # Local .NET SDK installed for builds on this machine

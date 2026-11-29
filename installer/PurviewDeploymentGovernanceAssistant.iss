@@ -1,5 +1,5 @@
 ; Purview Deployment & Governance Assistant — per-user Windows EXE installer.
-; Build with installer/build.ps1. Inno Setup 6.3+ is required; no MSI is produced.
+; Build with installer/build.ps1. Inno Setup 6.3+ is required; no other package format is produced.
 ; User data remains in %LOCALAPPDATA%\PurviewGovernanceCopilot and is never removed here.
 
 #ifndef MyAppVersion

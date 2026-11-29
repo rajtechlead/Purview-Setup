@@ -2,7 +2,7 @@
 
 Status counts on 29 November 2026: 69 Tested, 44 Implemented, 26 Simulated, **9 Partial**,
 **10 Unsupported**, **1 Blocked** (159 total). The product-owner decision of 28 November moved
-MSIX and automatic updates out of scope, deferred Authenticode signing, added the EXE setup and
+Legacy packages and automatic updates out of scope, deferred Authenticode signing, added the EXE setup and
 the disclaimer gate, and left the compiled setup artifact blocked on Windows CI.
 
 This ledger exists so no Partial, Unsupported or Blocked requirement is left implicit, and so the

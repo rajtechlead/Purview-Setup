@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes land on `main` and in the latest published MSI. Older builds are not patched; roll forward with the current package.
+Security fixes land on `main` and in the latest published setup. Older builds are not patched; roll forward with the current package.
 
 ## Reporting a vulnerability
 
@@ -34,4 +34,4 @@ Non-negotiable gates for every release:
 5. Live deployment remains fail-closed and opt-in; rollback package and script are produced for every plan.
 6. Privacy guard tests pass for every outbound AI path.
 
-Signing is required for a production release. This repository does not contain a signing certificate, so the published MSI is unsigned until the owner supplies one; that limitation is recorded in the requirements tracker rather than hidden.
+Signing is required for a production release. This repository does not contain a signing certificate, so the published setup is unsigned until the owner supplies one; that limitation is recorded in the requirements tracker rather than hidden.

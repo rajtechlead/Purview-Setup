@@ -7,7 +7,7 @@
     compiles installer/PurviewDeploymentGovernanceAssistant.iss with Inno Setup 6.
     The installer is per-user and installs to %LOCALAPPDATA%\Programs. User data lives in
     %LOCALAPPDATA%\PurviewGovernanceCopilot and is preserved on upgrade and uninstall.
-    No MSI or portable package is produced by this script.
+    No other package format is produced by this script.
 
 .PARAMETER Configuration
     Build configuration. Default Release.

@@ -21,16 +21,16 @@ public class ReleaseManifestTests : IDisposable
     [Fact]
     public void ManifestHashesEveryArtefactAndTheSbom()
     {
-        var msi = File("app.msi", "installer-bytes");
+        var setup = File("app.exe", "installer-bytes");
         var sbom = File("bom.json", "{\"bomFormat\":\"CycloneDX\"}");
 
-        var manifest = ReleaseManifest.Create("1.0.0", "abc1234", new DateTimeOffset(2026, 11, 27, 0, 0, 0, TimeSpan.Zero), new[] { msi }, sbom);
+        var manifest = ReleaseManifest.Create("1.0.0", "abc1234", new DateTimeOffset(2026, 11, 27, 0, 0, 0, TimeSpan.Zero), new[] { setup }, sbom);
 
-        var expectedMsi = Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(msi))).ToLowerInvariant();
+        var expectedSetup = Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(setup))).ToLowerInvariant();
         var expectedSbom = Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(sbom))).ToLowerInvariant();
 
-        Assert.Equal(expectedMsi, manifest.Files.Single().Sha256);
-        Assert.Equal("app.msi", manifest.Files.Single().Name);
+        Assert.Equal(expectedSetup, manifest.Files.Single().Sha256);
+        Assert.Equal("app.exe", manifest.Files.Single().Name);
         Assert.Equal(expectedSbom, manifest.SbomSha256);
         Assert.Equal("bom.json", manifest.Sbom);
     }
@@ -40,7 +40,7 @@ public class ReleaseManifestTests : IDisposable
     {
         var manifest = ReleaseManifest.Create(
             "1.2.3", "deadbee", new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero),
-            new[] { File("setup.msi", "x") });
+            new[] { File("setup.exe", "x") });
 
         using var document = JsonDocument.Parse(manifest.ToJson());
         var root = document.RootElement;
@@ -56,7 +56,7 @@ public class ReleaseManifestTests : IDisposable
     public void MissingArtefactFailsInsteadOfProducingPartialProvenance()
     {
         Assert.Throws<FileNotFoundException>(() => ReleaseManifest.Create(
-            "1.0.0", "abc", DateTimeOffset.UtcNow, new[] { Path.Combine(_directory, "absent.msi") }));
+            "1.0.0", "abc", DateTimeOffset.UtcNow, new[] { Path.Combine(_directory, "absent.exe") }));
     }
 
     [Fact]
@@ -69,8 +69,8 @@ public class ReleaseManifestTests : IDisposable
     [Fact]
     public void HashingIsStableForIdenticalContent()
     {
-        var first = File("a.msi", "same");
-        var second = File("b.msi", "same");
+        var first = File("a.exe", "same");
+        var second = File("b.exe", "same");
 
         Assert.Equal(ReleaseManifest.HashFile(first).Sha256, ReleaseManifest.HashFile(second).Sha256);
     }

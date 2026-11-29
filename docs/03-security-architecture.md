@@ -110,7 +110,7 @@ Out of scope: physical access, compromised administrator account, malicious Micr
 | Static analysis | .NET analyzers enabled (`AnalysisLevel=latest`); warnings surfaced in build |
 | Secrets management | Environment variables (providers), Windows store (cert), no secrets in git; `.gitignore` blocks `.env`/PFX |
 | Code signing | **Not configured** — CI has a placeholder step; production releases must be signed |
-| Secure update | MSI/MSIX authored with major-upgrade semantics; no self-updater (gap S-05) |
+| Secure update | Per-user EXE setup with data-preserving upgrade; no self-updater (gap S-05) |
 
 ### OWASP Top 10 (2021)
 
@@ -156,7 +156,7 @@ These are tracked in the roadmap; none blocks read-only assessment use.
 
 ## 8. Hardening checklist for deployment
 
-- [ ] Sign the MSI and executable; publish SHA-256 hashes.
+- [ ] Sign the setup and executable; publish SHA-256 hashes.
 - [ ] Grant only the documented Graph application permissions; no `Directory.ReadWrite.All`.
 - [ ] Add the app's service principal to **Compliance Administrator** (or a custom read-only role group) — not Global Administrator.
 - [ ] Keep cloud AI disabled until the DLP/privacy decision is recorded.
