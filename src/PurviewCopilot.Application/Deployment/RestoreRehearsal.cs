@@ -171,6 +171,66 @@ public static class RestoreRehearsal
         _ => ManagedObjectType.Unsupported
     };
 
+    /// <summary>
+    /// Reconstructs the pre-change state from the backup itself: update operations carry their
+    /// before value, deletes carry the exported object, creates had no object. This is what makes
+    /// the rehearsal usable from a real backup rather than a hand-written test fixture.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> InitialStateFromBackup(
+        ConfigurationBackup backup, ChangePlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(backup);
+        ArgumentNullException.ThrowIfNull(plan);
+
+        var state = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var errors = new List<string>();
+        var exported = ReadExportedObjects(backup, errors);
+
+        try
+        {
+            using var document = JsonDocument.Parse(backup.PayloadJson);
+            var operations = ReadOperations(document.RootElement);
+
+            foreach (var operation in operations)
+            {
+                switch (operation.Action)
+                {
+                    case OperationAction.Update:
+                        using (var payload = JsonDocument.Parse(operation.PayloadJson))
+                        {
+                            if (payload.RootElement.TryGetProperty("before", out var before))
+                                state[operation.Target] = before.GetRawText();
+                        }
+                        break;
+                    case OperationAction.Delete when FindExport(exported, operation) is { } item:
+                        state[operation.Target] = item.GetRawText();
+                        break;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // The readiness plan reports malformed payloads; an empty state fails closed.
+        }
+
+        return state;
+    }
+
+    private static List<ChangeOperation> ReadOperations(JsonElement root)
+    {
+        if (!root.TryGetProperty("operations", out var operations) || operations.ValueKind != JsonValueKind.Array)
+            return new List<ChangeOperation>();
+
+        try
+        {
+            return operations.Deserialize<List<ChangeOperation>>() ?? new List<ChangeOperation>();
+        }
+        catch (JsonException)
+        {
+            return new List<ChangeOperation>();
+        }
+    }
+
     public static RestoreRehearsalResult Rehearse(
         ConfigurationBackup backup,
         ChangePlan plan,

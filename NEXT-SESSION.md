@@ -21,9 +21,9 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (68 Tested, 44 Implemented, 26 Simulated, 10 Partial,
-  10 Unsupported, 1 Blocked); 382 tests / 376 pass / 6 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 383 tests / 377 pass / 6 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 326 desktop passed, 6 skipped; 50 service passed.
+- Verified: zero-warning Release build; 327 desktop passed, 6 skipped; 50 service passed.
 
 ## First incomplete task
 

@@ -493,7 +493,7 @@ public sealed class DeploymentViewModel : PageViewModel
 
     private async Task RollbackPhaseAsync()
     {
-        if (_phaseExecution is null) return;
+        if (_phaseExecution is null || Plan is null) return;
 
         Busy = true;
         try
@@ -505,9 +505,19 @@ public sealed class DeploymentViewModel : PageViewModel
                 return;
             }
 
+            var rehearsal = RestoreRehearsal.Rehearse(
+                backup, Plan, RestoreRehearsal.InitialStateFromBackup(backup, Plan));
             PhaseExecution = _phased.MarkRolledBack(_phaseExecution, backup);
-            PhaseLog = string.Join(Environment.NewLine, PhaseExecution.Log);
-            PhaseStatusText = "Phase marked rolled back. Export and run the rollback script, then re-assess to confirm the restored state.";
+            var log = new List<string>(PhaseExecution.Log)
+            {
+                $"Rollback rehearsal: {rehearsal.Summary}"
+            };
+            log.AddRange(rehearsal.Steps);
+            log.AddRange(rehearsal.Errors.Select(error => $"Rehearsal error: {error}"));
+            PhaseLog = string.Join(Environment.NewLine, log);
+            PhaseStatusText = rehearsal.Rehearsed
+                ? "Phase marked rolled back. The reversal was rehearsed in memory; export and run the rollback script, then re-assess to confirm the restored state."
+                : $"Phase marked rolled back, but the rehearsal did not prove restoration: {string.Join(" ", rehearsal.Errors)} Export and run the rollback script, then re-assess.";
         }
         catch (Exception ex)
         {

@@ -48,6 +48,7 @@ internal static class Program
                 "provenance" => Provenance(options),
                 "verify-audit" => await VerifyAuditAsync(options),
                 "audit-insights" => AuditInsights(options),
+                "rollback-rehearse" => RollbackRehearse(options),
                 _ => Unknown(command)
             };
         }
@@ -84,6 +85,37 @@ internal static class Program
         Console.WriteLine($"Findings    : {report.Findings.Count}");
         Console.WriteLine($"Report      : {output}");
         return 0;
+    }
+
+    private static int RollbackRehearse(Dictionary<string, string?> options)
+    {
+        var backupPath = Path.GetFullPath(Require(options, "backup"));
+        var planPath = Path.GetFullPath(Require(options, "plan"));
+        var backup = JsonSerializer.Deserialize<ConfigurationBackup>(File.ReadAllText(backupPath))
+            ?? throw new ArgumentException("The backup file is empty.");
+        var plan = JsonSerializer.Deserialize<ChangePlan>(File.ReadAllText(planPath))
+            ?? throw new ArgumentException("The plan file is empty.");
+
+        var state = RestoreRehearsal.InitialStateFromBackup(backup, plan);
+        var result = RestoreRehearsal.Rehearse(backup, plan, state);
+
+        Console.WriteLine($"Backup      : {backupPath}");
+        Console.WriteLine($"Plan        : {planPath}");
+        Console.WriteLine($"Rehearsed   : {(result.Rehearsed ? "yes" : "no")}");
+        Console.WriteLine($"Summary     : {result.Summary}");
+        foreach (var step in result.Steps) Console.WriteLine($"  {step}");
+        foreach (var error in result.Errors) Console.Error.WriteLine($"  error: {error}");
+
+        var output = options.GetValueOrDefault("out");
+        if (!string.IsNullOrWhiteSpace(output))
+        {
+            var full = Path.GetFullPath(output);
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            File.WriteAllText(full, JsonSerializer.Serialize(result, new JsonSerializerOptions { WriteIndented = true }));
+            Console.WriteLine($"Report      : {full}");
+        }
+
+        return result.Rehearsed ? 0 : 2;
     }
 
     private static int Provenance(Dictionary<string, string?> options)
@@ -415,6 +447,7 @@ internal static class Program
               pgc provenance --version <v> --files "dist/a.msi;dist/b.msix" [--sbom bom.json] [--output manifest.json] [--commit <sha>]
               pgc verify-audit [--data-dir <path>]
               pgc audit-insights --file <audit-log.csv|json> [--format md|json] [--out path]
+              pgc rollback-rehearse --backup <backup.json> --plan <plan.json> [--out report.json]
               pgc store-copy --source <sqlite.db> --target "<connection string>" [--target-provider SqlServer|Sqlite]
 
             Options:
