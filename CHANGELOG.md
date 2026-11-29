@@ -12,6 +12,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Durable approvals and shared audit**: approvals survive restarts, bind to the plan hash, expire after seven days and refuse self-approval; the audit is a per-tenant SHA-256 chain with a verification endpoint.
 - **Service operations**: `installer/Install-CollaborationService.ps1` registers the Windows service with restart-on-failure and `-WhatIf`; CI now runs the service test suite.
 
+### Added (guided onboarding wizard, GOV-01)
+
+- **The missing onboarding wizard now exists as a product page.** It starts from a real assessment recommendation, walks the nine questions (what, why, prerequisites, role, licence, impact, risk, evidence, recovery), then blocks completion until sandbox validation and recovery review are confirmed. It records operator/time but never approves or applies a change. Four state-machine tests cover order, navigation, gating and completion. The WPF page compiled but was not rendered on Windows.
+
 ### Added (product rollback path, SAF-02)
 
 - **Rollback rehearsal is now a product path, not a library-only capability.** The deployment rollback action reconstructs the pre-change state from the stored backup and records the rehearsal in the phase log. Operators can run `pgc rollback-rehearse --backup <backup.json> --plan <plan.json> [--out report.json]`; a process-level integration test writes a real backup/plan, invokes that CLI and verifies exit 0 and the saved report. SAF-02 moves to Tested; live tenant restore remains unexecuted.

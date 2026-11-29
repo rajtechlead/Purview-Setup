@@ -21,9 +21,11 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (68 Tested, 44 Implemented, 26 Simulated, 10 Partial,
-  10 Unsupported, 1 Blocked); 383 tests / 377 pass / 6 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 387 tests / 381 pass / 6 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 327 desktop passed, 6 skipped; 50 service passed.
+- Verified: zero-warning Release build; 331 desktop passed, 6 skipped; 50 service passed.
+
+- **GOV-01** now has a nine-question onboarding wizard page with a sandbox/recovery gate and four state-machine tests; the WPF page was not rendered on Windows.
 
 ## First incomplete task
 

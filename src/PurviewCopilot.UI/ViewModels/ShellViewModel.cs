@@ -90,6 +90,7 @@ public sealed class ShellViewModel : ObservableObject
         ReportsViewModel => "\uE9F9",
         AiAssistantViewModel => "\uE99A",
         SettingsViewModel => "\uE713",
+        OnboardingViewModel => "\uE82D",
         HelpViewModel => "\uE897",
         _ => "\uE946"
     };
