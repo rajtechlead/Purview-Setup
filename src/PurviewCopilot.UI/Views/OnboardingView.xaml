@@ -42,8 +42,8 @@
 
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,12"
                             Visibility="{Binding IsSandboxStep, Converter={StaticResource BoolToVis}}">
-                    <CheckBox Content="Sandbox validation completed" IsChecked="{Binding SandboxValidated}" Margin="0,0,18,0" />
-                    <CheckBox Content="Recovery reviewed" IsChecked="{Binding RecoveryReviewed}" />
+                    <CheckBox Content="Sandbox validation completed" IsChecked="{Binding Session.SandboxValidated}" Margin="0,0,18,0" />
+                    <CheckBox Content="Recovery reviewed" IsChecked="{Binding Session.RecoveryReviewed}" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal">

@@ -65,10 +65,12 @@ public class OnboardingWizardTests
     public void FinishRequiresConfirmationsAndRecordsTheOperator()
     {
         var wizard = new OnboardingWizardSession(Guide());
-        Assert.Null(wizard.Finish("alice", DateTimeOffset.UtcNow));
+        for (var i = 0; i < 9; i++) Assert.True(wizard.Advance());
 
         wizard.SandboxValidated = true;
         wizard.RecoveryReviewed = true;
+        Assert.True(wizard.Advance());
+
         var at = new DateTimeOffset(2026, 11, 29, 10, 0, 0, TimeSpan.Zero);
         var completion = wizard.Finish("alice", at);
 
@@ -77,5 +79,42 @@ public class OnboardingWizardTests
         Assert.Equal("alice", completion.User);
         Assert.True(wizard.IsComplete);
         Assert.True(wizard.Completion!.SandboxValidated);
+    }
+
+    [Fact]
+    public void FinishIsRejectedBeforeTheFinishStep()
+    {
+        var wizard = new OnboardingWizardSession(Guide());
+        wizard.SandboxValidated = true;
+        wizard.RecoveryReviewed = true;
+
+        Assert.Null(wizard.Finish("alice", DateTimeOffset.UtcNow));
+        Assert.False(wizard.IsComplete);
+        Assert.Contains("final step", wizard.ValidationError, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void RestartClearsConfirmationsAndRaisesChanges()
+    {
+        var wizard = new OnboardingWizardSession(Guide());
+        for (var i = 0; i < 9; i++) Assert.True(wizard.Advance());
+        wizard.SandboxValidated = true;
+        wizard.RecoveryReviewed = true;
+        Assert.True(wizard.Advance());
+        Assert.NotNull(wizard.Finish("alice", DateTimeOffset.UtcNow));
+
+        var changed = new List<string?>();
+        wizard.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        wizard.Restart(Guide());
+
+        Assert.Equal(0, wizard.CurrentIndex);
+        Assert.False(wizard.SandboxValidated);
+        Assert.False(wizard.RecoveryReviewed);
+        Assert.False(wizard.IsComplete);
+        Assert.Null(wizard.Completion);
+        Assert.Null(wizard.ValidationError);
+        Assert.Contains(nameof(OnboardingWizardSession.SandboxValidated), changed);
+        Assert.Contains(nameof(OnboardingWizardSession.RecoveryReviewed), changed);
     }
 }

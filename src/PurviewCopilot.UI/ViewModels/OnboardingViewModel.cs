@@ -16,8 +16,6 @@ public sealed class OnboardingViewModel : PageViewModel
     private readonly GovernanceWorkspace _workspace;
     private Recommendation? _selected;
     private OnboardingWizardSession? _session;
-    private bool _sandboxValidated;
-    private bool _recoveryReviewed;
     private string _status = "Choose a recommendation and start the walkthrough.";
     private string _completion = string.Empty;
 
@@ -54,16 +52,7 @@ public sealed class OnboardingViewModel : PageViewModel
     public double Progress => _session?.Progress ?? 0;
     public bool IsSandboxStep => CurrentStep?.Kind == OnboardingWizardStepKind.SandboxChecklist;
     public bool IsFinishStep => CurrentStep?.Kind == OnboardingWizardStepKind.Finish;
-    public bool SandboxValidated
-    {
-        get => _sandboxValidated;
-        set => SetProperty(ref _sandboxValidated, value);
-    }
-    public bool RecoveryReviewed
-    {
-        get => _recoveryReviewed;
-        set => SetProperty(ref _recoveryReviewed, value);
-    }
+    public OnboardingWizardSession? Session => _session;
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public string Completion { get => _completion; private set => SetProperty(ref _completion, value); }
 
@@ -89,10 +78,16 @@ public sealed class OnboardingViewModel : PageViewModel
         }
 
         var guide = OnboardingGuideBuilder.Explain(Selected, _workspace.Tenant);
-        _session = new OnboardingWizardSession(guide);
-        _sandboxValidated = false;
-        _recoveryReviewed = false;
-        _completion = string.Empty;
+        if (_session is null)
+        {
+            _session = new OnboardingWizardSession(guide);
+        }
+        else
+        {
+            _session.Restart(guide);
+        }
+
+        Completion = string.Empty;
         Status = $"Walkthrough started for {Selected.Id}.";
         RaiseStep();
     }
@@ -100,9 +95,6 @@ public sealed class OnboardingViewModel : PageViewModel
     private void Next()
     {
         if (_session is null) return;
-
-        _session.SandboxValidated = SandboxValidated;
-        _session.RecoveryReviewed = RecoveryReviewed;
 
         if (_session.Current.Kind == OnboardingWizardStepKind.Finish)
         {
@@ -131,8 +123,12 @@ public sealed class OnboardingViewModel : PageViewModel
     {
         if (_session is null) return;
 
-        _session.SandboxValidated = SandboxValidated;
-        _session.RecoveryReviewed = RecoveryReviewed;
+        if (!IsFinishStep)
+        {
+            Status = "Finish is available only on the final step.";
+            return;
+        }
+
         var completion = _session.Finish(Environment.UserName, DateTimeOffset.UtcNow);
         if (completion is null)
         {
@@ -156,5 +152,6 @@ public sealed class OnboardingViewModel : PageViewModel
         Raise(nameof(Progress));
         Raise(nameof(IsSandboxStep));
         Raise(nameof(IsFinishStep));
+        Raise(nameof(Session));
     }
 }
