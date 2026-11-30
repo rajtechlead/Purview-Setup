@@ -234,6 +234,50 @@ public class AiAndPersistenceTests
     }
 
     [Fact]
+    public async Task OfflineMode_KeepsOnlyLocalProviders()
+    {
+        var cloud = new ScriptedProvider("cloud");
+        var local = new ScriptedProvider("local");
+        var settings = new InMemorySettings();
+        settings.Settings.OfflineMode = true;
+        settings.Settings.RequirePromptReview = false;
+        settings.Settings.Providers = new List<AiProviderDescriptor>
+        {
+            Descriptor("cloud", 1),
+            Descriptor("local", 2, local: true)
+        };
+        var copilot = new CopilotService(
+            new AiFailoverOrchestrator(new Factory(cloud, local), new InMemoryUsage(), new FixedClock()),
+            settings, new InMemoryAudit(), new FixedClock());
+
+        var prepared = await copilot.PrepareAsync("Which DLP policies should be enforced first?", null);
+        var answer = await copilot.AskAsync("Which DLP policies should be enforced first?", null);
+
+        Assert.Equal("local", Assert.Single(prepared.Providers).Id);
+        Assert.Equal("local", answer.ProviderId);
+        Assert.Equal(0, cloud.Calls);
+        Assert.Equal(1, local.Calls);
+    }
+
+    [Fact]
+    public async Task OfflineMode_WithoutLocalProvider_Throws()
+    {
+        var cloud = new ScriptedProvider("cloud");
+        var settings = new InMemorySettings();
+        settings.Settings.OfflineMode = true;
+        settings.Settings.Providers = new List<AiProviderDescriptor> { Descriptor("cloud", 1) };
+        var copilot = new CopilotService(
+            new AiFailoverOrchestrator(new Factory(cloud), new InMemoryUsage(), new FixedClock()),
+            settings, new InMemoryAudit(), new FixedClock());
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            copilot.PrepareAsync("Which DLP policies should be enforced first?", null));
+
+        Assert.Contains("No local AI provider is enabled", ex.Message);
+        Assert.Equal(0, cloud.Calls);
+    }
+
+    [Fact]
     public async Task Failover_ComputesCostFromTokenRates()
     {
         var provider = new ScriptedProvider("p");
