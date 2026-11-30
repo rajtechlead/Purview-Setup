@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using PurviewCopilot.Application.Abstractions;
+using PurviewCopilot.Application.Analytics;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Security;
 
@@ -23,6 +24,7 @@ public sealed class SqliteStore :
     IFindingActionStore,
     ISettingsStore,
     ITenantProfileStore,
+    IAuditImportStore,
     IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -149,6 +151,21 @@ public sealed class SqliteStore :
                 updated_utc TEXT NOT NULL,
                 payload TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS audit_imports (
+                id TEXT PRIMARY KEY,
+                source_file TEXT NOT NULL,
+                format TEXT NOT NULL,
+                imported_utc TEXT NOT NULL,
+                imported_by TEXT NOT NULL,
+                event_count INTEGER NOT NULL,
+                finding_count INTEGER NOT NULL,
+                first_event TEXT NULL,
+                last_event TEXT NULL,
+                mapping_summary TEXT NOT NULL,
+                payload TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_audit_imports_at ON audit_imports(imported_utc DESC);
             """;
         command.ExecuteNonQuery();
 
@@ -600,6 +617,77 @@ public sealed class SqliteStore :
             checked((int)reader.GetInt64(3)),
             reader.GetDouble(4),
             checked((int)reader.GetInt64(5))));
+    }
+
+    // ---------------- Offline audit imports ----------------
+
+    public Task SaveAsync(AuditImport import, CancellationToken cancellationToken = default)
+    {
+        var summary = import.ToSummary();
+        Execute(
+            """
+            INSERT OR REPLACE INTO audit_imports
+                (id, source_file, format, imported_utc, imported_by, event_count, finding_count,
+                 first_event, last_event, mapping_summary, payload)
+            VALUES ($id,$source,$format,$imported,$by,$events,$findings,$first,$last,$mapping,$payload)
+            """,
+            ("$id", import.Id.ToString()),
+            ("$source", summary.SourceFile),
+            ("$format", summary.Format.ToString()),
+            ("$imported", Iso(summary.ImportedUtc)),
+            ("$by", summary.ImportedBy),
+            ("$events", summary.EventCount),
+            ("$findings", summary.FindingCount),
+            ("$first", summary.FirstEvent is null ? null : Iso(summary.FirstEvent.Value)),
+            ("$last", summary.LastEvent is null ? null : Iso(summary.LastEvent.Value)),
+            ("$mapping", summary.MappingSummary),
+            ("$payload", ProtectPayload(JsonSerializer.Serialize(import, Json))));
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<AuditImportSummary>> ListImportsAsync(
+        int take = 50,
+        CancellationToken cancellationToken = default)
+    {
+        var imports = new List<AuditImportSummary>();
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            """
+            SELECT id, source_file, format, imported_utc, imported_by, event_count,
+                   finding_count, first_event, last_event, mapping_summary
+            FROM audit_imports ORDER BY imported_utc DESC LIMIT $take
+            """;
+        command.Parameters.AddWithValue("$take", Math.Max(1, take));
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            imports.Add(new AuditImportSummary(
+                Guid.Parse(reader.GetString(0)),
+                reader.GetString(1),
+                Enum.TryParse<AuditFileFormat>(reader.GetString(2), out var format) ? format : AuditFileFormat.Csv,
+                DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture),
+                reader.GetString(4),
+                checked((int)reader.GetInt64(5)),
+                checked((int)reader.GetInt64(6)),
+                reader.IsDBNull(7) ? null : DateTimeOffset.Parse(reader.GetString(7), CultureInfo.InvariantCulture),
+                reader.IsDBNull(8) ? null : DateTimeOffset.Parse(reader.GetString(8), CultureInfo.InvariantCulture),
+                reader.GetString(9)));
+        }
+
+        return Task.FromResult<IReadOnlyList<AuditImportSummary>>(imports);
+    }
+
+    public Task<AuditImport?> GetImportAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Deserialize<AuditImport>(UnprotectPayload(Scalar(
+            "SELECT payload FROM audit_imports WHERE id=$id", ("$id", id.ToString())))));
+
+    public Task DeleteImportAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        Execute("DELETE FROM audit_imports WHERE id=$id", ("$id", id.ToString()));
+        return Task.CompletedTask;
     }
 
     // ---------------- Settings ----------------

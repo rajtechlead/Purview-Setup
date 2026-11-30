@@ -17,13 +17,15 @@
 - **SAF-06 disclaimer/production gate.** Draft disclaimer marked legal review required; versioned
   acknowledgement with user/time; Unknown environment blocks; Production requires confirmation and
   sandbox validation or documented exception; Settings records acknowledgement and audits it;
-  `DeploymentGate` enforces it. Six tests.
+  `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (68 Tested, 44 Implemented, 26 Simulated, 10 Partial,
-  10 Unsupported, 1 Blocked); 387 tests / 381 pass / 6 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (69 Tested, 44 Implemented, 27 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 404 tests / 397 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 331 desktop passed, 6 skipped; 50 service passed.
+- Verified: zero-warning Release build; 347 desktop passed, 7 skipped; 50 service passed.
+
+- **MON-05 Audit Insights WPF slice** now has import/preview/column mapping, streamed CSV and JSON reading, combined filters, finding and top-row drill-down, encrypted SQLite import history, Markdown/CSV exports and a new navigation page. The page compiled but was not rendered on Windows.
 
 - **GOV-01** now has a nine-question onboarding wizard page with a sandbox/recovery gate and four state-machine tests; the WPF page was not rendered on Windows.
 
@@ -33,10 +35,6 @@
 confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced, install it on a clean
 Windows VM, verify shortcuts/uninstall/data preservation, then record the artifact path and result
 and move `INS-07` to Tested. Do not claim this from Linux.
-
-Then resume **MON-05 Audit Insights WPF vertical slice** (unchanged requirements in the previous
-checkpoint section of the trackers): import/preview/mapping, streaming, filters, drill-down,
-persistence, exports and the specified tests.
 
 ## Honest gaps
 

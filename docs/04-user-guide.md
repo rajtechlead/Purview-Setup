@@ -52,7 +52,19 @@ Rollback: every plan has a stored backup (`backups` table) containing the snapsh
 
 Drift is computed on demand from the session's previous snapshot; there is no background scheduler.
 
-## 6. Reports
+## 6. Audit Insights
+
+Audit Insights works on an exported Purview Unified Audit Log and never opens a tenant connection.
+
+1. Choose a `.csv` or `.json` export. The preview shows the format, columns and first rows.
+2. For a CSV with custom headers, map the creation-date and operation columns (other columns are optional) and refresh the preview.
+3. **Import selected file** streams the rows and stores an encrypted local history entry.
+4. Filter by free text, user, operation, workload, date range, after-hours activity or sensitive operations; use the finding and top-user/top-operation buttons to drill down. Selecting an event shows its source IP, agent and object.
+5. Export the current filtered view as Markdown or CSV. History entries can be reopened or deleted without affecting the original export.
+
+CSV import requires a creation-date column and an operation column. JSON accepts a root array or a Graph-style `{"value":[...]}` wrapper.
+
+## 7. Reports
 
 1. Set **Organisation** (appears on the report).
 2. Choose **Export HTML** (self-contained, print-ready — use browser Print → Save as PDF for a PDF), **Export JSON**, **Export CSV** or **Export Markdown**.
@@ -60,7 +72,7 @@ Drift is computed on demand from the session's previous snapshot; there is no ba
 
 Reports contain scores, module table, framework coverage, every finding and the top recommendations. HTML has no scripts, no external CSS and escapes all tenant-derived text.
 
-## 7. AI Assistant
+## 8. AI Assistant
 
 1. Type a question. Example prompts that work well:
    - "What are the three highest-risk Purview gaps, and what should I fix first?"
@@ -72,18 +84,18 @@ Reports contain scores, module table, framework coverage, every finding and the 
 
 Blocked prompts never leave the machine. In Block mode, secrets, credentials and tenant identifiers cause a refusal; three or more matches of any kind also block. If cloud AI is disabled or offline mode is on, only local providers (Ollama, LM Studio, Open WebUI) are attempted.
 
-## 8. Settings
+## 9. Settings
 
 - **Connection** — auth mode, tenant ID, client ID, thumbprint, optional lab secret, **Test connection**, **Save settings**.
 - **Certificate lifecycle** — subject and validity, **Create**, **Import PFX**, **Export PFX**, **Rotate**, **Remove**, password field for PFX operations, plus the list of app certificates and a 30-day expiry warning.
 - **AI privacy guardrail** — mode (Redact/Mask/Tokenize/Block), allow cloud AI, offline mode, require review before send.
 - **AI providers** — enable/disable each provider. Keys are read from the environment variables named in the provider's key reference (for example `OPENAI_API_KEY`); they are never stored in the app database.
 
-## 9. Help Center and About
+## 10. Help Center and About
 
 Help Center contains twelve searchable, beginner-friendly topics: Purview overview, sensitivity labels, DLP, endpoint DLP, DSPM and DSPM for AI, eDiscovery, insider risk, AI governance, Copilot governance, Compliance Manager, how scoring works, and the AI privacy guard. About shows authorship, owner, contact and supported platforms.
 
-## 10. Keyboard and accessibility notes
+## 11. Keyboard and accessibility notes
 
 - All interactive controls are reachable by Tab; lists and the navigation rail use standard WPF focus behaviour.
 - Colour is never the only signal: scores carry numeric values, statuses carry words, and severities carry labels.

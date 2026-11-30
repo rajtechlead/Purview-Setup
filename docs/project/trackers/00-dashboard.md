@@ -1,7 +1,7 @@
 # 00 — Project dashboard
 
 The single status source of truth for Purview Deployment & Governance Assistant. Every other document links
-here; no requirement count or status is duplicated elsewhere. Last verified **28 November 2026**.
+here; no requirement count or status is duplicated elsewhere. Last verified **29 November 2026**.
 
 | Field | Value |
 | --- | --- |
@@ -9,10 +9,10 @@ here; no requirement count or status is duplicated elsewhere. Last verified **28
 | Production target | .NET 10 LTS (supported to 2028-11-14) |
 | Branch state | `main` |
 | Requirements tracked | 159 (135 migrated, 24 added for the current master, adopted review capability and 28 November product-owner decisions) |
-| Automated tests | 387 total: 381 pass, 6 Windows-only DPAPI tests skipped on non-Windows hosts |
-| Evidence index | [04](04-test-evidence.csv) holds 108 runnable rows; 102 cover the 69 Tested requirements, TE-102 records the Partial MON-05 slice, TE-103 the Simulated DSC-08 readiness model, TE-104/107 the SAF-02 rollback rehearsal, TE-105 the SAF-06 disclaimer gate, TE-106 the EXE installer definition and TE-108 the GOV-01 onboarding wizard. Every row's filter names an existing test class that was executed on 28 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
+| Automated tests | 404 total: 397 pass, 7 Windows-only DPAPI tests skipped on non-Windows hosts |
+| Evidence index | [04](04-test-evidence.csv) holds 110 runnable rows; 102 cover the 69 Tested requirements, TE-102 records the MON-05 analyzer/CLI and TE-109/110 the WPF workflow and encrypted persistence, TE-103 the Simulated DSC-08 readiness model, TE-104/107 the SAF-02 rollback rehearsal, TE-105 the SAF-06 disclaimer gate shared by deployment execution and authentication provisioning, TE-106 the EXE installer definition and TE-108 the GOV-01 onboarding wizard. Every row's filter names an existing test class that was executed on 28–29 November 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
 | Public repositories | [third-party dashboard](third-party-research/00-third-party-review-dashboard.md) records exactly 27 `EXT` rows with immutable SHAs, licence, verification and decision; inventory is CSV. |
-| Open-item ledger | [08](08-completion-ledger.md) lists every Partial (9), Unsupported (10) and Blocked (1) requirement with what is real and the exact input needed to close it. |
+| Open-item ledger | [08](08-completion-ledger.md) lists every Partial (8), Unsupported (10) and Blocked (1) requirement with what is real and the exact input needed to close it. |
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
 
 ## Baseline audit — 27 November 2026
@@ -128,11 +128,11 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 | --- | --- | --- |
 | Tested | 69 | 43% |
 | Implemented (build-verified or documented) | 44 | 28% |
-| Simulated (code + tests, no live verification) | 26 | 16% |
-| Partial | 9 | 6% |
+| Simulated (code + tests, no live verification) | 27 | 17% |
+| Partial | 8 | 5% |
 | Unsupported | 10 | 6% |
 | Blocked | 1 | 1% |
-| **Total** | **158** | |
+| **Total** | **159** | |
 
 "Done" means working behaviour plus reproducible proof. Only **Tested** meets that bar; the
 dashboard does not count Implemented, Simulated or Partial as complete.
@@ -142,7 +142,7 @@ dashboard does not count Implemented, Simulated or Partial as complete.
 | Area | Health | Note |
 | --- | --- | --- |
 | Build | Green | Domain, Application and Infrastructure build in Release on .NET 10; WPF requires Windows |
-| Tests | Green | 342 pass, 6 skipped on non-Windows, 0 fail |
+| Tests | Green | 397 pass, 7 skipped on non-Windows, 0 fail |
 | Dependencies | Green | No vulnerable packages; audit advisories are build errors |
 | Security | Amber | Strong local controls and a published SBOM/provenance manifest; unsigned binaries and no live verification |
 | Coverage | Amber | Shared service delivered; SSO, desktop wiring and Data Map are absent |

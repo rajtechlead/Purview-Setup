@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (offline audit insights WPF slice, MON-05)
+
+- **Audit exports can now be investigated in the app.** The new Audit Insights page previews and maps CSV columns, streams CSV/JSON files, applies combined filters, drills into findings and top users/operations, keeps an encrypted local import history with delete, and exports filtered Markdown or CSV. Offline analysis still never opens a tenant connection. Tests cover mapping, preview, 12k-row streaming, JSON arrays and Graph `value` wrappers, filter and drill-down semantics, exports and the SQLite history round trip. The WPF page compiled but was not rendered on Windows.
+
 ### Added (collaboration service)
 
 - **Customer-hosted collaboration service**: `PurviewCopilot.Service` (ASP.NET Core, optional Windows service) with JWT validation, fail-closed startup, tenant-scoped endpoints for assessments, plans, approvals, audit and membership, and a `/health` probe. HTTPS and Entra authority/audience are mandatory outside the test environment.
@@ -25,7 +29,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Renamed the product to Purview Deployment & Governance Assistant.** Belle-Raja Corp appears only as publisher/owner in metadata and About; the executable keeps the internal `PurviewGovernanceCopilot` identifier. No Microsoft affiliation is implied.
 - **Distribution is now a per-user Windows EXE setup.** `installer/PurviewDeploymentGovernanceAssistant.iss` and `installer/build.ps1` produce `dist/Purview-Deployment-Governance-Assistant-Setup.exe` with Start Menu and optional desktop shortcuts, uninstall registration, data-preserving upgrades and optional signing. Legacy package formats are superseded; the setup has not been compiled or installed on Windows here.
 - **Automatic updates and production Authenticode signing are out of scope for this release.** Manual versioned releases, checksums, SBOM and provenance remain; unsigned setups must not be described as publisher-verified.
-- **Disclaimer and production-use gate (SAF-06).** `DisclaimerPolicy` carries the draft disclaimer marked for legal review, records version/user/time, blocks unknown environments and requires production confirmation plus sandbox validation or a documented exception. The deployment gate enforces it and acknowledgement is audited. Six tests.
+- **Disclaimer and production-use gate (SAF-06).** `DisclaimerPolicy` carries the draft disclaimer marked for legal review, records version/user/time, blocks unknown environments and requires production confirmation plus sandbox validation or a documented exception. The deployment gate validates the acknowledgement evidence itself, and authentication provisioning uses the same gate before its first tenant write. Ten disclaimer tests plus four provisioning safety cases.
 - **Installation requirement records reconciled:** INS-01/03/06 are simulated definitions, INS-02/SEC-11/SEC-16 are unsupported by owner decision, and INS-07 is blocked on a Windows/Inno build artifact.
 
 ### Added (rollback rehearsal, SAF-02)

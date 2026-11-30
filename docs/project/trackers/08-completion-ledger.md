@@ -1,6 +1,6 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 29 November 2026: 69 Tested, 44 Implemented, 26 Simulated, **9 Partial**,
+Status counts on 29 November 2026: 69 Tested, 44 Implemented, 27 Simulated, **8 Partial**,
 **10 Unsupported**, **1 Blocked** (159 total). The product-owner decision of 28 November moved
 Legacy packages and automatic updates out of scope, deferred Authenticode signing, added the EXE setup and
 the disclaimer gate, and left the compiled setup artifact blocked on Windows CI.
@@ -9,7 +9,7 @@ This ledger exists so no Partial, Unsupported or Blocked requirement is left imp
 next action is unambiguous. A requirement may only leave this list with real code and a test that
 exercises it; the blocker column says what this repository cannot supply on its own.
 
-## Partial (9)
+## Partial (8)
 
 | Requirement | What is already real | Exact blocker to completion | What closes it |
 | --- | --- | --- | --- |
@@ -20,7 +20,6 @@ exercises it; the blocker column says what this repository cannot supply on its 
 | `IDN-02` | All seven roles and the permission matrix are enforced by the collaboration service; `CollaborationClientTests` cover role refusals. | No interactive Entra identity exists, so app-role claims cannot be mapped to the seven roles; the desktop still has four local roles. | `IDN-01`, seven app-role definitions, claim-to-membership mapping, and desktop role alignment. |
 | `IDN-03` | Certificate-based app-only automation identity exists. | There is no interactive user identity to separate from the automation registration. | `IDN-01`, then a separation test proving no shared credential or permission set. |
 | `CHG-05` | Reversibility is declared per operation and the gate blocks irreversible work until risk acceptance; `IrreversibilityGateTests`. | The catalog has no legal-hold, disposition, deletion or encryption operations, so those effects cannot be marked truthfully. Labelling existing "keep" policies would be false evidence. | Real operations for those four effects, classification and gate tests, and tenant verification. |
-| `MON-05` | Offline CSV/JSON audit parsing, analysis and CLI report with seven tests. | No WPF import/preview/drill-down/export/delete path, no encrypted import history, no column mapping or large-file streaming. | Complete the WPF vertical slice, persistence and acceptance tests from the unified delivery prompt; tenant APIs are not required. |
 | `SRV-07` | Typed collaboration client with `If-Match`, staged approval, audit and members; eight end-to-end HTTP tests. | The WPF screens still use local services; shared-mode sign-in needs `IDN-01`. | `IDN-01`, then wire sign-in, tenant selection, publish and approve through the client. |
 
 ## Unsupported (10)

@@ -1,3 +1,4 @@
+using PurviewCopilot.Application.Analytics;
 using PurviewCopilot.Application.Approvals;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Domain;
@@ -76,6 +77,15 @@ public interface ISettingsStore
 {
     Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default);
     Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Encrypted local history of offline audit-log imports.</summary>
+public interface IAuditImportStore
+{
+    Task SaveAsync(AuditImport import, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AuditImportSummary>> ListImportsAsync(int take = 50, CancellationToken cancellationToken = default);
+    Task<AuditImport?> GetImportAsync(Guid id, CancellationToken cancellationToken = default);
+    Task DeleteImportAsync(Guid id, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Customer tenants managed by an MSP or consultant, isolated by tenant id.</summary>

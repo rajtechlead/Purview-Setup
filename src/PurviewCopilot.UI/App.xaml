@@ -29,6 +29,9 @@
             <DataTemplate DataType="{x:Type vm:MonitoringViewModel}">
                 <views:MonitoringView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:AuditInsightsViewModel}">
+                <views:AuditInsightsView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:ReportsViewModel}">
                 <views:ReportsView />
             </DataTemplate>

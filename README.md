@@ -16,6 +16,7 @@ Designed and built by **Raj Raja** · Owned by **Belle-Raja Corp** · contact@be
 | Planning | Recommended, guided, custom, expert and greenfield change plans with full change-management packs |
 | Safety | Pre-change backups, simulation (what-if), 3-stage approval (Security → Compliance → CAB), rollback packages |
 | Monitoring | Drift detection, local alerts with optional HTTPS webhook delivery, an in-app check schedule, a generated daily Task Scheduler job for the CLI, licence utilisation and optimisation insights, score trends and a module × severity risk heatmap |
+| Audit Insights | Offline CSV/JSON Unified Audit Log import with preview and column mapping, streamed parsing, combined filters and finding/top-row drill-down, encrypted local import history, selected-event details and filtered Markdown/CSV exports |
 | National clouds | Connection selector for Commercial/GCC, GCC High and DoD with matching Entra, Graph and compliance PowerShell endpoints |
 | Multi-tenant | Customer tenant registry with per-customer Viewer/Operator/Approver/Administrator access with per-tenant credentials, tenant activation, a cross-tenant portfolio of latest scores and CSV export |
 | Distribution | Per-user Windows EXE setup; manual versioned releases, no automatic updater |
@@ -72,7 +73,7 @@ src/
   PurviewCopilot.Cli/             # headless `pgc assess` / `pgc decision-pack` / `pgc verify-audit`
 tests/
   PurviewCopilot.Tests/           # desktop tests (6 Windows-only DPAPI tests skipped elsewhere)
-  PurviewCopilot.Service.Tests/   # store, HTTP API and client tests (387 tests in total)
+  PurviewCopilot.Service.Tests/   # store, HTTP API and client tests (404 tests in total)
 docs/                             # architecture, design, security, guides, trackers
 installer/                        # Inno Setup EXE installer definition and build script
 dist/                             # built EXE setup + SHA-256 (unsigned unless a certificate is supplied)

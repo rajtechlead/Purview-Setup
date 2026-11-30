@@ -43,6 +43,7 @@ public partial class App : System.Windows.Application
                 new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock),
                 new DeploymentViewModel(services.Workspace, services.Store, services.Clock, services.Registry, services.PhasedDeployment, services.LiveExecutor, services.ObjectBackups, services.Verifier),
                 new MonitoringViewModel(services.Workspace, services.Store, services.Store, services.Alerts),
+                new AuditInsightsViewModel(new Application.Analytics.AuditInsightsWorkspace(services.Store, services.Clock)),
                 new ReportsViewModel(services.Workspace),
                 new AiAssistantViewModel(services.Copilot, services.Workspace, services.Usage, services.Store),
                 new SettingsViewModel(services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store, services.Updates, services.KeyVaultFactory, services.AuthProvisioning),

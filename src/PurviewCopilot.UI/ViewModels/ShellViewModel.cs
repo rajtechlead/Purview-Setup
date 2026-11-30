@@ -87,6 +87,7 @@ public sealed class ShellViewModel : ObservableObject
         AssessmentViewModel => "\uE9D9",
         DeploymentViewModel => "\uE8B7",
         MonitoringViewModel => "\uE9D2",
+        AuditInsightsViewModel => "\uE7C3",
         ReportsViewModel => "\uE9F9",
         AiAssistantViewModel => "\uE99A",
         SettingsViewModel => "\uE713",

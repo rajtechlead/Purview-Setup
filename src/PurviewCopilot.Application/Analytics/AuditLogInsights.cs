@@ -4,6 +4,63 @@ using System.Text.Json;
 
 namespace PurviewCopilot.Application.Analytics;
 
+public enum AuditFileFormat
+{
+    Csv,
+    Json
+}
+
+/// <summary>
+/// Maps a Unified Audit Log export's column names to the fields the analyzer needs. Detection is
+/// case-insensitive and accepts the common Purview, Graph and PowerShell export aliases.
+/// </summary>
+public sealed record AuditColumnMapping(
+    string CreationDateColumn,
+    string UserColumn,
+    string OperationColumn,
+    string WorkloadColumn = "",
+    string ClientIpColumn = "",
+    string UserAgentColumn = "",
+    string ObjectIdColumn = "")
+{
+    public bool HasRequiredColumns =>
+        !string.IsNullOrWhiteSpace(CreationDateColumn) &&
+        !string.IsNullOrWhiteSpace(OperationColumn);
+
+    public string Describe() => string.Join("; ", new[]
+    {
+        $"Created={CreationDateColumn}",
+        $"User={EmptyAsDash(UserColumn)}",
+        $"Operation={OperationColumn}",
+        $"Workload={EmptyAsDash(WorkloadColumn)}",
+        $"ClientIP={EmptyAsDash(ClientIpColumn)}",
+        $"UserAgent={EmptyAsDash(UserAgentColumn)}",
+        $"ObjectId={EmptyAsDash(ObjectIdColumn)}"
+    });
+
+    public static AuditColumnMapping? Detect(IReadOnlyList<string> headers)
+    {
+        ArgumentNullException.ThrowIfNull(headers);
+        string? Find(params string[] names) => headers.FirstOrDefault(header =>
+            names.Any(name => string.Equals(header, name, StringComparison.OrdinalIgnoreCase)));
+
+        var created = Find("CreationDate", "CreationTime", "CreatedTime", "createdDateTime");
+        var operation = Find("Operations", "Operation");
+        if (created is null || operation is null) return null;
+
+        return new AuditColumnMapping(
+            created,
+            Find("UserIds", "UserId", "User") ?? string.Empty,
+            operation,
+            Find("Workload") ?? string.Empty,
+            Find("ClientIP", "ClientIp", "ClientIPAddress") ?? string.Empty,
+            Find("UserAgent") ?? string.Empty,
+            Find("ObjectId", "ItemName", "Subject") ?? string.Empty);
+    }
+
+    private static string EmptyAsDash(string value) => string.IsNullOrWhiteSpace(value) ? "—" : value;
+}
+
 /// <summary>One row from a Purview Unified Audit Log export.</summary>
 public sealed record AuditEvent(
     DateTimeOffset At,
@@ -14,7 +71,7 @@ public sealed record AuditEvent(
     string UserAgent,
     string ObjectId);
 
-public sealed record AuditInsightFinding(string Severity, string Title, string Detail);
+public sealed record AuditInsightFinding(string Severity, string Title, string Detail, string DrillDown = "");
 
 public sealed record AuditInsightReport(
     int EventCount,
@@ -73,7 +130,8 @@ public static class AuditLogInsights
             findings.Add(new AuditInsightFinding(
                 "High",
                 "Bulk download activity",
-                $"{entry.User} performed {entry.Hits} file download or access events within {window.TotalMinutes:0} minutes (threshold {options.BulkDownloadThreshold})."));
+                $"{entry.User} performed {entry.Hits} file download or access events within {window.TotalMinutes:0} minutes (threshold {options.BulkDownloadThreshold}).",
+                entry.User));
         }
 
         var afterHours = rows.Where(e => IsAfterHours(e.At, options.AfterHoursStart, options.AfterHoursEnd)).ToList();
@@ -82,7 +140,8 @@ public static class AuditLogInsights
             findings.Add(new AuditInsightFinding(
                 "Medium",
                 "Activity outside business hours",
-                $"{afterHours.Count} event(s) by {afterHours.Select(e => e.User).Distinct(StringComparer.OrdinalIgnoreCase).Count()} user(s) occurred between {options.AfterHoursStart:00}:00 and {options.AfterHoursEnd:00}:00 UTC."));
+                $"{afterHours.Count} event(s) by {afterHours.Select(e => e.User).Distinct(StringComparer.OrdinalIgnoreCase).Count()} user(s) occurred between {options.AfterHoursStart:00}:00 and {options.AfterHoursEnd:00}:00 UTC.",
+                "after-hours"));
         }
 
         var risky = rows.Where(e => HighRiskOperations.Contains(e.Operation, StringComparer.OrdinalIgnoreCase)).ToList();
@@ -93,7 +152,8 @@ public static class AuditLogInsights
             findings.Add(new AuditInsightFinding(
                 "Medium",
                 "Sensitive administrative operations",
-                $"{risky.Count} event(s) touched mailbox rules, permissions, sharing or tenant configuration: {operations}."));
+                $"{risky.Count} event(s) touched mailbox rules, permissions, sharing or tenant configuration: {operations}.",
+                "sensitive"));
         }
 
         findings = findings
@@ -111,6 +171,15 @@ public static class AuditLogInsights
             Top(rows.Select(e => e.User).Where(u => !string.IsNullOrWhiteSpace(u))),
             findings);
     }
+
+    public static bool IsAfterHoursEvent(AuditEvent auditEvent, AuditInsightOptions? options = null)
+    {
+        options ??= new AuditInsightOptions();
+        return IsAfterHours(auditEvent.At, options.AfterHoursStart, options.AfterHoursEnd);
+    }
+
+    public static bool IsSensitiveOperation(string operation) =>
+        HighRiskOperations.Contains(operation, StringComparer.OrdinalIgnoreCase);
 
     public static string RenderMarkdown(AuditInsightReport report)
     {
@@ -234,52 +303,71 @@ public static class AuditLogReader
         return Parse(File.ReadAllText(path));
     }
 
-    public static IReadOnlyList<AuditEvent> ParseCsv(string content)
+    public static IReadOnlyList<string> ReadCsvHeaders(string content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        using var reader = new StringReader(content);
+        var headerLine = reader.ReadLine();
+        return headerLine is null ? Array.Empty<string>() : SplitCsv(headerLine).Select(h => h.Trim()).ToArray();
+    }
+
+    public static IReadOnlyList<AuditEvent> ParseCsv(string content, AuditColumnMapping? mapping = null)
     {
         var events = new List<AuditEvent>();
         using var reader = new StringReader(content);
         var headerLine = reader.ReadLine();
         if (headerLine is null) return events;
 
-        var headers = SplitCsv(headerLine)
-            .Select((name, index) => (Name: name.Trim().ToLowerInvariant(), Index: index))
-            .GroupBy(h => h.Name)
-            .ToDictionary(g => g.Key, g => g.First().Index);
+        var headers = SplitCsv(headerLine).Select(h => h.Trim()).ToArray();
+        var resolved = mapping ?? AuditColumnMapping.Detect(headers);
+        if (resolved is null || !resolved.HasRequiredColumns) return events;
 
-        int IndexOf(params string[] names) =>
-            names.Select(n => headers.TryGetValue(n, out var i) ? i : -1).FirstOrDefault(i => i >= 0);
-
-        var at = IndexOf("creationdate", "creationtime", "createdtime");
-        var user = IndexOf("userids", "userid", "user");
-        var operation = IndexOf("operations", "operation");
-        var workload = IndexOf("workload");
-        var ip = IndexOf("clientip", "clientipaddress");
-        var agent = IndexOf("useragent");
-        var subject = IndexOf("objectid", "itemname", "subject");
-
-        if (at < 0 || operation < 0) return events;
+        var indexes = ResolveCsvIndexes(headers, resolved);
 
         string? line;
         while ((line = reader.ReadLine()) is not null)
         {
             if (string.IsNullOrWhiteSpace(line)) continue;
-            var cells = SplitCsv(line);
-
-            string Cell(int index) => index >= 0 && index < cells.Length ? cells[index].Trim() : string.Empty;
-
-            if (!DateTimeOffset.TryParse(Cell(at), CultureInfo.InvariantCulture,
-                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var when))
-            {
-                continue;
-            }
-
-            var op = Cell(operation);
-            if (string.IsNullOrWhiteSpace(op)) continue;
-
-            events.Add(new AuditEvent(when, Cell(user), op, Cell(workload), Cell(ip), Cell(agent), Cell(subject)));
+            var auditEvent = ParseCsvRow(SplitCsv(line), indexes);
+            if (auditEvent is not null) events.Add(auditEvent);
         }
 
         return events;
+    }
+
+    internal static AuditEvent? ParseCsvRow(string[] cells, IReadOnlyDictionary<string, int> indexes)
+    {
+        string Cell(string key) => indexes.TryGetValue(key, out var index) && index >= 0 && index < cells.Length
+            ? cells[index].Trim()
+            : string.Empty;
+
+        if (!DateTimeOffset.TryParse(Cell("created"), CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var when))
+        {
+            return null;
+        }
+
+        var operation = Cell("operation");
+        if (string.IsNullOrWhiteSpace(operation)) return null;
+
+        return new AuditEvent(when, Cell("user"), operation, Cell("workload"), Cell("ip"), Cell("agent"), Cell("object"));
+    }
+
+    internal static IReadOnlyDictionary<string, int> ResolveCsvIndexes(string[] headers, AuditColumnMapping mapping)
+    {
+        int IndexOf(string name) => Array.FindIndex(headers,
+            header => string.Equals(header, name, StringComparison.OrdinalIgnoreCase));
+
+        return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["created"] = IndexOf(mapping.CreationDateColumn),
+            ["user"] = IndexOf(mapping.UserColumn),
+            ["operation"] = IndexOf(mapping.OperationColumn),
+            ["workload"] = IndexOf(mapping.WorkloadColumn),
+            ["ip"] = IndexOf(mapping.ClientIpColumn),
+            ["agent"] = IndexOf(mapping.UserAgentColumn),
+            ["object"] = IndexOf(mapping.ObjectIdColumn)
+        };
     }
 
     public static IReadOnlyList<AuditEvent> ParseJson(string content)
@@ -298,23 +386,29 @@ public static class AuditLogReader
 
         foreach (var row in rows.EnumerateArray())
         {
-            if (row.ValueKind != JsonValueKind.Object) continue;
-
-            var when = ReadDate(row, "CreationDate", "CreationTime", "CreatedTime", "createdDateTime");
-            var operation = ReadString(row, "Operations", "Operation");
-            if (when is null || string.IsNullOrWhiteSpace(operation)) continue;
-
-            events.Add(new AuditEvent(
-                when.Value,
-                ReadString(row, "UserIds", "UserId", "User"),
-                operation,
-                ReadString(row, "Workload"),
-                ReadString(row, "ClientIP", "ClientIp", "ClientIPAddress"),
-                ReadString(row, "UserAgent"),
-                ReadString(row, "ObjectId", "ItemName", "Subject")));
+            var auditEvent = ParseJsonRow(row);
+            if (auditEvent is not null) events.Add(auditEvent);
         }
 
         return events;
+    }
+
+    internal static AuditEvent? ParseJsonRow(JsonElement row)
+    {
+        if (row.ValueKind != JsonValueKind.Object) return null;
+
+        var when = ReadDate(row, "CreationDate", "CreationTime", "CreatedTime", "createdDateTime");
+        var operation = ReadString(row, "Operations", "Operation");
+        if (when is null || string.IsNullOrWhiteSpace(operation)) return null;
+
+        return new AuditEvent(
+            when.Value,
+            ReadString(row, "UserIds", "UserId", "User"),
+            operation,
+            ReadString(row, "Workload"),
+            ReadString(row, "ClientIP", "ClientIp", "ClientIPAddress"),
+            ReadString(row, "UserAgent"),
+            ReadString(row, "ObjectId", "ItemName", "Subject"));
     }
 
     private static DateTimeOffset? ReadDate(JsonElement row, params string[] names)
@@ -366,7 +460,7 @@ public static class AuditLogReader
     }
 
     /// <summary>RFC 4180 cell reader for an audit export line.</summary>
-    private static string[] SplitCsv(string line)
+    internal static string[] SplitCsv(string line)
     {
         var cells = new List<string>();
         var current = new StringBuilder();
