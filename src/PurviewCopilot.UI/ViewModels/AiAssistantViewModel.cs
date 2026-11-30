@@ -134,6 +134,14 @@ public sealed class AiAssistantViewModel : PageViewModel
     private async Task AskAsync()
     {
         await PrepareAsync().ConfigureAwait(true);
-        if (_prepared is not null) await SendAsync().ConfigureAwait(true);
+        if (_prepared is null) return;
+
+        if (_prepared.ReviewRequired)
+        {
+            Status = "Administrator review is required. Check the sanitized prompt, then click Send.";
+            return;
+        }
+
+        await SendAsync().ConfigureAwait(true);
     }
 }

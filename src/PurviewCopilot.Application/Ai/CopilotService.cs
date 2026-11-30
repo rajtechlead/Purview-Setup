@@ -15,12 +15,24 @@ public sealed class PrivacyGuardException : Exception
     public IReadOnlyList<SensitiveMatch> Matches { get; }
 }
 
+public sealed class PromptReviewRequiredException : Exception
+{
+    public PromptReviewRequiredException(PreparedPrompt prepared)
+        : base("Administrator review is required before this prompt can be sent.")
+    {
+        Prepared = prepared;
+    }
+
+    public PreparedPrompt Prepared { get; }
+}
+
 public sealed record PreparedPrompt(
     string SystemPrompt,
     string UserPrompt,
     IReadOnlyList<SensitiveMatch> Redactions,
     IReadOnlyList<AiProviderDescriptor> Providers,
-    bool Blocked);
+    bool Blocked,
+    bool ReviewRequired);
 
 public sealed record CopilotAnswer(
     string Content,
@@ -96,7 +108,8 @@ public sealed class CopilotService
             $"Mode={settings.RedactionMode}; Matches={redacted.Matches.Count}; Providers={providers.Count}", null),
             cancellationToken).ConfigureAwait(false);
 
-        return new PreparedPrompt(SystemPrompt, redacted.Text, redacted.Matches, providers, false);
+        return new PreparedPrompt(
+            SystemPrompt, redacted.Text, redacted.Matches, providers, false, settings.RequirePromptReview);
     }
 
     public async Task<CopilotAnswer> SendAsync(PreparedPrompt prepared, CancellationToken cancellationToken = default)
@@ -123,6 +136,11 @@ public sealed class CopilotService
         CancellationToken cancellationToken = default)
     {
         var prepared = await PrepareAsync(question, assessment, cancellationToken).ConfigureAwait(false);
+        if (prepared.ReviewRequired)
+        {
+            throw new PromptReviewRequiredException(prepared);
+        }
+
         return await SendAsync(prepared, cancellationToken).ConfigureAwait(false);
     }
 

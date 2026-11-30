@@ -80,7 +80,7 @@ Reports contain scores, module table, framework coverage, every finding and the 
    - "Explain why DLP enforcement matters and what simulation period we should require."
 2. **Prepare sanitized prompt** — runs the local privacy guard, shows the exact text that would be sent and lists what was sanitized.
 3. Review it. If a value should not be there, edit the question and prepare again.
-4. **Send** (or **Prepare and send**). The answer names the provider and token/cost usage.
+4. **Send** after reviewing. **Prepare and send** sends directly only when administrator review is disabled in Settings. The answer names the provider and token/cost usage.
 
 Blocked prompts never leave the machine. In Block mode, secrets, credentials and tenant identifiers cause a refusal; three or more matches of any kind also block. If cloud AI is disabled or offline mode is on, only local providers (Ollama, LM Studio, Open WebUI) are attempted.
 

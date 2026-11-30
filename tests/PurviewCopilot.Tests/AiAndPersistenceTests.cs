@@ -71,6 +71,37 @@ public class AiAndPersistenceTests
         public DateTimeOffset UtcNow { get; } = new(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
     }
 
+    private sealed class InMemorySettings : ISettingsStore
+    {
+        public AppSettings Settings { get; set; } = AppSettings.CreateDefault();
+
+        public Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(Settings);
+
+        public Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
+        {
+            Settings = settings;
+            return Task.CompletedTask;
+        }
+    }
+
+    private sealed class InMemoryAudit : IAuditLog
+    {
+        public List<AuditEntry> Entries { get; } = new();
+
+        public Task WriteAsync(AuditEntry entry, CancellationToken cancellationToken = default)
+        {
+            Entries.Add(entry);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<AuditEntry>> ReadAsync(int take = 200, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AuditEntry>>(Entries);
+
+        public Task<AuditChainStatus> VerifyAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new AuditChainStatus(true, Entries.Count, null, "ok"));
+    }
+
     private static AiProviderDescriptor Descriptor(string id, int priority, bool local = false, bool enabled = true) =>
         new(id, id, AiProviderKind.OpenAi, "https://example.invalid/v1", "model", "KEY", local, enabled, priority, 0.001, 0.002, 8000);
 
@@ -118,6 +149,44 @@ public class AiAndPersistenceTests
 
         Assert.Equal("on", response.ProviderId);
         Assert.Equal(0, disabled.Calls);
+    }
+
+    [Fact]
+    public async Task AskAsync_RequiresAdministratorReviewByDefault()
+    {
+        var provider = new ScriptedProvider("p");
+        var settings = new InMemorySettings();
+        settings.Settings.Providers = new List<AiProviderDescriptor> { Descriptor("p", 1) };
+        var copilot = new CopilotService(
+            new AiFailoverOrchestrator(new Factory(provider), new InMemoryUsage(), new FixedClock()),
+            settings, new InMemoryAudit(), new FixedClock());
+
+        var prepared = await copilot.PrepareAsync("Which DLP policies should be enforced first?", null);
+
+        Assert.True(prepared.ReviewRequired);
+        var refused = await Assert.ThrowsAsync<PromptReviewRequiredException>(() =>
+            copilot.AskAsync("Which DLP policies should be enforced first?", null));
+        Assert.True(refused.Prepared.ReviewRequired);
+        Assert.Equal(0, provider.Calls);
+    }
+
+    [Fact]
+    public async Task AskAsync_SendsWhenAdministratorReviewIsDisabled()
+    {
+        var provider = new ScriptedProvider("p");
+        var settings = new InMemorySettings();
+        settings.Settings.RequirePromptReview = false;
+        settings.Settings.Providers = new List<AiProviderDescriptor> { Descriptor("p", 1) };
+        var copilot = new CopilotService(
+            new AiFailoverOrchestrator(new Factory(provider), new InMemoryUsage(), new FixedClock()),
+            settings, new InMemoryAudit(), new FixedClock());
+
+        var prepared = await copilot.PrepareAsync("Which DLP policies should be enforced first?", null);
+        var answer = await copilot.AskAsync("Which DLP policies should be enforced first?", null);
+
+        Assert.False(prepared.ReviewRequired);
+        Assert.Equal("answer", answer.Content);
+        Assert.Equal(1, provider.Calls);
     }
 
     [Fact]
