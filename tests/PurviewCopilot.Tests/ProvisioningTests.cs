@@ -146,8 +146,41 @@ public class ProvisioningTests
             TenantEnvironment.Production, null, true));
 
         Assert.False(result.Succeeded);
-        Assert.Equal(0, gateway.Calls);
+        AssertNoGatewayWrites(gateway);
         Assert.Contains("disclaimer", result.Summary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Provisioning_WithoutAuthorization_IsBlockedBeforeAnyTenantWrite()
+    {
+        var gateway = new FakeGateway();
+        var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
+
+        var result = await service.ProvisionAsync(Request());
+
+        Assert.False(result.Succeeded);
+        AssertNoGatewayWrites(gateway);
+        Assert.Contains("Classify the tenant", result.Summary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(TenantEnvironment.Unknown, "Classify")]
+    [InlineData(TenantEnvironment.Production, "different user")]
+    public async Task Provisioning_InvalidAuthorization_IsBlockedBeforeAnyTenantWrite(
+        TenantEnvironment environment, string reason)
+    {
+        var gateway = new FakeGateway();
+        var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
+        var acceptance = environment == TenantEnvironment.Production
+            ? Accepted() with { AcceptedBy = "bob" }
+            : Accepted();
+
+        var result = await service.ProvisionAsync(Request(), new ProvisioningAuthorization(
+            environment, acceptance, ProductionConfirmed: true));
+
+        Assert.False(result.Succeeded);
+        AssertNoGatewayWrites(gateway);
+        Assert.Contains(reason, result.Summary, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -160,7 +193,7 @@ public class ProvisioningTests
             environment: TenantEnvironment.Production, productionConfirmed: false));
 
         Assert.False(result.Succeeded);
-        Assert.Equal(0, gateway.Calls);
+        AssertNoGatewayWrites(gateway);
         Assert.Contains("production confirmation", result.Summary, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -174,7 +207,7 @@ public class ProvisioningTests
             TenantEnvironment.Production, Accepted(sandboxValidated: false), true));
 
         Assert.False(result.Succeeded);
-        Assert.Equal(0, gateway.Calls);
+        AssertNoGatewayWrites(gateway);
         Assert.Contains("sandbox validation", result.Summary, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -189,6 +222,13 @@ public class ProvisioningTests
 
         Assert.True(result.Succeeded);
         Assert.True(gateway.Calls > 0);
+    }
+
+    private static void AssertNoGatewayWrites(FakeGateway gateway)
+    {
+        Assert.Equal(0, gateway.Calls);
+        Assert.Equal(0, gateway.CertificatesAdded);
+        Assert.Equal(0, gateway.ConsentsGranted);
     }
 
     private static ProvisioningAuthorization Safety(

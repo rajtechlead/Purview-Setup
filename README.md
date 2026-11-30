@@ -73,7 +73,7 @@ src/
   PurviewCopilot.Cli/             # headless `pgc assess` / `pgc decision-pack` / `pgc verify-audit`
 tests/
   PurviewCopilot.Tests/           # desktop tests (6 Windows-only DPAPI tests skipped elsewhere)
-  PurviewCopilot.Service.Tests/   # store, HTTP API and client tests (404 tests in total)
+  PurviewCopilot.Service.Tests/   # store, HTTP API and client tests (411 tests in total)
 docs/                             # architecture, design, security, guides, trackers
 installer/                        # Inno Setup EXE installer definition and build script
 dist/                             # built EXE setup + SHA-256 (unsigned unless a certificate is supplied)

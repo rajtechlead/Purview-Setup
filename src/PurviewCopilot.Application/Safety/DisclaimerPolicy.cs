@@ -91,7 +91,9 @@ public static class DisclaimerPolicy
                 reasons.Add("The acknowledgement timestamp is in the future.");
         }
 
-        if (environment == TenantEnvironment.Unknown)
+        // Treat any value outside the two reviewed classifications as unclassified. This also
+        // blocks a corrupt or future enum value instead of silently treating it as a sandbox.
+        if (environment is not (TenantEnvironment.Sandbox or TenantEnvironment.Production))
             reasons.Add("Classify the tenant as sandbox or production before enabling changes.");
 
         if (environment == TenantEnvironment.Production)

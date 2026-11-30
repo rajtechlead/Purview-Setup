@@ -444,7 +444,7 @@ public sealed class SettingsViewModel : PageViewModel
                     System.Environment.UserName,
                     ProvisionApprover.Trim(),
                     ProvisionApproverRole),
-                new ProvisioningAuthorization(_settings.Environment, _settings.Disclaimer, _settings.ProductionConfirmed))
+                new ProvisioningAuthorization(SelectedEnvironment, _settings.Disclaimer, ProductionConfirmed))
                 .ConfigureAwait(true);
 
             _provisionRollback = result.RollbackScript;

@@ -75,6 +75,37 @@ public class DisclaimerPolicyTests
     }
 
     [Fact]
+    public void UnclassifiedOrInvalidEnvironmentBlocksEvenWithAValidAcknowledgement()
+    {
+        var accepted = Accepted();
+
+        Assert.False(DisclaimerPolicy.Evaluate(accepted, TenantEnvironment.Unknown, false, "alice", Now).Allowed);
+        Assert.False(DisclaimerPolicy.Evaluate(accepted, (TenantEnvironment)99, false, "alice", Now).Allowed);
+    }
+
+    [Fact]
+    public void MissingActorOrFutureAcceptanceBlocks()
+    {
+        Assert.False(DisclaimerPolicy.Evaluate(Accepted(), TenantEnvironment.Sandbox, false, "", Now).Allowed);
+
+        var future = Accepted() with { AcceptedUtc = Now.AddMinutes(1) };
+        var decision = DisclaimerPolicy.Evaluate(future, TenantEnvironment.Sandbox, false, "alice", Now);
+        Assert.False(decision.Allowed);
+        Assert.Contains(decision.Reasons, r => r.Contains("future", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DeploymentGateDefaultsToUnclassifiedAndBlocks()
+    {
+        var result = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
+            true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
+            Disclaimer: Accepted(), Actor: "alice", EvaluatedAtUtc: Now));
+
+        Assert.True(result.Blocked);
+        Assert.Contains(result.Reasons, r => r.Contains("Classify", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void DeploymentGateRequiresDisclaimerAndProductionConfirmation()
     {
         var missingDisclaimer = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(

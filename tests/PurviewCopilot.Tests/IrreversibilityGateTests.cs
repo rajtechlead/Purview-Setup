@@ -23,7 +23,8 @@ public class IrreversibilityGateTests
         new(true, true, true, true, true, true, riskAccepted, true, DriftRecheckPerformed: true,
             Disclaimer: new DisclaimerAcceptance(
                 DisclaimerPolicy.Version, "alice", DateTimeOffset.UtcNow.AddMinutes(-1), true, false),
-            Actor: "alice", EvaluatedAtUtc: DateTimeOffset.UtcNow);
+            Actor: "alice", EvaluatedAtUtc: DateTimeOffset.UtcNow,
+            Environment: TenantEnvironment.Sandbox);
 
     [Fact]
     public void PlanCountsAndNamesIrreversibleOperations()

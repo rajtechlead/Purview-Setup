@@ -44,6 +44,7 @@ public class PhasedDeploymentTests
         Assert.Contains(blocked.Reasons, r => r.Contains("rollback", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(blocked.Reasons, r => r.Contains("Authentication", StringComparison.Ordinal));
         Assert.Contains(blocked.Reasons, r => r.Contains("connectivity", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(blocked.Reasons, r => r.Contains("not been acknowledged", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
@@ -53,7 +54,8 @@ public class PhasedDeploymentTests
             Plan(Operation("a", ModuleKey.Audit)),
             Execution(PhaseStatus.Approved),
             new DeploymentAuthorization(true, true, true, true, true, true, true, true,
-                DriftRecheckPerformed: true, Disclaimer: Acceptance(), Actor: "alice"));
+                DriftRecheckPerformed: true, Disclaimer: Acceptance(), Actor: "alice",
+                Environment: TenantEnvironment.Sandbox));
 
         Assert.False(result.Blocked);
     }
@@ -90,7 +92,8 @@ public class PhasedDeploymentTests
             Plan(Operation("a", ModuleKey.Audit)),
             Execution(PhaseStatus.Approved) with { BaselineFingerprint = "same" },
             new DeploymentAuthorization(true, true, true, true, true, true, true, true,
-                DriftRecheckPerformed: true, CurrentFingerprint: "same", Disclaimer: Acceptance(), Actor: "alice"));
+                DriftRecheckPerformed: true, CurrentFingerprint: "same", Disclaimer: Acceptance(), Actor: "alice",
+                Environment: TenantEnvironment.Sandbox));
 
         Assert.False(result.Blocked);
     }
@@ -247,6 +250,21 @@ public class PhasedDeploymentTests
         Assert.False(result.Succeeded);
         Assert.Equal(0, runner.Calls);
         Assert.Contains(result.Log, line => line.Contains("different user", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task LiveExecutor_BlocksUnclassifiedTenantBeforeAnyWrite()
+    {
+        var runner = new FakeRunner();
+        var executor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: true);
+
+        var result = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(), Authorization(Acceptance(), TenantEnvironment.Unknown));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, runner.Calls);
+        Assert.Contains(result.Log, line => line.Contains("Classify the tenant", StringComparison.Ordinal));
     }
 
     [Fact]

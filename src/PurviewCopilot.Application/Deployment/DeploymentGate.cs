@@ -18,7 +18,7 @@ public sealed record DeploymentAuthorization(
     DisclaimerAcceptance? Disclaimer = null,
     string Actor = "",
     DateTimeOffset? EvaluatedAtUtc = null,
-    TenantEnvironment Environment = TenantEnvironment.Sandbox,
+    TenantEnvironment Environment = TenantEnvironment.Unknown,
     bool ProductionConfirmed = false);
 
 public sealed record DeploymentGateResult(bool Blocked, IReadOnlyList<string> Reasons)
