@@ -79,19 +79,22 @@ public class DisclaimerPolicyTests
     {
         var missingDisclaimer = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
             true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
+            Actor: "alice", EvaluatedAtUtc: Now,
             Environment: TenantEnvironment.Production, ProductionConfirmed: true));
         Assert.True(missingDisclaimer.Blocked);
         Assert.Contains(missingDisclaimer.Reasons, r => r.Contains("disclaimer", StringComparison.OrdinalIgnoreCase));
 
         var missingConfirmation = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
             true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
-            DisclaimerAccepted: true, Environment: TenantEnvironment.Production));
+            Disclaimer: Accepted(), Actor: "alice", EvaluatedAtUtc: Now,
+            Environment: TenantEnvironment.Production));
         Assert.True(missingConfirmation.Blocked);
         Assert.Contains(missingConfirmation.Reasons, r => r.Contains("production confirmation", StringComparison.OrdinalIgnoreCase));
 
         var allowed = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
             true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
-            DisclaimerAccepted: true, Environment: TenantEnvironment.Production, ProductionConfirmed: true));
+            Disclaimer: Accepted(), Actor: "alice", EvaluatedAtUtc: Now,
+            Environment: TenantEnvironment.Production, ProductionConfirmed: true));
         Assert.False(allowed.Blocked);
     }
 }

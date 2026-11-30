@@ -428,21 +428,24 @@ public sealed class SettingsViewModel : PageViewModel
             var owners = ProvisionOwners
                 .Split(new[] { ';', ',', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
-            var result = await _authProvisioning.ProvisionAsync(new ProvisioningRequest(
-                TenantId.Trim(),
-                ProvisionDisplayName.Trim(),
-                AuthMode,
-                ProvisionAlgorithm,
-                ProvisionMonths,
-                ProvisionSecretMonths,
-                ProvisionEnvironment,
-                owners,
-                ProvisionDryRun,
-                ProvisionAcknowledge,
-                BuildAuth(),
-                System.Environment.UserName,
-                ProvisionApprover.Trim(),
-                ProvisionApproverRole)).ConfigureAwait(true);
+            var result = await _authProvisioning.ProvisionAsync(
+                new ProvisioningRequest(
+                    TenantId.Trim(),
+                    ProvisionDisplayName.Trim(),
+                    AuthMode,
+                    ProvisionAlgorithm,
+                    ProvisionMonths,
+                    ProvisionSecretMonths,
+                    ProvisionEnvironment,
+                    owners,
+                    ProvisionDryRun,
+                    ProvisionAcknowledge,
+                    BuildAuth(),
+                    System.Environment.UserName,
+                    ProvisionApprover.Trim(),
+                    ProvisionApproverRole),
+                new ProvisioningAuthorization(_settings.Environment, _settings.Disclaimer, _settings.ProductionConfirmed))
+                .ConfigureAwait(true);
 
             _provisionRollback = result.RollbackScript;
             ProvisionSteps = string.Join(System.Environment.NewLine,

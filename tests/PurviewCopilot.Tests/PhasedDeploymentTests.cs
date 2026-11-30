@@ -2,6 +2,7 @@ using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Modules;
+using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Deployment;
 using Xunit;
@@ -52,7 +53,7 @@ public class PhasedDeploymentTests
             Plan(Operation("a", ModuleKey.Audit)),
             Execution(PhaseStatus.Approved),
             new DeploymentAuthorization(true, true, true, true, true, true, true, true,
-                DriftRecheckPerformed: true, DisclaimerAccepted: true));
+                DriftRecheckPerformed: true, Disclaimer: Acceptance(), Actor: "alice"));
 
         Assert.False(result.Blocked);
     }
@@ -76,7 +77,7 @@ public class PhasedDeploymentTests
             Plan(Operation("a", ModuleKey.Audit)),
             Execution(PhaseStatus.Approved) with { BaselineFingerprint = "baseline" },
             new DeploymentAuthorization(true, true, true, true, true, true, true, true,
-                DriftRecheckPerformed: true, CurrentFingerprint: "changed", DisclaimerAccepted: true));
+                DriftRecheckPerformed: true, CurrentFingerprint: "changed", Disclaimer: Acceptance(), Actor: "alice"));
 
         Assert.True(result.Blocked);
         Assert.Contains(result.Reasons, r => r.Contains("stale", StringComparison.Ordinal));
@@ -89,7 +90,7 @@ public class PhasedDeploymentTests
             Plan(Operation("a", ModuleKey.Audit)),
             Execution(PhaseStatus.Approved) with { BaselineFingerprint = "same" },
             new DeploymentAuthorization(true, true, true, true, true, true, true, true,
-                DriftRecheckPerformed: true, CurrentFingerprint: "same", DisclaimerAccepted: true));
+                DriftRecheckPerformed: true, CurrentFingerprint: "same", Disclaimer: Acceptance(), Actor: "alice"));
 
         Assert.False(result.Blocked);
     }
@@ -218,6 +219,90 @@ public class PhasedDeploymentTests
     }
 
     [Fact]
+    public async Task LiveExecutor_BlocksWhenDisclaimerEvidenceIsMissing()
+    {
+        var runner = new FakeRunner();
+        var executor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: true);
+
+        var result = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(), Authorization(disclaimer: null));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, runner.Calls);
+        Assert.Contains(result.Log, line => line.Contains("disclaimer", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task LiveExecutor_BlocksAnAcknowledgementForAnotherUser()
+    {
+        var runner = new FakeRunner();
+        var executor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: true);
+
+        var result = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(),
+            Authorization(Acceptance() with { AcceptedBy = "bob" }));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, runner.Calls);
+        Assert.Contains(result.Log, line => line.Contains("different user", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task LiveExecutor_BlocksProductionWithoutConfirmation()
+    {
+        var runner = new FakeRunner();
+        var executor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: true);
+
+        var result = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(),
+            Authorization(Acceptance(sandboxValidated: true), TenantEnvironment.Production, productionConfirmed: false));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, runner.Calls);
+        Assert.Contains(result.Log, line => line.Contains("production confirmation", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task LiveExecutor_BlocksProductionWithoutSandboxValidationOrException()
+    {
+        var runner = new FakeRunner();
+        var executor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: true);
+
+        var result = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(),
+            Authorization(Acceptance(sandboxValidated: false), TenantEnvironment.Production));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, runner.Calls);
+        Assert.Contains(result.Log, line => line.Contains("sandbox validation", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task LiveExecutor_AllowsProductionWithADocumentedException()
+    {
+        var runner = new FakeRunner();
+        var executor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: true);
+
+        var result = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(),
+            Authorization(Acceptance(sandboxValidated: false, exceptionDocumented: true), TenantEnvironment.Production));
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(1, runner.Calls);
+    }
+
+    private static AuthConfiguration CertificateAuth() =>
+        new(AuthMode.Certificate, "tenant", "client", "THUMB", null, null);
+
+    private static TenantSnapshot Tenant() =>
+        new() { TenantId = "tenant", TenantDomain = "contoso.onmicrosoft.com" };
+
+    [Fact]
     public async Task LiveExecutor_RejectsClientSecretAuthentication()
     {
         var runner = new FakeRunner();
@@ -247,7 +332,20 @@ public class PhasedDeploymentTests
             DateTimeOffset.UtcNow, Array.Empty<string>());
 
     private static DeploymentAuthorization Authorization() =>
-        new(true, true, true, true, true, true, true, true, DriftRecheckPerformed: true, DisclaimerAccepted: true);
+        Authorization(Acceptance());
+
+    private static DeploymentAuthorization Authorization(
+        DisclaimerAcceptance? disclaimer,
+        TenantEnvironment environment = TenantEnvironment.Sandbox,
+        bool productionConfirmed = true) =>
+        new(true, true, true, true, true, true, true, true,
+            DriftRecheckPerformed: true, Disclaimer: disclaimer, Actor: "alice",
+            EvaluatedAtUtc: DateTimeOffset.UtcNow, Environment: environment,
+            ProductionConfirmed: productionConfirmed);
+
+    private static DisclaimerAcceptance Acceptance(bool sandboxValidated = true, bool exceptionDocumented = false) =>
+        new(DisclaimerPolicy.Version, "alice", DateTimeOffset.UtcNow.AddMinutes(-1),
+            sandboxValidated, exceptionDocumented);
 
     private static ChangeOperation Operation(string id, ModuleKey module) =>
         new(id, module, OperationAction.Update, id, "{}", false, true);

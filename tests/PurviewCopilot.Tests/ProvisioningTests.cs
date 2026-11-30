@@ -1,5 +1,6 @@
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Auth;
+using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Domain;
 using Xunit;
 
@@ -31,7 +32,7 @@ public class ProvisioningTests
         var gateway = new FakeGateway();
         var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
 
-        var result = await service.ProvisionAsync(Request());
+        var result = await service.ProvisionAsync(Request(), Safety());
 
         Assert.True(result.Succeeded);
         Assert.Equal(FakeGateway.AppId, result.ApplicationId);
@@ -49,8 +50,11 @@ public class ProvisioningTests
     {
         var service = new AuthenticationProvisioningService(new FakeGateway(), new FakeCertificates(), new FakeAudit(), new FakeClock());
 
-        var production = await service.ProvisionAsync(Request(mode: AuthMode.ClientSecret, environment: ProvisioningEnvironment.Production));
-        var lab = await service.ProvisionAsync(Request(mode: AuthMode.ClientSecret, environment: ProvisioningEnvironment.Lab));
+        var production = await service.ProvisionAsync(
+            Request(mode: AuthMode.ClientSecret, environment: ProvisioningEnvironment.Production), Safety());
+        var lab = await service.ProvisionAsync(
+            Request(mode: AuthMode.ClientSecret, environment: ProvisioningEnvironment.Lab),
+            Safety(environment: TenantEnvironment.Sandbox, productionConfirmed: false));
 
         Assert.False(production.Succeeded);
         Assert.Contains("lab", production.Summary, StringComparison.OrdinalIgnoreCase);
@@ -65,7 +69,7 @@ public class ProvisioningTests
             new FakeGateway(), new FakeCertificates(), new FakeAudit(), new FakeClock());
 
         var refused = await service.ProvisionAsync(Request(
-            mode: AuthMode.ClientSecret, environment: ProvisioningEnvironment.Lab, secretMonths: 36));
+            mode: AuthMode.ClientSecret, environment: ProvisioningEnvironment.Lab, secretMonths: 36), Safety());
 
         Assert.False(refused.Succeeded);
         Assert.Contains("24-month maximum", refused.Summary, StringComparison.Ordinal);
@@ -76,7 +80,7 @@ public class ProvisioningTests
     {
         var service = new AuthenticationProvisioningService(new FakeGateway(), new FakeCertificates(), new FakeAudit(), new FakeClock());
 
-        var result = await service.ProvisionAsync(Request(months: 120, acknowledge: false));
+        var result = await service.ProvisionAsync(Request(months: 120, acknowledge: false), Safety());
 
         Assert.False(result.Succeeded);
         Assert.Contains("acknowledgement", result.Summary, StringComparison.OrdinalIgnoreCase);
@@ -89,7 +93,7 @@ public class ProvisioningTests
     {
         var service = new AuthenticationProvisioningService(new FakeGateway(), new FakeCertificates(), new FakeAudit(), new FakeClock());
 
-        var result = await service.ProvisionAsync(Request(approver: approver, approverRole: role));
+        var result = await service.ProvisionAsync(Request(approver: approver, approverRole: role), Safety());
 
         Assert.False(result.Succeeded);
         Assert.Contains("Separation of duties", result.Summary, StringComparison.Ordinal);
@@ -100,7 +104,7 @@ public class ProvisioningTests
     {
         var service = new AuthenticationProvisioningService(new FakeGateway(), new FakeCertificates(), new FakeAudit(), new FakeClock());
 
-        var result = await service.ProvisionAsync(Request(months: 18));
+        var result = await service.ProvisionAsync(Request(months: 18), Safety());
 
         Assert.False(result.Succeeded);
         Assert.Contains("6, 12, 24, 36, 60 or 120", result.Summary, StringComparison.Ordinal);
@@ -112,7 +116,7 @@ public class ProvisioningTests
         var service = new AuthenticationProvisioningService(
             new FakeGateway(failConsent: true), new FakeCertificates(), new FakeAudit(), new FakeClock());
 
-        var result = await service.ProvisionAsync(Request());
+        var result = await service.ProvisionAsync(Request(), Safety());
 
         Assert.False(result.Succeeded);
         var step = Assert.Single(result.Steps, s => s.Name == "Grant admin consent manually");
@@ -126,11 +130,75 @@ public class ProvisioningTests
         var service = new AuthenticationProvisioningService(
             new FakeGateway(), new FakeCertificates(), new FakeAudit(), new FakeClock());
 
-        var result = await service.ProvisionAsync(Request());
+        var result = await service.ProvisionAsync(Request(), Safety());
 
         Assert.True(result.Succeeded);
         Assert.Contains(result.Steps, s => s.Name == "Admin consent hand-off" && s.Detail.Contains(FakeGateway.AppId, StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task Provisioning_WithoutDisclaimer_IsBlockedBeforeAnyTenantWrite()
+    {
+        var gateway = new FakeGateway();
+        var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
+
+        var result = await service.ProvisionAsync(Request(), new ProvisioningAuthorization(
+            TenantEnvironment.Production, null, true));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, gateway.Calls);
+        Assert.Contains("disclaimer", result.Summary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Provisioning_ProductionNeedsConfirmationBeforeAnyTenantWrite()
+    {
+        var gateway = new FakeGateway();
+        var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
+
+        var result = await service.ProvisionAsync(Request(), Safety(
+            environment: TenantEnvironment.Production, productionConfirmed: false));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, gateway.Calls);
+        Assert.Contains("production confirmation", result.Summary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Provisioning_ProductionNeedsSandboxValidationOrException()
+    {
+        var gateway = new FakeGateway();
+        var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
+
+        var result = await service.ProvisionAsync(Request(), new ProvisioningAuthorization(
+            TenantEnvironment.Production, Accepted(sandboxValidated: false), true));
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(0, gateway.Calls);
+        Assert.Contains("sandbox validation", result.Summary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Provisioning_SandboxNeedsNoProductionConfirmation()
+    {
+        var gateway = new FakeGateway();
+        var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
+
+        var result = await service.ProvisionAsync(Request(), Safety(
+            environment: TenantEnvironment.Sandbox, productionConfirmed: false));
+
+        Assert.True(result.Succeeded);
+        Assert.True(gateway.Calls > 0);
+    }
+
+    private static ProvisioningAuthorization Safety(
+        TenantEnvironment environment = TenantEnvironment.Production,
+        bool productionConfirmed = true) =>
+        new(environment, Accepted(), productionConfirmed);
+
+    private static DisclaimerAcceptance Accepted(bool sandboxValidated = true, bool exceptionDocumented = false) =>
+        new(DisclaimerPolicy.Version, "alice", new DateTimeOffset(2025, 12, 31, 23, 55, 0, TimeSpan.Zero),
+            sandboxValidated, exceptionDocumented);
 
     [Fact]
     public void RealCertificateCreation_SupportsRsaAndEcc()

@@ -83,8 +83,9 @@ public static class DisclaimerPolicy
                 reasons.Add($"The acknowledgement is for version {acceptance.Version}; version {Version} must be accepted.");
             if (string.IsNullOrWhiteSpace(acceptance.AcceptedBy))
                 reasons.Add("The acknowledgement has no recorded user.");
-            else if (!string.IsNullOrWhiteSpace(currentUser) &&
-                     !string.Equals(acceptance.AcceptedBy, currentUser, StringComparison.OrdinalIgnoreCase))
+            else if (string.IsNullOrWhiteSpace(currentUser))
+                reasons.Add("The executing user is not recorded.");
+            else if (!string.Equals(acceptance.AcceptedBy, currentUser, StringComparison.OrdinalIgnoreCase))
                 reasons.Add("The acknowledgement belongs to a different user.");
             if (acceptance.AcceptedUtc > now)
                 reasons.Add("The acknowledgement timestamp is in the future.");

@@ -456,7 +456,9 @@ public sealed class DeploymentViewModel : PageViewModel
                 PhaseWhatIfAcknowledged,
                 DriftRecheckPerformed: true,
                 CurrentFingerprint: drift.CurrentFingerprint,
-                DisclaimerAccepted: true,
+                Disclaimer: settings.Disclaimer,
+                Actor: Actor,
+                EvaluatedAtUtc: _clock.UtcNow,
                 Environment: settings.Environment,
                 ProductionConfirmed: settings.ProductionConfirmed);
 

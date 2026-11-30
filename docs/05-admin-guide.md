@@ -28,7 +28,7 @@ For a one-command publish + EXE setup + checksum, run `powershell -File installe
 
 ### Automated (recommended)
 
-Settings → **Authentication Provisioning Center** creates the app registration, enterprise application and service principal, certificate (RSA 2048/3072/4096 or ECC P-256/P-384; 6–120 months) or lab-only secret, owners, least-privilege Graph role assignments and admin consent, then validates the credential. The current connection is the administrator bootstrap.
+Before a live provisioning run, accept the disclaimer and classify the tenant; the same production-confirmation gate used for deployment applies. Settings → **Authentication Provisioning Center** creates the app registration, enterprise application and service principal, certificate (RSA 2048/3072/4096 or ECC P-256/P-384; 6–120 months) or lab-only secret, owners, least-privilege Graph role assignments and admin consent, then validates the credential. The current connection is the administrator bootstrap.
 
 1. Complete the existing connection fields (tenant, client and an admin-capable credential) and **Test connection**.
 2. In the provisioning center choose **Dry run** and run it once; every check must pass and no tenant change occurs.

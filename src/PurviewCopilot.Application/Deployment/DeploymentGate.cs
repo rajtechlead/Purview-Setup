@@ -15,7 +15,9 @@ public sealed record DeploymentAuthorization(
     bool WhatIfAcknowledged,
     bool DriftRecheckPerformed = false,
     string CurrentFingerprint = "",
-    bool DisclaimerAccepted = false,
+    DisclaimerAcceptance? Disclaimer = null,
+    string Actor = "",
+    DateTimeOffset? EvaluatedAtUtc = null,
     TenantEnvironment Environment = TenantEnvironment.Sandbox,
     bool ProductionConfirmed = false);
 
@@ -46,11 +48,16 @@ public static class DeploymentGate
                 $"{string.Join(", ", plan.IrreversibleOperationIds)}.");
         }
         if (!authorization.WhatIfAcknowledged) reasons.Add("The operator has not acknowledged the what-if report.");
-        if (!authorization.DisclaimerAccepted) reasons.Add("The disclaimer has not been acknowledged.");
-        if (authorization.Environment == TenantEnvironment.Unknown)
-            reasons.Add("Classify the tenant as sandbox or production before execution.");
-        if (authorization.Environment == TenantEnvironment.Production && !authorization.ProductionConfirmed)
-            reasons.Add("Production execution requires an explicit production confirmation.");
+
+        // Evaluate the actual acceptance evidence here, not a caller-supplied boolean, so every
+        // executor path enforces the disclaimer version, user, environment and production checks.
+        var productionUse = DisclaimerPolicy.Evaluate(
+            authorization.Disclaimer,
+            authorization.Environment,
+            authorization.ProductionConfirmed,
+            authorization.Actor,
+            authorization.EvaluatedAtUtc ?? DateTimeOffset.UtcNow);
+        reasons.AddRange(productionUse.Reasons);
 
         if (!authorization.DriftRecheckPerformed)
         {

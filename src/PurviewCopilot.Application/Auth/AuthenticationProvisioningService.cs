@@ -1,12 +1,20 @@
 using PurviewCopilot.Application.Abstractions;
+using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Domain;
 
 namespace PurviewCopilot.Application.Auth;
+
+/// <summary>Safety evidence required before an authentication provisioning request may write.</summary>
+public sealed record ProvisioningAuthorization(
+    TenantEnvironment Environment,
+    DisclaimerAcceptance? Disclaimer,
+    bool ProductionConfirmed);
 
 /// <summary>
 /// Guided, one-click and MSP onboarding: creates the Entra application, service principal,
 /// certificate or lab secret, owners and Graph consent, then validates the resulting credential.
 /// Dry run performs every check and returns the plan and rollback script without changing the tenant.
+/// A live run fails closed unless the disclaimer and production-use gate allows the tenant.
 /// </summary>
 public sealed class AuthenticationProvisioningService
 {
@@ -32,6 +40,7 @@ public sealed class AuthenticationProvisioningService
 
     public async Task<ProvisioningResult> ProvisionAsync(
         ProvisioningRequest request,
+        ProvisioningAuthorization? authorization = null,
         CancellationToken cancellationToken = default)
     {
         var steps = new List<ProvisioningStep>();
@@ -40,6 +49,25 @@ public sealed class AuthenticationProvisioningService
         try
         {
             Validate(request);
+
+            // Creating an app registration, credential and consent writes to the tenant. Dry run is
+            // read-only, but every live provisioning run must pass the same disclaimer gate as a
+            // deployment phase.
+            if (!request.DryRun)
+            {
+                var productionUse = DisclaimerPolicy.Evaluate(
+                    authorization?.Disclaimer,
+                    authorization?.Environment ?? TenantEnvironment.Unknown,
+                    authorization?.ProductionConfirmed ?? false,
+                    request.Operator,
+                    _clock.UtcNow);
+
+                if (!productionUse.Allowed)
+                {
+                    throw new InvalidOperationException(
+                        $"The safety gate blocked authentication provisioning. {productionUse.Summary}");
+                }
+            }
 
             if (request.DryRun)
             {

@@ -1,4 +1,5 @@
 using PurviewCopilot.Application.Deployment;
+using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Domain;
 using Xunit;
 
@@ -20,7 +21,9 @@ public class IrreversibilityGateTests
 
     private static DeploymentAuthorization Authorization(bool riskAccepted) =>
         new(true, true, true, true, true, true, riskAccepted, true, DriftRecheckPerformed: true,
-            DisclaimerAccepted: true);
+            Disclaimer: new DisclaimerAcceptance(
+                DisclaimerPolicy.Version, "alice", DateTimeOffset.UtcNow.AddMinutes(-1), true, false),
+            Actor: "alice", EvaluatedAtUtc: DateTimeOffset.UtcNow);
 
     [Fact]
     public void PlanCountsAndNamesIrreversibleOperations()
