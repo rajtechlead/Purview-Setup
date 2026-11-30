@@ -2,7 +2,7 @@
 
 Status source of truth: [00 — Project dashboard](project/trackers/00-dashboard.md). This page explains sequencing and why anything is still open.
 
-**Current position (30 November 2026):** 159 tracked requirements — 70 tested, 43 implemented, 27 simulated, 8 partial, 10 unsupported, 1 blocked. Build succeeds on .NET 10; 414 tests (407 pass, 7 Windows-only skipped). The EXE setup definition is in place; no setup was compiled in this Linux sandbox. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
+**Current position (30 November 2026):** See the [project dashboard](project/trackers/00-dashboard.md) for current requirement and test counts. Build succeeds on .NET 10. The EXE setup definition is in place; no setup was compiled in this Linux sandbox. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
 
 ## Completed phases
 

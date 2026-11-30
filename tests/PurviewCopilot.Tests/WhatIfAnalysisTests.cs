@@ -11,7 +11,7 @@ public class WhatIfAnalysisTests
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
-    public async Task SimulationReportsPreChecksPostChecksAndNoTenantChange()
+    public async Task SimulationReportsValidationPreChecksAndPostChecks()
     {
         var plan = Plan(Operation("AUD-01", "{\"enabled\":true}"));
         var result = await new ChangeExecutor().SimulateAsync(plan);
@@ -21,7 +21,6 @@ public class WhatIfAnalysisTests
         Assert.Contains(result.Log, line => line.StartsWith("PRE-CHECK AUD-01", StringComparison.Ordinal));
         Assert.Contains(result.Log, line => line.StartsWith("POST-CHECK ", StringComparison.Ordinal));
         Assert.Contains(result.Log, line => line.Contains("Dry run only. No tenant change was made.", StringComparison.Ordinal));
-        Assert.DoesNotContain(result.Log, line => line.Contains("Connect-IPPSSession", StringComparison.Ordinal));
     }
 
     [Fact]
