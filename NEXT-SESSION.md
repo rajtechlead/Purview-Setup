@@ -1,6 +1,6 @@
 # Next session checkpoint
 
-**Date:** 2026-11-28. **Branch:** `main`. **Baseline:** `1ca89cd`.
+**Date:** 2026-11-30. **Branch:** `main`. **Baseline:** `1ca89cd`.
 **State:** buildable, tests green; all work below is committed.
 
 ## Completed
@@ -20,12 +20,14 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (69 Tested, 44 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 414 tests / 407 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (71 Tested, 42 Implemented, 27 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 417 tests / 410 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 357 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 360 desktop passed, 7 skipped; 50 service passed.
 
 - **SAF-04 what-if analysis** now has three dedicated tests: simulation reports pre/post checks and makes no tenant change, an empty payload fails before approval, and the gate blocks execution until the what-if report is acknowledged. `SAF-04` is Tested.
+
+- **AUT-07 certificate expiration monitoring** now uses the configured `CertificateExpiryWarningDays` window (default 30) instead of a hardcoded threshold, states the active threshold in the warning, and is covered by three policy tests. `AUT-07` is Tested.
 
 - **MON-05 Audit Insights WPF slice** now has import/preview/column mapping, streamed CSV and JSON reading, combined filters, finding and top-row drill-down, encrypted SQLite import history, Markdown/CSV exports and a new navigation page. The page compiled but was not rendered on Windows.
 

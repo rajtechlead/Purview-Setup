@@ -1,3 +1,4 @@
+using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Domain;
 using Xunit;
@@ -28,6 +29,47 @@ public class CertificateLifecyclePolicyTests
     public void LifetimeStateFollowsTheRotationLead(int daysRemaining, CertificateLifetimeState expected)
     {
         Assert.Equal(expected, CertificateLifecyclePolicy.Evaluate(Certificate(Now.AddDays(daysRemaining)), Now));
+    }
+
+    [Fact]
+    public void ExpiryWarningUsesTheConfiguredThreshold()
+    {
+        Assert.Equal(30, AppSettings.CreateDefault().CertificateExpiryWarningDays);
+
+        var certificates = new[]
+        {
+            Certificate(Now.AddDays(10)),
+            Certificate(Now.AddDays(60)),
+            Certificate(Now.AddDays(120))
+        };
+
+        var thirtyDays = CertificateLifecyclePolicy.BuildExpiryWarning(certificates, 30, Now);
+        Assert.Contains("1 certificate(s) expire within 30 days", thirtyDays, StringComparison.Ordinal);
+        Assert.Contains(Now.AddDays(10).ToString("yyyy-MM-dd"), thirtyDays, StringComparison.Ordinal);
+        Assert.DoesNotContain(Now.AddDays(60).ToString("yyyy-MM-dd"), thirtyDays, StringComparison.Ordinal);
+
+        var ninetyDays = CertificateLifecyclePolicy.BuildExpiryWarning(certificates, 90, Now);
+        Assert.Contains("2 certificate(s) expire within 90 days", ninetyDays, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ExpiryWarningSaysWhenNothingExpires()
+    {
+        var warning = CertificateLifecyclePolicy.BuildExpiryWarning(
+            new[] { Certificate(Now.AddDays(31)), Certificate(Now.AddDays(365)) }, 30, Now);
+
+        Assert.Equal("No certificate expires within 30 days.", warning);
+    }
+
+    [Fact]
+    public void ExpiryThresholdIncludesTheBoundaryAndRejectsNegativeWindows()
+    {
+        var certificate = Certificate(Now.AddDays(30));
+
+        Assert.True(certificate.IsExpiringBy(Now, 30));
+        Assert.False(certificate.IsExpiringBy(Now, 29));
+        Assert.Equal("No certificate expires within 0 days.",
+            CertificateLifecyclePolicy.BuildExpiryWarning(new[] { certificate }, -5, Now));
     }
 
     [Fact]

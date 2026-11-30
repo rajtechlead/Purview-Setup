@@ -247,10 +247,8 @@ public sealed class SettingsViewModel : PageViewModel
     {
         get
         {
-            var expiring = Certificates.Where(c => c.IsExpiringSoon(30)).ToList();
-            return expiring.Count == 0
-                ? "No certificate expires within 30 days."
-                : $"{expiring.Count} certificate(s) expire within 30 days: {string.Join(", ", expiring.Select(c => c.NotAfter.ToString("yyyy-MM-dd")))}";
+            return CertificateLifecyclePolicy.BuildExpiryWarning(
+                Certificates, _settings.CertificateExpiryWarningDays, DateTimeOffset.UtcNow);
         }
     }
 

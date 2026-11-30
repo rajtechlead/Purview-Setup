@@ -1,3 +1,4 @@
+using System.Globalization;
 using PurviewCopilot.Domain;
 
 namespace PurviewCopilot.Application.Auth;
@@ -33,6 +34,25 @@ public static class CertificateLifecyclePolicy
         return certificate.NotAfter - now <= TimeSpan.FromDays(RotationLeadDays)
             ? CertificateLifetimeState.Expiring
             : CertificateLifetimeState.Healthy;
+    }
+
+    /// <summary>
+    /// Operator-facing expiry warning. The threshold comes from settings and is clamped so a bad
+    /// value cannot hide every certificate or turn the warning into an unbounded list.
+    /// </summary>
+    public static string BuildExpiryWarning(
+        IEnumerable<CertificateInfo> certificates, int warningDays, DateTimeOffset now)
+    {
+        var days = Math.Max(0, warningDays);
+        var expiring = certificates
+            .Where(certificate => certificate.IsExpiringBy(now, days))
+            .OrderBy(certificate => certificate.NotAfter)
+            .Select(certificate => certificate.NotAfter.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+            .ToList();
+
+        return expiring.Count == 0
+            ? $"No certificate expires within {days} days."
+            : $"{expiring.Count} certificate(s) expire within {days} days: {string.Join(", ", expiring)}";
     }
 
     public static RotationPlan PlanRotation(string subject, CertificateInfo current, DateTimeOffset now)

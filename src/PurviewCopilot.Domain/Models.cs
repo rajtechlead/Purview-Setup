@@ -361,7 +361,10 @@ public sealed record CertificateInfo(
     string StorageLocation)
 {
     public int DaysUntilExpiry => (int)Math.Floor((NotAfter - DateTimeOffset.UtcNow).TotalDays);
-    public bool IsExpiringSoon(int thresholdDays = 30) => DaysUntilExpiry <= thresholdDays;
+    public bool IsExpiringBy(DateTimeOffset now, int thresholdDays = 30) =>
+        NotAfter <= now.AddDays(thresholdDays);
+    public bool IsExpiringSoon(int thresholdDays = 30) =>
+        IsExpiringBy(DateTimeOffset.UtcNow, thresholdDays);
 }
 
 /// <summary>
