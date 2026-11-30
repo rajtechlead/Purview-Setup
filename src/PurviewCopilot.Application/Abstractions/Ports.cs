@@ -140,9 +140,6 @@ public interface IAuthenticationProvisioningGateway
 
     Task<(bool Ok, string Message)> ValidateAsync(
         AuthConfiguration auth, CancellationToken cancellationToken = default);
-
-    Task DeleteApplicationAsync(
-        string objectId, string servicePrincipalId, AuthConfiguration bootstrap, CancellationToken cancellationToken = default);
 }
 
 public interface IKeyVaultCertificateStore

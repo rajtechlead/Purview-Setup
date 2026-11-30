@@ -143,15 +143,6 @@ public sealed class GraphAuthenticationProvisioner : IAuthenticationProvisioning
         AuthConfiguration auth, CancellationToken cancellationToken = default) =>
         _verifier.VerifyAsync(auth, cancellationToken);
 
-    public async Task DeleteApplicationAsync(
-        string objectId, string servicePrincipalId, AuthConfiguration bootstrap, CancellationToken cancellationToken = default)
-    {
-        using var _ = await SendAsync(HttpMethod.Delete, $"/servicePrincipals/{servicePrincipalId}", bootstrap, null, cancellationToken)
-            .ConfigureAwait(false);
-        using var __ = await SendAsync(HttpMethod.Delete, $"/applications/{objectId}", bootstrap, null, cancellationToken)
-            .ConfigureAwait(false);
-    }
-
     private async Task<IReadOnlyList<GraphAppRole>> ResolveGraphRolesAsync(
         string graphServicePrincipalId, AuthConfiguration bootstrap, CancellationToken cancellationToken)
     {
