@@ -21,9 +21,11 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (69 Tested, 44 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 411 tests / 404 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 414 tests / 407 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 354 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 357 desktop passed, 7 skipped; 50 service passed.
+
+- **SAF-04 what-if analysis** now has three dedicated tests: simulation reports pre/post checks and makes no tenant change, an empty payload fails before approval, and the gate blocks execution until the what-if report is acknowledged. `SAF-04` is Tested.
 
 - **MON-05 Audit Insights WPF slice** now has import/preview/column mapping, streamed CSV and JSON reading, combined filters, finding and top-row drill-down, encrypted SQLite import history, Markdown/CSV exports and a new navigation page. The page compiled but was not rendered on Windows.
 

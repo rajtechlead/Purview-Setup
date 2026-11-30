@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (what-if analysis, SAF-04)
+
+- **What-if analysis now has dedicated proof.** Simulation validates operation payloads, reports pre-checks and post-checks, and explicitly states that no tenant change was made; an empty payload fails before approval, and the safety gate blocks execution until the operator acknowledges the what-if report. Three tests cover the three paths.
+
 ### Added (offline audit insights WPF slice, MON-05)
 
 - **Audit exports can now be investigated in the app.** The new Audit Insights page previews and maps CSV columns, streams CSV/JSON files, applies combined filters, drills into findings and top users/operations, keeps an encrypted local import history with delete, and exports filtered Markdown or CSV. Offline analysis still never opens a tenant connection. Tests cover mapping, preview, 12k-row streaming, JSON arrays and Graph `value` wrappers, filter and drill-down semantics, exports and the SQLite history round trip. The WPF page compiled but was not rendered on Windows.
