@@ -105,6 +105,37 @@ AI configuration.
 - **Back up before upgrade**: copy `%LOCALAPPDATA%\PurviewGovernanceCopilot` (database plus generated scripts).
 - **Uninstall safety**: uninstall removes the application directory only; it never deletes the user-data directory.
 
+### Rehearsing a stored rollback (headless)
+
+Before a change window, prove the rollback against the stored backup and plan without contacting a tenant:
+
+```powershell
+pgc rollback-rehearse --backup C:\evidence\backup.json --plan C:\evidence\plan.json --out C:\evidence\rehearsal.json
+```
+
+`--backup` is the serialized `ConfigurationBackup` captured before the phase; `--plan` is the `ChangePlan` export. `--out` is optional and writes the full result as JSON (`Rehearsed`, `Summary`, `Steps`, `Errors`, `FinalState`). The command reconstructs the pre-change state, applies the plan in memory, reverses it with the per-object handlers, and compares the final state with the original. It never calls Graph or Purview.
+
+Worked example: a plan updates `Purview/SensitivityLabels/lbl-1` from `enabled: true` to `enabled: false`, and the backup holds the original object.
+
+```text
+> pgc rollback-rehearse --backup C:\evidence\backup.json --plan C:\evidence\plan.json --out C:\evidence\rehearsal.json
+Backup      : C:\evidence\backup.json
+Plan        : C:\evidence\plan.json
+Rehearsed   : yes
+Summary     : Rollback rehearsed in memory across 1 operation(s); all state restored.
+  SensitivityLabel: applied Update Purview/SensitivityLabels/lbl-1.
+  SensitivityLabel: reverted Update Purview/SensitivityLabels/lbl-1.
+Report      : C:\evidence\rehearsal.json
+```
+
+Exit behavior:
+
+| Exit | Meaning | Action |
+| --- | --- | --- |
+| `0` | Rehearsal succeeded; every operation reversed and the final state matched the backup. | Retain the report as change evidence. |
+| `2` | Rehearsal ran but failed: an operation could not be reversed, a delete had no exported object, or the final state differed. | Read `Errors` in the report and fix the backup/plan or the reversal gap; do not rely on this rollback. |
+| `1` | The command did not run: missing `--backup`/`--plan`, an unreadable file, invalid JSON or an output-path error. | Correct the input and rerun. No rehearsal result is produced. |
+
 ### Module plugins
 
 Put a compiled plugin assembly and its signed manifest in `%LOCALAPPDATA%\PurviewGovernanceCopilot\plugins` and restart the app. A plugin is a public class with a parameterless constructor that implements `PurviewCopilot.Application.Modules.IModule`; it must return a descriptor whose `Key` matches its `Key` property and is registered as `ModuleKey.Custom`. Broken assemblies are skipped and listed in the load result rather than stopping the assessment.

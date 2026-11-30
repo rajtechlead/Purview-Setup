@@ -21,15 +21,17 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (71 Tested, 42 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 421 tests / 414 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 423 tests / 416 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 364 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 366 desktop passed, 7 skipped; 50 service passed.
 
 - **SAF-04 what-if analysis** now has three dedicated tests: simulation reports pre/post checks and makes no tenant change, an empty payload fails before approval, and the gate blocks execution until the what-if report is acknowledged. `SAF-04` is Tested.
 
 - **AUT-07 certificate expiration monitoring** now uses the configured `CertificateExpiryWarningDays` window (default 30) instead of a hardcoded threshold, states the active threshold in the warning, and is covered by three policy tests. `AUT-07` is Tested.
 
 - **PRV-09 administrator prompt review** now enforces `RequirePromptReview`: the service refuses the combined ask-and-send path by default, and the UI prepares the sanitized prompt for review until the operator clicks Send. Disabling the setting allows the combined path. `PRV-09` is Tested with two focused tests.
+
+- **PRV-11 cloud AI disable** is now covered by two service tests: cloud-disabled preparation keeps only local providers and dispatch never touches the cloud provider; a cloud-only configuration fails before any request. `PRV-11` is Tested.
 
 - **MON-05 Audit Insights WPF slice** now has import/preview/column mapping, streamed CSV and JSON reading, combined filters, finding and top-row drill-down, encrypted SQLite import history, Markdown/CSV exports and a new navigation page. The page compiled but was not rendered on Windows.
 

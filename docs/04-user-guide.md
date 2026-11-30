@@ -42,7 +42,7 @@ This page turns recommendations into a controlled change.
 8. Approve through three stages: **Security → Compliance → CAB**. Enter a comment for each decision. **Reject** ends the request; **Request changes** returns it to draft.
 9. Applying requires an approved state. In this build the executor is disabled: it prepares the exact PowerShell script for a change window rather than executing it. The UI states this explicitly.
 
-Rollback: every plan has a stored backup (`backups` table) containing the snapshot and operations. The rollback path validates the package and lists the restore steps.
+Rollback: every plan has a stored backup (`backups` table) containing the snapshot and operations. The rollback path validates the package and lists the restore steps. For a repeatable check before the change window, run `pgc rollback-rehearse --backup <backup.json> --plan <plan.json> [--out report.json]`; exit `0` proves the in-memory reverse restored the original state, `2` means the rehearsal failed, and `1` means the command could not read its inputs. The Admin Guide has a worked example.
 
 ## 5. Monitoring
 
