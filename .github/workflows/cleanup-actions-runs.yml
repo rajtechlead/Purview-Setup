@@ -1,0 +1,66 @@
+name: Cleanup Actions runs
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+
+concurrency:
+  group: cleanup-actions-runs
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete completed workflow runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Delete completed runs except this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          deleted=0
+          skipped=0
+
+          while true; do
+            # Re-fetch the first page after every batch: deleting runs shifts page numbers, so
+            # paginating by page index would skip records. Preserve tag runs because they carry
+            # the release setup, SBOM and provenance artifacts; deleting a run deletes its artifacts.
+            run_ids_text=$(gh api \
+              "/repos/${REPO}/actions/runs?per_page=100&status=completed" \
+              --jq ".workflow_runs[] | select(.status == \"completed\") | select(.id != ${CURRENT_RUN_ID}) | select(((.head_branch // \"\") | test(\"^v[0-9]\"; \"i\")) | not) | .id")
+
+            if [[ -z "${run_ids_text}" ]]; then
+              break
+            fi
+
+            mapfile -t run_ids <<< "${run_ids_text}"
+
+            removed_this_batch=0
+            for run_id in "${run_ids[@]}"; do
+              if gh api --method DELETE "/repos/${REPO}/actions/runs/${run_id}" >/dev/null 2>&1; then
+                deleted=$((deleted + 1))
+                removed_this_batch=$((removed_this_batch + 1))
+              else
+                # A concurrent deletion or an API refusal must not make the job loop forever.
+                skipped=$((skipped + 1))
+                echo "Could not delete run ${run_id}; continuing."
+              fi
+            done
+
+            if (( removed_this_batch == 0 )); then
+              break
+            fi
+          done
+
+          echo "Deleted ${deleted} completed run(s); skipped ${skipped}; release-tag runs preserved." >> "$GITHUB_STEP_SUMMARY"
+          echo "Deleted ${deleted} completed run(s); skipped ${skipped}; release-tag runs preserved."
