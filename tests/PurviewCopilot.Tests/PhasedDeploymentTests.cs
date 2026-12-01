@@ -343,6 +343,33 @@ public class PhasedDeploymentTests
         Assert.Contains(retry.Log, line => line.Contains("production confirmation", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public async Task LiveExecutor_DiscoveryDoesNotSpendTheProductionConfirmation()
+    {
+        var runner = new FakeRunner();
+        var executor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: true);
+        var confirmation = new ProductionConfirmation(true);
+        var authorization = Authorization() with { ProductionConfirmed = confirmation };
+
+        var discovery = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)),
+            Execution(PhaseStatus.Approved, DeploymentPhase.Discovery),
+            CertificateAuth(), Tenant(), authorization);
+
+        Assert.True(discovery.Succeeded);
+        Assert.Equal(0, runner.Calls);
+        Assert.Contains("read-only", discovery.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.True(confirmation.IsConfirmed);
+
+        var live = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(), authorization);
+
+        Assert.True(live.Succeeded);
+        Assert.Equal(1, runner.Calls);
+        Assert.False(confirmation.IsConfirmed);
+    }
+
     private static AuthConfiguration CertificateAuth() =>
         new(AuthMode.Certificate, "tenant", "client", "THUMB", null, null);
 
@@ -374,8 +401,8 @@ public class PhasedDeploymentTests
         return new PhasedDeploymentService(executor, new BackupService(store, new Clock()), new FakeAudit(), new Clock());
     }
 
-    private static PhaseExecution Execution(PhaseStatus status) =>
-        new(Guid.NewGuid(), Guid.NewGuid(), DeploymentPhase.MonitoringAndAudit, status, "bob", "Change Manager",
+    private static PhaseExecution Execution(PhaseStatus status, DeploymentPhase phase = DeploymentPhase.MonitoringAndAudit) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), phase, status, "bob", "Change Manager",
             DateTimeOffset.UtcNow, Array.Empty<string>());
 
     private static DeploymentAuthorization Authorization() =>

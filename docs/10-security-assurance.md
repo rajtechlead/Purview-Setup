@@ -33,7 +33,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | PW.5 — Secure coding | Fail-closed gates, read-only discovery, parameterised SQL, HTML escaping in reports | `ChangeExecutor`, collectors, `SqliteStore`, report exporters |
 | PW.6 — Build configuration | Release build, no debug symbols in publish, generated files excluded | `.github/workflows/ci.yml`, `.gitignore` |
 | PW.7 — Review code | Multi-axis review before merge; tests accompany behaviour changes | Test suite, PR history |
-| PW.8 — Test code | 518 automated tests including privacy, audit chain, rollback, RBAC and packaging writers | `tests/PurviewCopilot.Tests` |
+| PW.8 — Test code | 519 automated tests including privacy, audit chain, rollback, RBAC and packaging writers | `tests/PurviewCopilot.Tests` |
 | PW.9 — Secure defaults | Live execution off, cloud AI optional, privacy review on, least-privilege Graph scopes | Settings defaults, `ChangeExecutor`, `CopilotService` |
 | RV.1 — Identify vulnerabilities | CodeQL, dependency scan, disclosure channel | `.github/workflows/codeql.yml`, `.github/workflows/ci.yml`, `SECURITY.md` |
 | RV.2 — Assess and remediate | Bug bar with fix targets; fixes at the cause | `SECURITY.md` |
@@ -61,7 +61,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 518 tests (511 pass, 7 Windows-only skipped; 2 WPF smoke tests run in Windows CI) |
+| Full test suite | Pass — 519 tests (512 pass, 7 Windows-only skipped; 2 WPF smoke tests run in Windows CI) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Configured (`.github/workflows/codeql.yml`); first run happens on push to GitHub |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |

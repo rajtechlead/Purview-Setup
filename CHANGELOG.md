@@ -66,7 +66,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed (attempt-scoped production confirmation)
 
-- **Every live attempt now spends the production confirmation, even when it never reaches the safety gate.** `ProductionConfirmation.BeginAttempt` consumes the operator's confirmation and returns a fresh one-shot token for the gate. The deployment executor spends it on entry, so a run refused because live execution is disabled, the authentication mode is wrong or the phase is read-only cannot reuse the tick; the provisioning service spends it before request validation for live runs. Dry runs leave the confirmation untouched, and a retry always requires a new confirmation. TE-129 records the tests.
+- **Every live attempt that can change the tenant spends the production confirmation, even when it never reaches the safety gate.** `ProductionConfirmation.BeginAttempt` consumes the operator's confirmation and returns a fresh one-shot token for the gate. The deployment executor spends it on entry, so a run refused because live execution is disabled or the authentication mode is wrong cannot reuse the tick; the provisioning service spends it before request validation for live runs. Dry runs leave the confirmation untouched, and a retry always requires a new confirmation. TE-129 records the tests.
+
+  **Refinement:** the read-only `Discovery` phase is exempt. The executor now checks the phase before `BeginAttempt`, so a discovery run that executes nothing no longer burns the operator's tick; it stays unspent for the next phase that can change the tenant. TE-142 covers it.
 
 ### Tested (secure coding and least privilege, SEC-05)
 

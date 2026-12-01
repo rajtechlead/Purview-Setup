@@ -34,12 +34,16 @@ public sealed class PowerShellDeploymentExecutor : ILiveDeploymentExecutor
         DeploymentAuthorization authorization,
         CancellationToken cancellationToken = default)
     {
-        // Spend the operator's confirmation as soon as an attempt starts, so a run refused before
-        // the safety gate (disabled executor, wrong authentication, discovery phase) cannot reuse it.
-        authorization = authorization with
+        // Discovery is read-only, so it must not spend the operator's confirmation. Every phase that
+        // can change the tenant spends it as soon as the attempt starts, so a run refused before the
+        // safety gate cannot reuse it.
+        if (execution.Phase != DeploymentPhase.Discovery)
         {
-            ProductionConfirmed = authorization.ProductionConfirmed?.BeginAttempt()
-        };
+            authorization = authorization with
+            {
+                ProductionConfirmed = authorization.ProductionConfirmed?.BeginAttempt()
+            };
+        }
 
         if (!_allowLiveExecution)
         {
@@ -57,8 +61,7 @@ public sealed class PowerShellDeploymentExecutor : ILiveDeploymentExecutor
                 new[] { "No operations in the discovery phase." });
         }
 
-        if (execution.Phase is not (DeploymentPhase.Discovery) &&
-            !plan.Operations.Any(o => DeploymentPhases.For(execution.Phase).Modules.Contains(o.Module)))
+        if (!plan.Operations.Any(o => DeploymentPhases.For(execution.Phase).Modules.Contains(o.Module)))
         {
             return new ExecutionResult(true, "No operations are mapped to this phase.",
                 new[] { "Nothing to execute." });
