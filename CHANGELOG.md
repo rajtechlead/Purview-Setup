@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (tracker status audit)
+
+- **Five requirements with existing proof were reclassified as Tested.** `GOV-02` and `REP-07` moved from Implemented, and `SRV-02`, `GOV-01` and `MON-05` from Simulated, because their existing tests (TE-46, TE-48, TE-32/41/49, TE-50/108 and TE-102/109/110) assert the acceptance criteria. Rows whose proof still depends on a live tenant, a sovereign cloud, a compiled setup or the real collector were left unchanged. The WPF pages for the onboarding and audit-insights workspaces compiled but were still not rendered on Windows. Counts are now 88 Tested, 28 Implemented, 24 Simulated, 8 Partial, 10 Unsupported, 1 Blocked of 159.
+
 ### Tested (AI assistant task coverage, AIA-01)
 
 - **Every required assistant task is now explicitly instructed and the outbound context is proved sanitized.** The system prompt names recommendations, security/governance/compliance analysis, troubleshooting, deployment planning, executive summaries, reports, risk analysis and remediation guidance. A test builds an assessment with a failing and a passing finding, checks that only the failing one and the seven scores reach the provider, and confirms the owner's email is tokenized before egress. `AIA-01` is Tested; no live provider call was made.

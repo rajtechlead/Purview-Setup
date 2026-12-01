@@ -20,9 +20,15 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (83 Tested, 30 Implemented, 27 Simulated, 8 Partial,
+- **Trackers reconciled:** 159 requirements (88 Tested, 28 Implemented, 24 Simulated, 8 Partial,
   10 Unsupported, 1 Blocked); 443 tests / 436 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
+
+- **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
+  `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from
+  Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
+  cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
+  verification remain external gaps.
 - Verified: zero-warning Release build; 386 desktop passed, 7 skipped; 50 service passed.
 
 - **AIA-01 AI task coverage** now has direct proof: the assistant system prompt instructs every required
