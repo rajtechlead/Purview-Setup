@@ -20,12 +20,14 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (74 Tested, 39 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 438 tests / 431 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (75 Tested, 38 Implemented, 27 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 441 tests / 434 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 381 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 384 desktop passed, 7 skipped; 50 service passed.
 
 - **OFF-02 offline/local-only modes** now have direct proof: `OfflineMode` and `CloudAiEnabled` filter cloud providers out before the provider factory is asked to construct them. Tests cover each mode, both together, and the fail-closed case without a local provider.
+
+- **SEC-15 encryption in transit** now has direct proof: Microsoft cloud, Graph, compliance and Key Vault endpoints use HTTPS, and the AI factory rejects plaintext cloud and non-loopback endpoints while allowing loopback HTTP for local models.
 
 - **AIA-05 custom AI providers** now have direct proof: a Custom provider uses its configured endpoint/model, resolves its own key reference and parses the completion. `AIA-05` is Tested; the request used a stub handler.
 

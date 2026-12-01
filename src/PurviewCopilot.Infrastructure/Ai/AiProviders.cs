@@ -36,6 +36,7 @@ public sealed class AiProviderFactory : IAiProviderFactory
 
     public IAiProvider Create(AiProviderDescriptor descriptor)
     {
+        ValidateEndpoint(descriptor);
         var apiKey = _secrets.Resolve(descriptor.ApiKeyRef);
 
         if (!descriptor.IsLocal && string.IsNullOrWhiteSpace(apiKey))
@@ -50,6 +51,23 @@ public sealed class AiProviderFactory : IAiProviderFactory
             AiProviderKind.Gemini => new GeminiProvider(descriptor, _http, apiKey),
             _ => new OpenAiCompatibleProvider(descriptor, _http, apiKey)
         };
+    }
+
+    private static void ValidateEndpoint(AiProviderDescriptor descriptor)
+    {
+        if (!Uri.TryCreate(descriptor.Endpoint, UriKind.Absolute, out var endpoint) ||
+            string.IsNullOrWhiteSpace(endpoint.Host))
+        {
+            throw new InvalidOperationException(
+                $"Provider {descriptor.DisplayName} requires an absolute endpoint URL.");
+        }
+
+        if (endpoint.Scheme == Uri.UriSchemeHttps) return;
+
+        if (descriptor.IsLocal && endpoint.Scheme == Uri.UriSchemeHttp && endpoint.IsLoopback) return;
+
+        throw new InvalidOperationException(
+            $"Provider {descriptor.DisplayName} endpoint must use HTTPS. Local providers may use HTTP only on the loopback interface.");
     }
 }
 

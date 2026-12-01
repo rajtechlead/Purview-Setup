@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (encryption in transit, SEC-15)
+
+- **AI endpoints can no longer silently downgrade to plaintext.** The AI provider factory requires HTTPS for cloud and non-loopback endpoints and permits HTTP only for loopback local models. Tests also verify every Microsoft cloud, Graph and compliance endpoint and the Key Vault endpoint use HTTPS.
+
 ### Tested (offline operation, OFF-02)
 
 - **Local-only and no-cloud operation now have direct proof.** `OfflineMode` and `CloudAiEnabled` filter the provider list to local entries before the factory constructs anything. Tests cover each mode independently, both modes together with a factory that would fail if a cloud provider were requested, and the fail-closed path when no local provider is configured.
