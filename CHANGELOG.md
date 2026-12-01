@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (local AI providers, AIA-04)
+
+- **Local AI coverage now has direct proof.** Ollama ships as a local preset, and Ollama, LM Studio and Open WebUI all map to the OpenAI-compatible local adapter and probe the loopback `/models` endpoint without requiring an API key. `AIA-04` is Tested; the probe ran against a stub handler, not a live local model.
+
 ### Tested (AI provider coverage, AIA-03)
 
 - **Hosted AI provider coverage now has direct proof.** Azure OpenAI, OpenAI, Claude and Gemini presets exist, while the factory routes Claude and Gemini to native adapters and OpenAI-compatible kinds—including DeepSeek, Grok and OpenRouter—to the compatible adapter. `AIA-03` is Tested at the unit level; no live provider call was made.

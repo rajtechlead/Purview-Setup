@@ -1,3 +1,4 @@
+using System.Net;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Ai;
@@ -12,6 +13,18 @@ public class AiProviderCatalogTests
         public string? Resolve(string keyReference) => "test-key";
     }
 
+    private sealed class ModelsHandler : HttpMessageHandler
+    {
+        public List<Uri> Requests { get; } = new();
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Requests.Add(request.RequestUri!);
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }
+    }
+
     [Fact]
     public void Defaults_IncludeTheRequiredHostedPresets()
     {
@@ -21,6 +34,31 @@ public class AiProviderCatalogTests
         Assert.Contains(providers, p => p.Id == "openai" && p.Kind == AiProviderKind.OpenAi);
         Assert.Contains(providers, p => p.Id == "anthropic" && p.Kind == AiProviderKind.Anthropic);
         Assert.Contains(providers, p => p.Id == "gemini" && p.Kind == AiProviderKind.Gemini);
+    }
+
+    [Fact]
+    public async Task LocalProviders_AreMappedAndProbeTheModelsEndpoint()
+    {
+        var handler = new ModelsHandler();
+        var factory = new AiProviderFactory(new HttpClient(handler), new Secrets());
+        var kinds = new[] { AiProviderKind.Ollama, AiProviderKind.LmStudio, AiProviderKind.OpenWebUi };
+
+        Assert.Contains(AppSettings.CreateDefault().Providers,
+            p => p.Id == "ollama-local" && p.Kind == AiProviderKind.Ollama && p.IsLocal);
+
+        foreach (var kind in kinds)
+        {
+            var descriptor = new AiProviderDescriptor(
+                kind.ToString(), kind.ToString(), kind, "http://localhost:1234", "local-model",
+                string.Empty, IsLocal: true, Enabled: true, Priority: 1,
+                InputCostPer1KTokens: 0, OutputCostPer1KTokens: 0, MaxContextTokens: 1_000);
+
+            var provider = Assert.IsType<OpenAiCompatibleProvider>(factory.Create(descriptor));
+            Assert.True(await provider.IsHealthyAsync());
+        }
+
+        Assert.Equal(3, handler.Requests.Count);
+        Assert.All(handler.Requests, uri => Assert.EndsWith("/models", uri.AbsolutePath));
     }
 
     [Fact]
