@@ -393,15 +393,21 @@ public class TrackerIntegrityTests
     public void EveryCurrentStatusClaimMatchesTheTracker()
     {
         var statuses = Requirements().ToDictionary(r => r["id"], r => r["status"], StringComparer.OrdinalIgnoreCase);
+
+        // Only a present-tense sentence with a backticked id is read as a current claim. Past-tense
+        // history ("moved to", "was briefly") and quoted corrections are deliberately not matched:
+        // they describe what was true when written and must stay that way.
         var claim = new System.Text.RegularExpressions.Regex(
-            @"((?:`[A-Z]{2,3}-\d{2}`(?:\s*(?:,|and)\s*)?)+)\s*(?:is|are|remains?|moved to|→)\s+(Tested|Implemented|Simulated|Partial|Unsupported|Blocked)\b",
+            @"((?:`[A-Z]{2,3}-\d{2}`(?:\s*(?:,|and)\s*)?)+)\s*(?:is|are|remains?|stays?)\s+(Tested|Implemented|Simulated|Partial|Unsupported|Blocked)\b",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
+        // CHANGELOG.md is dated history, not current state. Scanning it would force every past
+        // entry to be rewritten whenever a requirement is later promoted; the tracker documents,
+        // README and NEXT-SESSION carry the live claims instead.
         var documents = Directory
             .GetFiles(Path.Combine(Root, "docs"), "*.md", SearchOption.AllDirectories)
             .Concat(new[]
             {
-                Path.Combine(Root, "CHANGELOG.md"),
                 Path.Combine(Root, "NEXT-SESSION.md"),
                 Path.Combine(Root, "README.md")
             });

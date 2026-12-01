@@ -2,7 +2,15 @@
 
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+Status statements in an entry are as of that entry's date; the
+[requirements tracker](docs/project/trackers/01-requirements.csv) is the source for current status, and
+entries are not rewritten when a requirement is later promoted.
+
 ## [Unreleased]
+
+### Changed (status-claim guard scope)
+
+- **The guard now checks live claims only.** `EveryCurrentStatusClaimMatchesTheTracker` reads present-tense sentences with backticked ids (`SEC-01` is Tested) in the tracker documents, README and `NEXT-SESSION.md`. Dated CHANGELOG entries are excluded, and past-tense history ("moved to", "was briefly") is not read as a current claim, so promoting a requirement no longer forces old entries to be rewritten. A mutation check confirmed the narrowed pattern still fails on a wrong claim with a precise message.
 
 ### Tested (Microsoft SDL practices, SEC-01)
 
@@ -26,7 +34,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added (Windows WPF smoke suite)
 
-- **The two unrendered pages now have a real Windows check.** `tests/PurviewCopilot.UI.SmokeTests` hosts the onboarding and audit-insights views on an STA dispatcher with the application resources, lays them out off-screen, requires text and buttons in the visual tree, then exercises the walkthrough start/next/back commands and the audit filter bindings. The project stays outside the solution because `Microsoft.WindowsDesktop.App` does not exist on Linux; CI runs it in a dedicated Windows step and uploads the TRX. `GOV-01` and `MON-05` remain Simulated until that step is green.
+- **The two unrendered pages now have a real Windows check.** `tests/PurviewCopilot.UI.SmokeTests` hosts the onboarding and audit-insights views on an STA dispatcher with the application resources, lays them out off-screen, requires text and buttons in the visual tree, then exercises the walkthrough start/next/back commands and the audit filter bindings. The project stays outside the solution because `Microsoft.WindowsDesktop.App` does not exist on Linux; CI runs it in a dedicated Windows step and uploads the TRX. `GOV-01` and `MON-05` were left Simulated until that step is green.
 
 ### Changed (GOV-01 and MON-05 back to Simulated)
 
@@ -66,7 +74,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed (attempt-scoped production confirmation)
 
-- **Every live attempt that can change the tenant spends the production confirmation, even when it never reaches the safety gate.** `ProductionConfirmation.BeginAttempt` consumes the operator's confirmation and returns a fresh one-shot token for the gate. The deployment executor spends it on entry, so a run refused because live execution is disabled or the authentication mode is wrong cannot reuse the tick; the provisioning service spends it before request validation for live runs. Dry runs leave the confirmation untouched, and a retry always requires a new confirmation. TE-129 records the tests.
+- **Every live attempt that can change the tenant now spends the production confirmation, even when it never reaches the safety gate.** `ProductionConfirmation.BeginAttempt` consumes the operator's confirmation and returns a fresh one-shot token for the gate. The deployment executor spends it on entry, so a run refused because live execution is disabled or the authentication mode is wrong cannot reuse the tick; the provisioning service spends it before request validation for live runs. Dry runs leave the confirmation untouched, and a retry always requires a new confirmation. TE-129 records the tests.
 
   **Refinement:** the read-only `Discovery` phase is exempt. The executor now checks the phase before `BeginAttempt`, so a discovery run that executes nothing no longer burns the operator's tick; it stays unspent for the next phase that can change the tenant. TE-142 covers it.
 
