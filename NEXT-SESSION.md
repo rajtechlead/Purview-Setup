@@ -20,10 +20,17 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (82 Tested, 31 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 442 tests / 435 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (83 Tested, 30 Implemented, 27 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 443 tests / 436 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 385 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 386 desktop passed, 7 skipped; 50 service passed.
+
+- **AIA-01 AI task coverage** now has direct proof: the assistant system prompt instructs every required
+  task family (recommendations, security/governance/compliance analysis, troubleshooting, deployment
+  planning, executive summaries, reports, risk analysis and remediation guidance), and the prepared prompt
+  carries the seven scores plus failing/warning findings only, capped at 25, with PII tokenized before
+  egress. A test asserts the provider receives the sanitized prompt unchanged. `AIA-01` is Tested; no live
+  provider call was made.
 
 - **OFF-02 offline/local-only modes** now have direct proof: `OfflineMode` and `CloudAiEnabled` filter cloud providers out before the provider factory is asked to construct them. Tests cover each mode, both together, and the fail-closed case without a local provider.
 

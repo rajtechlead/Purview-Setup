@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (AI assistant task coverage, AIA-01)
+
+- **Every required assistant task is now explicitly instructed and the outbound context is proved sanitized.** The system prompt names recommendations, security/governance/compliance analysis, troubleshooting, deployment planning, executive summaries, reports, risk analysis and remediation guidance. A test builds an assessment with a failing and a passing finding, checks that only the failing one and the seven scores reach the provider, and confirms the owner's email is tokenized before egress. `AIA-01` is Tested; no live provider call was made.
+
 ### Fixed (tracker regression)
 
 - **Six verified requirements were restored to Tested.** Commit `9c689b6` accidentally changed `DEP-01`, `AIA-03`, `AIA-04`, `AIA-05`, `SAF-04` and `REP-05` from Tested to Implemented while updating unrelated tracker counts. All six have existing evidence and are now counted as Tested again.

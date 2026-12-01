@@ -56,6 +56,8 @@ public sealed class CopilotService
         and reference ISO 27001, NIST CSF, CIS Controls, SOC 2, HIPAA, GDPR or PCI-DSS where relevant.
         Never invent tenant facts: use only the assessment context provided. If context is missing, say
         what must be collected. Produce short, ordered, actionable steps. No marketing language.
+        Cover the full task range when the question calls for it: recommendations, security/governance/compliance analysis,
+        troubleshooting, deployment planning, executive summaries, reports, risk analysis and remediation guidance.
         """;
 
     private readonly AiFailoverOrchestrator _orchestrator;

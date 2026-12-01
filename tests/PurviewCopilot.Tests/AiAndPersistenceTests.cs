@@ -46,10 +46,12 @@ public class AiAndPersistenceTests
 
         public string Id { get; }
         public int Calls { get; private set; }
+        public AiRequest? LastRequest { get; private set; }
 
         public Task<AiResponse> CompleteAsync(AiRequest request, CancellationToken cancellationToken = default)
         {
             Calls++;
+            LastRequest = request;
             if (_failure is not null) throw _failure;
             return Task.FromResult(new AiResponse("answer", Id, "model", 100, 50, 0));
         }
@@ -393,5 +395,51 @@ public class AiAndPersistenceTests
 
         Assert.Contains("\"Title, with comma\"", csv);
         Assert.Contains("\"\"quoted\"\"", csv);
+    }
+
+    [Fact]
+    public async Task PrepareAsync_CoversRequiredTasks_AndSendsSanitizedAssessmentContext()
+    {
+        var provider = new ScriptedProvider("p");
+        var settings = new InMemorySettings();
+        settings.Settings.RequirePromptReview = false;
+        settings.Settings.Providers = new List<AiProviderDescriptor> { Descriptor("p", 1) };
+
+        var failing = new Finding("DLP-02", ModuleKey.DataLossPrevention, "DLP policy coverage",
+            FindingStatus.Fail, Severity.Critical, "Owner alice@contoso.com has no policy",
+            "Assign the baseline policy", Array.Empty<string>());
+        var passing = new Finding("AUD-01", ModuleKey.Audit, "Audit enabled", FindingStatus.Pass,
+            Severity.High, "on", "none", Array.Empty<string>());
+        var findings = new[] { failing, passing };
+        var assessment = new AssessmentResult(Guid.NewGuid(), "tenant-aia-01", DateTimeOffset.UtcNow,
+            "AssessmentOnly", ScoringEngine.Compute(findings), findings, Array.Empty<Recommendation>(), 48);
+
+        var copilot = new CopilotService(
+            new AiFailoverOrchestrator(new Factory(provider), new InMemoryUsage(), new FixedClock()),
+            settings, new InMemoryAudit(), new FixedClock());
+
+        var prepared = await copilot.PrepareAsync("Where do we start?", assessment);
+        var answer = await copilot.SendAsync(prepared);
+
+        foreach (var task in new[]
+                 {
+                     "recommendations", "security/governance/compliance analysis", "troubleshooting",
+                     "deployment planning", "executive summaries", "reports", "risk analysis", "remediation guidance"
+                 })
+        {
+            Assert.Contains(task, prepared.SystemPrompt, StringComparison.OrdinalIgnoreCase);
+        }
+
+        Assert.Contains("Overall=", prepared.UserPrompt);
+        Assert.Contains("Security=", prepared.UserPrompt);
+        Assert.Contains("DLP-02", prepared.UserPrompt);
+        Assert.DoesNotContain("AUD-01", prepared.UserPrompt);
+        Assert.DoesNotContain("alice@contoso.com", prepared.UserPrompt);
+        Assert.Contains("<<EMAIL_1>>", prepared.UserPrompt);
+
+        Assert.NotNull(provider.LastRequest);
+        Assert.Equal(prepared.SystemPrompt, provider.LastRequest!.SystemPrompt);
+        Assert.Equal(prepared.UserPrompt, provider.LastRequest.UserPrompt);
+        Assert.Equal("p", answer.ProviderId);
     }
 }
