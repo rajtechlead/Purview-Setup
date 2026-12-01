@@ -249,6 +249,106 @@ public class TrackerIntegrityTests
     }
 
     [Fact]
+    public void CanonicalTrackerSuiteIsCompleteAndItsLinksResolve()
+    {
+        var directory = Path.Combine(Root, "docs/project/trackers");
+        foreach (var name in new[]
+                 {
+                     "00-dashboard.md", "01-requirements.csv", "02-purview-capabilities.csv",
+                     "03-entra-permissions.csv", "04-test-evidence.csv", "05-risks-decisions.csv",
+                     "06-platform-support.csv", "07-release-gates.md", "08-completion-ledger.md"
+                 })
+        {
+            Assert.True(File.Exists(Path.Combine(directory, name)),
+                $"Canonical tracker document is missing: {name}");
+        }
+
+        foreach (var file in Directory.GetFiles(directory, "*.md"))
+        {
+            var text = File.ReadAllText(file);
+            foreach (System.Text.RegularExpressions.Match match in
+                     System.Text.RegularExpressions.Regex.Matches(text, @"\]\(([^)]+)\)"))
+            {
+                var target = match.Groups[1].Value.Split('#')[0].Trim();
+                if (target.Length == 0 || target.StartsWith("http", StringComparison.OrdinalIgnoreCase)) continue;
+
+                var resolved = Path.GetFullPath(Path.Combine(directory, target));
+                Assert.True(File.Exists(resolved),
+                    $"{Path.GetFileName(file)} links to a missing document: {target}");
+            }
+        }
+    }
+
+    [Fact]
+    public void RemovedLegacyTrackerDocumentsAreGoneAndNotLinked()
+    {
+        var removed = new[]
+        {
+            "07-requirements-traceability.md",
+            "08-requirements-tracker.md",
+            "09-deliverables-tracker.md",
+            "09-public-repository-review.md"
+        };
+
+        foreach (var name in removed)
+        {
+            Assert.False(File.Exists(Path.Combine(Root, "docs", name)),
+                $"Legacy tracker still exists at docs/{name}");
+        }
+
+        var documents = Directory
+            .GetFiles(Path.Combine(Root, "docs"), "*.md", SearchOption.AllDirectories)
+            .Append(Path.Combine(Root, "README.md"));
+
+        foreach (var file in documents)
+        {
+            var text = File.ReadAllText(file);
+            foreach (System.Text.RegularExpressions.Match match in
+                     System.Text.RegularExpressions.Regex.Matches(text, @"\]\(([^)]+)\)"))
+            {
+                var target = match.Groups[1].Value;
+                foreach (var name in removed)
+                {
+                    Assert.False(target.Contains(name, StringComparison.OrdinalIgnoreCase),
+                        $"{Path.GetFileName(file)} still links to the removed tracker {name}");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void EveryStatedStatusCountAgreesWithTheRequirementsFile()
+    {
+        var expected = Requirements()
+            .GroupBy(r => r["status"], StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+
+        var documents = new[]
+        {
+            "docs/project/trackers/00-dashboard.md",
+            "docs/project/trackers/07-release-gates.md",
+            "docs/project/trackers/08-completion-ledger.md",
+            "NEXT-SESSION.md"
+        };
+
+        foreach (var relative in documents)
+        {
+            var text = File.ReadAllText(Path.Combine(Root, relative));
+            var matches = System.Text.RegularExpressions.Regex.Matches(
+                text, @"(\d+)\s+(Tested|Implemented|Simulated|Partial|Unsupported|Blocked)\b");
+            Assert.True(matches.Count > 0, $"{relative} states no status counts.");
+
+            foreach (System.Text.RegularExpressions.Match match in matches)
+            {
+                var status = match.Groups[2].Value;
+                var stated = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+                Assert.True(expected[status] == stated,
+                    $"{relative} states {stated} {status} but the requirements file has {expected[status]}.");
+            }
+        }
+    }
+
+    [Fact]
     public void EveryRequirementCarriesOwnerReviewDateAndPriority()
     {
         foreach (var row in Requirements())

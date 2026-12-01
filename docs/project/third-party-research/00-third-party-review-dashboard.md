@@ -53,5 +53,5 @@ cited as the design inspiration only. Every decision and its evidence is in
 - Decisions were taken after metadata capture, a shallow clone of every repository, static scanning,
   README/licence/test inspection, and local execution of the two suites that could run here.
 - Recheck every 90 days (next **2027-02-28**) because APIs, licences and maintenance state change.
-- The inventory is canonical. The earlier summary (`docs/project/trackers/09-public-repository-review.md`)
-  was replaced by this folder to avoid two competing sources of truth.
+- The inventory is canonical. The earlier combined tracker summary was replaced by this folder to
+  avoid two competing sources of truth.

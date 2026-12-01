@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (canonical tracker suite, PLT-06)
+
+- **The canonical tracker suite is now enforced, not just documented.** `TrackerIntegrityTests` adds checks that the required 00-08 documents exist, every internal tracker link resolves, the removed legacy trackers are absent and unlinked, and every stated status count agrees with the requirements file. `PLT-06` is Tested with TE-126. A broken dashboard link to the third-party review dashboard was fixed.
+
 ### Added (Settings warning-window seam)
 
 - **The certificate expiry warning window is now proved on both sides of the Settings page.** `CertificateExpiryWarningWindow` loads `CertificateExpiryWarningDays` from the saved document and writes the edited value back on Save; the Settings view model delegates both operations to it. Tests cover a persisted 45 loading into the editor, a saved 90 round-tripping through the settings store, negative values clamping to zero and the default of 30. The UI project builds with zero warnings; the WPF view model was still not executed on Linux.

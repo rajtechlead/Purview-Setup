@@ -73,7 +73,7 @@ public class CertificateExpiryWarningWindowTests
     public void DefaultMatchesTheSettingsDefault()
     {
         Assert.Equal(
-            AppSettings.CreateDefault().CertificateExpiryWarningDays,
-            CertificateExpiryWarningWindow.DefaultDays);
+            CertificateExpiryWarningWindow.DefaultDays,
+            AppSettings.CreateDefault().CertificateExpiryWarningDays);
     }
 }

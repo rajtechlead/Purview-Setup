@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (90 Tested, 26 Implemented, 24 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 452 tests / 445 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (91 Tested, 25 Implemented, 24 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 455 tests / 448 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,12 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 395 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 398 desktop passed, 7 skipped; 50 service passed.
+
+- **PLT-06 canonical tracker suite** now has direct proof: `TrackerIntegrityTests` (9) asserts the
+  required 00-08 documents exist, every internal tracker link resolves, the removed legacy trackers are
+  absent and unlinked, and every stated status count agrees with the requirements file. A broken
+  dashboard link to the third-party review was fixed at the same time.
 
 - **AUT-07 warning-window load/save seam.** The saved `CertificateExpiryWarningDays` now travels through
   `CertificateExpiryWarningWindow`, which the Settings view model calls on refresh (load) and on Save
