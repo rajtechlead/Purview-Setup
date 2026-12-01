@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (REST integrations, ARC-06)
+
+- **The REST-only claim is now checked.** `RestClientTests` fails if a Microsoft Graph, Key Vault, RestSharp, Refit or GraphQL SDK enters a project or the source, proves the Graph collector, connection verifier, Key Vault store and all three AI provider types take an `HttpClient`, and proves the Key Vault adapter rejects non-HTTPS or relative vault URIs before touching a credential. `ARC-06` is Tested; no tenant or vault was contacted.
+
 ### Tested (repository, factory and strategy patterns, ARC-10)
 
 - **The claimed patterns are now checked rather than asserted.** `PatternTests` proves that one `SqliteStore` adapter satisfies all ten persistence ports, that `AiProviderFactory` returns an `IAiProvider` strategy for every provider kind, that all 16 modules are assessed through `IModule`, and that the ports stay in Application while the adapters live in Infrastructure with no reverse reference. `ARC-10` is Tested.
