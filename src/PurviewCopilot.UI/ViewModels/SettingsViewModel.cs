@@ -59,6 +59,7 @@ public sealed class SettingsViewModel : PageViewModel
     private readonly AuthenticationProvisioningService _authProvisioning;
     private string _provisionRollback = string.Empty;
     private AppSettings _settings = AppSettings.CreateDefault();
+    private readonly CertificateExpiryWarningWindow _certificateWarningWindow = new();
     private UpdateManifest? _updateManifest;
 
     private string _tenantId = string.Empty;
@@ -294,7 +295,7 @@ public sealed class SettingsViewModel : PageViewModel
     public override async Task RefreshAsync()
     {
         _settings = await _settingsStore.LoadAsync().ConfigureAwait(true);
-        CertificateExpiryWarningDays = _settings.CertificateExpiryWarningDays;
+        CertificateExpiryWarningDays = _certificateWarningWindow.Load(_settings);
 
         TenantId = _settings.Auth.TenantId;
         ClientId = _settings.Auth.ClientId;
@@ -390,7 +391,7 @@ public sealed class SettingsViewModel : PageViewModel
         {
             _settings.Auth = BuildAuth();
 
-            _settings.CertificateExpiryWarningDays = CertificateExpiryWarningDays;
+            _certificateWarningWindow.Save(_settings, CertificateExpiryWarningDays);
             _settings.RedactionMode = RedactionMode;
             _settings.CloudAiEnabled = CloudAiEnabled;
             _settings.OfflineMode = OfflineMode;

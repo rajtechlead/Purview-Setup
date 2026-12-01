@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (Settings warning-window seam)
+
+- **The certificate expiry warning window is now proved on both sides of the Settings page.** `CertificateExpiryWarningWindow` loads `CertificateExpiryWarningDays` from the saved document and writes the edited value back on Save; the Settings view model delegates both operations to it. Tests cover a persisted 45 loading into the editor, a saved 90 round-tripping through the settings store, negative values clamping to zero and the default of 30. The UI project builds with zero warnings; the WPF view model was still not executed on Linux.
+
 ### Tested (secondary authentication modes, AUT-09/AUT-10)
 
 - **Managed identity and interactive sign-in now have direct proof.** `EntraTokenProvider` builds a system- or user-assigned `ManagedIdentityCredential` and an `InteractiveBrowserCredential` with the loopback redirect without needing certificate or secret material, still requires valid tenant and client ids, and fails closed on an unsupported mode. `AUT-09` and `AUT-10` are Tested with TE-124. No token was acquired and no tenant was contacted; client-secret DPAPI storage (`AUT-11`) remains Windows-only and unverified here.
