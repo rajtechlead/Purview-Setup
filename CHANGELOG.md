@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (certificate warning setting)
+
+- **The certificate expiry warning window is editable in Settings.** Operators can change `CertificateExpiryWarningDays` without editing stored JSON; the value is loaded with the rest of the settings, updates the warning immediately, and is persisted through the normal Save path. A SQLite round-trip test covers load and save.
+
 ### Tested (framework readiness, REP-05)
 
 - **Framework readiness now has direct coverage.** All seven required frameworks—ISO 27001, NIST CSF, CIS, SOC 2, HIPAA, GDPR and PCI-DSS—are present in the control catalog and produced by the mapper; coverage counts assessed controls, treats passing controls as covered and lists the rest as gaps. `REP-05` is Tested.

@@ -76,6 +76,7 @@ public sealed class SettingsViewModel : PageViewModel
     private int _cabApprovals = 1;
     private string _certSubject = WindowsCertificateService.DefaultSubject;
     private int _certMonths = 12;
+    private int _certificateExpiryWarningDays = 30;
     private string _pfxPassword = string.Empty;
     private string _status = "Settings loaded.";
     private string _auditStatus = "Audit chain not verified in this session.";
@@ -182,6 +183,15 @@ public sealed class SettingsViewModel : PageViewModel
     public int CabApprovals { get => _cabApprovals; set => SetProperty(ref _cabApprovals, value); }
     public string CertificateSubject { get => _certSubject; set => SetProperty(ref _certSubject, value); }
     public int CertificateMonths { get => _certMonths; set => SetProperty(ref _certMonths, value); }
+    public int CertificateExpiryWarningDays
+    {
+        get => _certificateExpiryWarningDays;
+        set
+        {
+            if (SetProperty(ref _certificateExpiryWarningDays, Math.Max(0, value)))
+                Raise(nameof(CertificateWarning));
+        }
+    }
     public string PfxPassword { get => _pfxPassword; set => SetProperty(ref _pfxPassword, value); }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public string AuditStatus { get => _auditStatus; private set => SetProperty(ref _auditStatus, value); }
@@ -248,7 +258,7 @@ public sealed class SettingsViewModel : PageViewModel
         get
         {
             return CertificateLifecyclePolicy.BuildExpiryWarning(
-                Certificates, _settings.CertificateExpiryWarningDays, DateTimeOffset.UtcNow);
+                Certificates, CertificateExpiryWarningDays, DateTimeOffset.UtcNow);
         }
     }
 
@@ -275,6 +285,7 @@ public sealed class SettingsViewModel : PageViewModel
     public override async Task RefreshAsync()
     {
         _settings = await _settingsStore.LoadAsync().ConfigureAwait(true);
+        CertificateExpiryWarningDays = _settings.CertificateExpiryWarningDays;
 
         TenantId = _settings.Auth.TenantId;
         ClientId = _settings.Auth.ClientId;
@@ -372,6 +383,7 @@ public sealed class SettingsViewModel : PageViewModel
         {
             _settings.Auth = BuildAuth();
 
+            _settings.CertificateExpiryWarningDays = CertificateExpiryWarningDays;
             _settings.RedactionMode = RedactionMode;
             _settings.CloudAiEnabled = CloudAiEnabled;
             _settings.OfflineMode = OfflineMode;

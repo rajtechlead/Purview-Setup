@@ -119,6 +119,14 @@
                     <TextBlock Text="{Binding CertificateWarning}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                        <TextBlock Text="Warn before expiry" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox Width="56" Text="{Binding CertificateExpiryWarningDays, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="Days before certificate expiry to include in the warning; 0 reports only already-expired certificates." />
+                        <TextBlock Text="days" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="6,0,10,0" />
+                        <Button Content="Save settings" Command="{Binding SaveCommand}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <TextBlock Text="Subject" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
                         <TextBox Width="240" Text="{Binding CertificateSubject}" Margin="0,0,8,0" />
                         <TextBlock Text="Months" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />

@@ -1,6 +1,7 @@
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Domain;
+using PurviewCopilot.Infrastructure.Data;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
@@ -50,6 +51,27 @@ public class CertificateLifecyclePolicyTests
 
         var ninetyDays = CertificateLifecyclePolicy.BuildExpiryWarning(certificates, 90, Now);
         Assert.Contains("2 certificate(s) expire within 90 days", ninetyDays, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CertificateExpiryWarningDays_RoundTripsThroughTheSettingsStore()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"pgc-settings-{Guid.NewGuid():N}");
+        try
+        {
+            using var store = new SqliteStore(directory);
+            var settings = AppSettings.CreateDefault();
+            settings.CertificateExpiryWarningDays = 45;
+
+            await store.SaveAsync(settings);
+            var loaded = await store.LoadAsync();
+
+            Assert.Equal(45, loaded.CertificateExpiryWarningDays);
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]
