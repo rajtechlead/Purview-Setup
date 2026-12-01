@@ -4,6 +4,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed (tracker regression)
+
+- **Six verified requirements were restored to Tested.** Commit `9c689b6` accidentally changed `DEP-01`, `AIA-03`, `AIA-04`, `AIA-05`, `SAF-04` and `REP-05` from Tested to Implemented while updating unrelated tracker counts. All six have existing evidence and are now counted as Tested again.
+
+### Tested (one-click deployment, DEP-04)
+
+- **One-click recommended deployment now has direct proof.** One-Click Recommended preselects every high and critical recommendation, builds the plan automatically, and is the only deployment mode that builds automatically. The new test also pins that no other mode has automatic plan building. `DEP-04` is Tested; simulation, approvals and phased execution remain mandatory.
+
 ### Tested (encryption in transit, SEC-15)
 
 - **AI endpoints can no longer silently downgrade to plaintext.** The AI provider factory requires HTTPS for cloud and non-loopback endpoints and permits HTTP only for loopback local models. Tests also verify every Microsoft cloud, Graph and compliance endpoint and the Key Vault endpoint use HTTPS.

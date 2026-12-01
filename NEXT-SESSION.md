@@ -20,12 +20,16 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (75 Tested, 38 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 441 tests / 434 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (82 Tested, 31 Implemented, 27 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 442 tests / 435 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 384 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 385 desktop passed, 7 skipped; 50 service passed.
 
 - **OFF-02 offline/local-only modes** now have direct proof: `OfflineMode` and `CloudAiEnabled` filter cloud providers out before the provider factory is asked to construct them. Tests cover each mode, both together, and the fail-closed case without a local provider.
+
+- **Tracker regression repaired.** Restored `DEP-01`, `AIA-03`, `AIA-04`, `AIA-05`, `SAF-04` and `REP-05` to Tested after commit `9c689b6` reverted their verified status while updating unrelated tracker counts.
+
+- **DEP-04 one-click recommended deployment** now has direct proof: One-Click Recommended preselects every high and critical recommendation, builds the plan automatically, and is the only mode with automatic plan building. `DEP-04` is Tested.
 
 - **SEC-15 encryption in transit** now has direct proof: Microsoft cloud, Graph, compliance and Key Vault endpoints use HTTPS, and the AI factory rejects plaintext cloud and non-loopback endpoints while allowing loopback HTTP for local models.
 

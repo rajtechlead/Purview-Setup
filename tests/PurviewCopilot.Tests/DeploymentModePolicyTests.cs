@@ -54,4 +54,16 @@ public class DeploymentModePolicyTests
         Assert.False(DeploymentModePolicy.RequiresAutomaticPlan(DeploymentMode.GuidedDeployment));
         Assert.False(DeploymentModePolicy.RequiresAutomaticPlan(DeploymentMode.Expert));
     }
+
+    [Fact]
+    public void OneClickRecommended_SelectsAllHighAndCritical_AndIsTheOnlyAutomaticPlan()
+    {
+        Assert.All(Enum.GetValues<Severity>(), severity =>
+            Assert.Equal(severity >= Severity.High,
+                DeploymentModePolicy.Preselect(DeploymentMode.OneClickRecommended, "DLP-01", severity, greenfield: false)));
+
+        Assert.All(Enum.GetValues<DeploymentMode>(), mode =>
+            Assert.Equal(mode == DeploymentMode.OneClickRecommended,
+                DeploymentModePolicy.RequiresAutomaticPlan(mode)));
+    }
 }
