@@ -22,21 +22,24 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | PO.1 — Security requirements | Requirements tracked with status and proof | `docs/project/trackers/01-requirements.csv` |
 | PO.2 — Roles and responsibilities | Separation of duties, approver roles and per-customer RBAC | `SeparationOfDuties`, `TenantAccessPolicy`, approval stages |
 | PO.3 — Toolchain | Pinned .NET 10 SDK, deterministic build settings, NuGet audit warnings promoted to errors, CI on `windows-latest` | `global.json`, `Directory.Build.props`, `.github/workflows/ci.yml` |
+| PO.4 — Security check criteria | Release gates define what must pass, and the sign-off table in §4 records each result | `docs/project/trackers/07-release-gates.md`, §4 of this record, `.github/workflows/ci.yml` |
 | PO.5 — Secure environments | Local-first store, DPAPI, no hosted tenant data | `DpapiSecretProtector`, `SqliteStore`, `docs/03` |
 | PS.1 — Protect code | Branch protection and review are repository settings; changes are committed with reviewable diffs | Git history |
-| PS.2 — Verify third-party components | Only two runtime packages; vulnerability scan in CI | `ci.yml` vulnerability step |
+| PS.2 — Verify third-party components | Only two runtime packages; vulnerability scan in CI | `.github/workflows/ci.yml` vulnerability step |
 | PS.3 — Archive releases | Versioned EXE setup, SHA-256 and artifacts | `dist/`, CI artifact upload |
 | PW.1 — Threat modelling | Trust boundaries and abuse cases documented | `docs/03-security-architecture.md` |
 | PW.2 — Secure design review | Design decisions recorded before implementation | `docs/01`, `docs/02`, roadmap decisions |
 | PW.4 — Reuse secure components | Platform crypto (CNG/DPAPI), Azure.Identity, no custom crypto except hashing for the audit chain | `WindowsCertificateService`, `DpapiSecretProtector` |
 | PW.5 — Secure coding | Fail-closed gates, read-only discovery, parameterised SQL, HTML escaping in reports | `ChangeExecutor`, collectors, `SqliteStore`, report exporters |
-| PW.6 — Build configuration | Release build, no debug symbols in publish, generated files excluded | `ci.yml`, `.gitignore` |
+| PW.6 — Build configuration | Release build, no debug symbols in publish, generated files excluded | `.github/workflows/ci.yml`, `.gitignore` |
 | PW.7 — Review code | Multi-axis review before merge; tests accompany behaviour changes | Test suite, PR history |
-| PW.8 — Test code | 497 automated tests including privacy, audit chain, rollback, RBAC and packaging writers | `tests/PurviewCopilot.Tests` |
+| PW.8 — Test code | 500 automated tests including privacy, audit chain, rollback, RBAC and packaging writers | `tests/PurviewCopilot.Tests` |
 | PW.9 — Secure defaults | Live execution off, cloud AI optional, privacy review on, least-privilege Graph scopes | Settings defaults, `ChangeExecutor`, `CopilotService` |
-| RV.1 — Identify vulnerabilities | CodeQL, dependency scan, disclosure channel | `codeql.yml`, `ci.yml`, `SECURITY.md` |
+| RV.1 — Identify vulnerabilities | CodeQL, dependency scan, disclosure channel | `.github/workflows/codeql.yml`, `.github/workflows/ci.yml`, `SECURITY.md` |
 | RV.2 — Assess and remediate | Bug bar with fix targets; fixes at the cause | `SECURITY.md` |
 | RV.3 — Root-cause analysis | Findings recorded in the tracker and changelog with the control that prevents recurrence | `CHANGELOG.md`, tracker evidence |
+
+SSDF v1.1 removed practice PW.3; its tasks moved to PO.1.3 (communicate security requirements to third-party suppliers) and PW.4.4. The mapping therefore covers PO.1–PO.5, PS.1–PS.3, PW.1, PW.2 and PW.4–PW.9, and RV.1–RV.3.
 
 ## 3. Threat model summary
 
@@ -58,7 +61,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 497 tests (490 pass, 7 Windows-only skipped; 2 WPF smoke tests run in Windows CI) |
+| Full test suite | Pass — 500 tests (493 pass, 7 Windows-only skipped; 2 WPF smoke tests run in Windows CI) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Configured (`.github/workflows/codeql.yml`); first run happens on push to GitHub |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |

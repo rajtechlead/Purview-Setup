@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (98 Tested, 16 Implemented, 26 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 497 tests / 490 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (99 Tested, 15 Implemented, 26 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 500 tests / 493 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,7 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 440 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 443 desktop passed, 7 skipped; 50 service passed.
 
 - **GOV-01 and MON-05 returned to Simulated.** Their onboarding wizard and Audit Insights pages
   have state-machine and workspace tests, but the WPF pages were never rendered on Windows, so the
@@ -154,6 +154,11 @@
 - **MON-05 Audit Insights WPF slice** now has import/preview/column mapping, streamed CSV and JSON reading, combined filters, finding and top-row drill-down, encrypted SQLite import history, Markdown/CSV exports and a new navigation page. The page compiled but was not rendered on Windows.
 
 - **GOV-01** now has a nine-question onboarding wizard page with a sandbox/recovery gate and six state-machine tests; the WPF page was not rendered on Windows.
+
+- **SEC-04 SSDF mapping completed.** `docs/10` §2 now maps the whole SSDF v1.1 practice set,
+  including PO.4 (security check criteria), and states that PW.3 was folded into PO.1.3 and PW.4.4
+  rather than pretending it is active. Cited workflow files use full paths. Tests:
+  `SsdfMappingTests` (3), TE-136. Self-attestation only.
 
 - **Windows WPF smoke suite added.** `tests/PurviewCopilot.UI.SmokeTests` lays out the onboarding
   (`GOV-01`) and audit-insights (`MON-05`) pages off-screen with their real view models, requires

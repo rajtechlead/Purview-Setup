@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (NIST SSDF mapping, SEC-04)
+
+- **The SSDF mapping now matches SSDF v1.1.** `docs/10` §2 gained the missing PO.4 (security check criteria, mapped to the release gates and sign-off table) and a note that PW.3 was removed in v1.1 and folded into PO.1.3 and PW.4.4, so the mapping no longer claims a practice that no longer exists. Workflow evidence now uses full paths. `SsdfMappingTests` requires all 19 practices once, the removal note, and that every cited file exists. `SEC-04` is Tested; the record remains self-attestation, not independent certification.
+
 ### Added (Windows WPF smoke suite)
 
 - **The two unrendered pages now have a real Windows check.** `tests/PurviewCopilot.UI.SmokeTests` hosts the onboarding and audit-insights views on an STA dispatcher with the application resources, lays them out off-screen, requires text and buttons in the visual tree, then exercises the walkthrough start/next/back commands and the audit filter bindings. The project stays outside the solution because `Microsoft.WindowsDesktop.App` does not exist on Linux; CI runs it in a dedicated Windows step and uploads the TRX. `GOV-01` and `MON-05` remain Simulated until that step is green.
