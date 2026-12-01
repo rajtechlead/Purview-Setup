@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (GOV-01 and MON-05 back to Simulated)
+
+- **Two WPF requirements were overclaimed as Tested.** `GOV-01` (onboarding wizard) and `MON-05` (Audit Insights) have state-machine and workspace tests, but their pages were never rendered on Windows. Both return to Simulated with the evidence kept and the rendering gap recorded; `GOV-02`, `REP-07` and `SRV-02` stay Tested.
+
 ### Tested (CIS Controls v8 mapping, SEC-03)
 
 - **The CIS review and the control catalog now have to agree.** `CisMappingTests` fails if a safeguard reviewed in `docs/03` §6 (3.13, 4.1, 5.4, 6.3, 6.5, 8.2) has no `CIS v8 X.Y` catalog reference, if a catalog reference is malformed, or if the references stop reaching the findings that reporting maps. `SEC-03` is Tested, and the stale "155 automated tests" line in `docs/10` was corrected to the current total.

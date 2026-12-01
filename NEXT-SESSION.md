@@ -20,7 +20,7 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (100 Tested, 16 Implemented, 24 Simulated, 8 Partial,
+- **Trackers reconciled:** 159 requirements (98 Tested, 16 Implemented, 26 Simulated, 8 Partial,
   10 Unsupported, 1 Blocked); 495 tests / 488 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
@@ -36,6 +36,10 @@
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
 - Verified: zero-warning Release build; 438 desktop passed, 7 skipped; 50 service passed.
+
+- **GOV-01 and MON-05 returned to Simulated.** Their onboarding wizard and Audit Insights pages
+  have state-machine and workspace tests, but the WPF pages were never rendered on Windows, so the
+  user-facing behaviour is not verified. `GOV-02`, `REP-07` and `SRV-02` remain Tested.
 
 - **SEC-03 CIS Controls mapping** now has direct proof: every safeguard named in `docs/03` §6
   (3.13, 4.1, 5.4, 6.3, 6.5, 8.2) exists as a `CIS v8 X.Y` catalog reference, every catalog CIS
