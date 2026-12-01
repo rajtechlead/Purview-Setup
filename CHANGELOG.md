@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (help center and search, HLP-01/HLP-02)
+
+- **The help center content and its search are now proved outside WPF.** `HelpCatalog` owns the 12 beginner articles, the glossary, learning path and labs, and a case-insensitive filter over title, category and body. Tests cover every required subject, the extra sections, title/category/body matches, blank queries and no-match results. `HLP-01` and `HLP-02` are Tested with TE-127; the Help Center page itself was not rendered on Windows.
+
 ### Tested (canonical tracker suite, PLT-06)
 
 - **The canonical tracker suite is now enforced, not just documented.** `TrackerIntegrityTests` adds checks that the required 00-08 documents exist, every internal tracker link resolves, the removed legacy trackers are absent and unlinked, and every stated status count agrees with the requirements file. `PLT-06` is Tested with TE-126. A broken dashboard link to the third-party review dashboard was fixed.
