@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (OWASP Top 10 and ASVS review, SEC-02)
+
+- **The OWASP/ASVS review is now held to its claim.** `docs/03` §6 maps all ten Top 10 (2021) risks once with relevance and handling, and every selected ASVS 4.0 entry states `satisfied` or `partial`. The Gemini API key in the query string was labelled satisfied with an exception; it is now honestly `partial` against 8.3.1 and cites finding S-03. `OwaspAsvsTests` (4) enforces the categories, the statuses, that rule, and that cited symbols still exist. `SEC-02` is Tested; this remains a self-assessment, with no DAST or penetration test.
+
 ### Tested (Settings load/save seams)
 
 - **The approval quorum and AI provider list no longer map settings inside the view model.** `ApprovalQuorumEditor` loads the persisted policy and writes a validated one back (an invalid stage throws before the document is touched); `AiProviderListEditor` normalises both directions and applies the enable flags, so the persisted priority order is the orchestrator's auto-switch order. `SettingsEditorTests` (8) prove load, save, round-trip and rejection without a WPF host. TE-137/TE-138.

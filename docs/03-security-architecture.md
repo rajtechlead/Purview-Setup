@@ -146,8 +146,13 @@ Out of scope: physical access, compromised administrator account, malicious Micr
 - 2.10.4 — no embedded secrets: satisfied (env vars / store).
 - 5.3.4 — parameterized queries: satisfied.
 - 7.1.1 — no credentials in logs: satisfied via `ScrubForLog`.
-- 8.3.1 — sensitive data not cached in URLs: satisfied (no query-string secrets; Gemini key is the exception mandated by that API — documented risk).
-- 12.1.1 — TLS: platform default, no validation bypass.
+- 8.3.1 — sensitive data not cached in URLs: partial — no query-string secrets except the Gemini API key, which that
+  provider requires in the query string (finding S-03); every other credential travels in a header or the store.
+- 12.1.1 — TLS: satisfied — platform default, no validation bypass.
+
+Every ASVS entry states its own status (`satisfied`, `partial` or `not applicable`); an exception is
+recorded as `partial` rather than counted as satisfied. `OwaspAsvsTests` fails if a Top 10 category,
+an ASVS status or a cited symbol disappears from this section.
 
 ### CIS Controls v8
 

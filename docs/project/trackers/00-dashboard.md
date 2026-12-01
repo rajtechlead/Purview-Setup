@@ -9,8 +9,8 @@ here; no requirement count or status is duplicated elsewhere. Last verified **1 
 | Production target | .NET 10 LTS (supported to 2028-11-14) |
 | Branch state | `main` |
 | Requirements tracked | 159 (135 migrated, 24 added for the current master, adopted review capability and 28 November product-owner decisions) |
-| Automated tests | 508 total: 501 pass, 7 Windows-only DPAPI tests skipped on non-Windows hosts (plus 2 Windows-only WPF smoke tests run by CI) |
-| Evidence index | [04](04-test-evidence.csv) holds 138 runnable rows covering the 99 Tested requirements, TE-102 records the MON-05 analyzer/CLI, TE-109/110 the WPF workflow and encrypted persistence, TE-111 the SAF-04 what-if analysis, TE-112/113 the SAF-06 live-executor and provisioning gates, TE-103 the Simulated DSC-08 readiness model, TE-104/107 the SAF-02 rollback rehearsal, TE-105 the SAF-06 disclaimer gate shared by deployment execution and authentication provisioning, TE-106 the EXE installer definition, TE-108 the GOV-01 onboarding wizard, TE-114 the AUT-07 certificate expiry warning, TE-115 the DEP-01 deployment modes, TE-116 the REP-05 framework readiness mapping, TE-117 the AIA-03 provider catalog, TE-118 the AIA-04 local providers and TE-119 the AIA-05 custom provider, TE-120 the OFF-02 offline/local-only modes, TE-121 the SEC-15 transport-security checks, TE-122 the DEP-04 one-click recommended deployment and TE-123 the AIA-01 assistant task coverage and sanitized assessment context and TE-124 the AUT-09/AUT-10 managed-identity and interactive authentication modes and TE-125 the AUT-07 warning-window load/save seam used by the Settings view model and TE-126 the PLT-06 canonical tracker-suite checks and TE-127 the HLP-01/HLP-02 help catalog and search and TE-128 the SEC-05 read-only collector and parameterised SQL checks and TE-129 the SAF-06 attempt-scoped production confirmation. Every row's filter names an existing test class that was executed on 28 November–1 December 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
+| Automated tests | 512 total: 505 pass, 7 Windows-only DPAPI tests skipped on non-Windows hosts (plus 2 Windows-only WPF smoke tests run by CI) |
+| Evidence index | [04](04-test-evidence.csv) holds 139 runnable rows covering the 100 Tested requirements, TE-102 records the MON-05 analyzer/CLI, TE-109/110 the WPF workflow and encrypted persistence, TE-111 the SAF-04 what-if analysis, TE-112/113 the SAF-06 live-executor and provisioning gates, TE-103 the Simulated DSC-08 readiness model, TE-104/107 the SAF-02 rollback rehearsal, TE-105 the SAF-06 disclaimer gate shared by deployment execution and authentication provisioning, TE-106 the EXE installer definition, TE-108 the GOV-01 onboarding wizard, TE-114 the AUT-07 certificate expiry warning, TE-115 the DEP-01 deployment modes, TE-116 the REP-05 framework readiness mapping, TE-117 the AIA-03 provider catalog, TE-118 the AIA-04 local providers and TE-119 the AIA-05 custom provider, TE-120 the OFF-02 offline/local-only modes, TE-121 the SEC-15 transport-security checks, TE-122 the DEP-04 one-click recommended deployment and TE-123 the AIA-01 assistant task coverage and sanitized assessment context and TE-124 the AUT-09/AUT-10 managed-identity and interactive authentication modes and TE-125 the AUT-07 warning-window load/save seam used by the Settings view model and TE-126 the PLT-06 canonical tracker-suite checks and TE-127 the HLP-01/HLP-02 help catalog and search and TE-128 the SEC-05 read-only collector and parameterised SQL checks and TE-129 the SAF-06 attempt-scoped production confirmation. Every row's filter names an existing test class that was executed on 28 November–1 December 2026. ARC-01 moved to Partial: its criterion names .NET 9 while the solution targets .NET 10. |
 | Public repositories | [third-party dashboard](../third-party-research/00-third-party-review-dashboard.md) records exactly 27 `EXT` rows with immutable SHAs, licence, verification and decision; inventory is CSV. |
 | Open-item ledger | [08](08-completion-ledger.md) lists every Partial (8), Unsupported (10) and Blocked (1) requirement with what is real and the exact input needed to close it. |
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
@@ -126,8 +126,8 @@ simulations. They are recorded as `Simulated`, never as `Live-verified`.
 
 | Status | Count | Share |
 | --- | --- | --- |
-| Tested | 99 | 62% |
-| Implemented (build-verified or documented) | 15 | 9% |
+| Tested | 100 | 63% |
+| Implemented (build-verified or documented) | 14 | 9% |
 | Simulated (code + tests, no live verification) | 26 | 16% |
 | Partial | 8 | 5% |
 | Unsupported | 10 | 6% |
@@ -142,7 +142,7 @@ dashboard does not count Implemented, Simulated or Partial as complete.
 | Area | Health | Note |
 | --- | --- | --- |
 | Build | Green | Domain, Application and Infrastructure build in Release on .NET 10; WPF requires Windows |
-| Tests | Green | 501 pass, 7 skipped on non-Windows, 0 fail |
+| Tests | Green | 505 pass, 7 skipped on non-Windows, 0 fail |
 | Dependencies | Green | No vulnerable packages; audit advisories are build errors |
 | Security | Amber | Strong local controls and a published SBOM/provenance manifest; unsigned binaries and no live verification |
 | Coverage | Amber | Shared service delivered; SSO, desktop wiring and Data Map are absent |
