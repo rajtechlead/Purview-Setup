@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (MVVM structure, ARC-04)
+
+- **The MVVM claim is now checked at the source level.** `MvvmTests` proves every view model derives from `PageViewModel` or `ObservableObject`, commands come only from `RelayCommand`/`AsyncRelayCommand` (the only `ICommand` implementations in the app), all 11 view code-behind files hold nothing but `InitializeComponent()`, and every view maps to a view model registered in `App.xaml.cs`. `ARC-04` is Tested; the windows were not rendered on Linux, which stays an external check.
+
 ### Tested (REST integrations, ARC-06)
 
 - **The REST-only claim is now checked.** `RestClientTests` fails if a Microsoft Graph, Key Vault, RestSharp, Refit or GraphQL SDK enters a project or the source, proves the Graph collector, connection verifier, Key Vault store and all three AI provider types take an `HttpClient`, and proves the Key Vault adapter rejects non-HTTPS or relative vault URIs before touching a credential. `ARC-06` is Tested; no tenant or vault was contacted.
