@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (Microsoft SDL practices, SEC-01)
+
+- **The SDL claim is now checked, not just written.** `SECURITY.md` keeps its supported-version policy, private disclosure route with 3- and 10-business-day targets, and four-level bug bar with a fix target each, while `docs/10` §1 maps all eight SDL phases to files that exist and to the CI gates that are actually configured (both test suites, failing transitive NuGet scan, CodeQL for C#). `SdlPracticesTests` (5) fails on any missing phase, severity, target or gate. `SEC-01` is Tested with TE-141; the release remains unsigned and unaudited.
+
 ### Changed (Help Center extraction reviewed)
 
 - **The `HelpCatalog` extraction was re-reviewed and tidied.** All 12 articles moved byte-for-byte and the blank/no-match/case-insensitive filter semantics are unchanged, so Help Center behaviour is preserved. `HelpViewModel` lost its duplicate static `Topics` list and its unused `ApplyFilterCommand`; a guard test now fails if the UI assembly defines `HelpTopic` again or copies article text back into the view model. TE-140. The page remains unrendered on this host.
