@@ -278,6 +278,31 @@ public class AiAndPersistenceTests
     }
 
     [Fact]
+    public async Task OfflineAndCloudDisabled_NeverConstructsOrCallsCloudProvider()
+    {
+        var local = new ScriptedProvider("local");
+        var settings = new InMemorySettings();
+        settings.Settings.OfflineMode = true;
+        settings.Settings.CloudAiEnabled = false;
+        settings.Settings.RequirePromptReview = false;
+        settings.Settings.Providers = new List<AiProviderDescriptor>
+        {
+            Descriptor("cloud", 1),
+            Descriptor("local", 2, local: true)
+        };
+        var copilot = new CopilotService(
+            new AiFailoverOrchestrator(new Factory(local), new InMemoryUsage(), new FixedClock()),
+            settings, new InMemoryAudit(), new FixedClock());
+
+        var prepared = await copilot.PrepareAsync("Which DLP policies should be enforced first?", null);
+        var answer = await copilot.AskAsync("Which DLP policies should be enforced first?", null);
+
+        Assert.Equal("local", Assert.Single(prepared.Providers).Id);
+        Assert.Equal("local", answer.ProviderId);
+        Assert.Equal(1, local.Calls);
+    }
+
+    [Fact]
     public async Task Failover_ComputesCostFromTokenRates()
     {
         var provider = new ScriptedProvider("p");

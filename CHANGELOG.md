@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (offline operation, OFF-02)
+
+- **Local-only and no-cloud operation now have direct proof.** `OfflineMode` and `CloudAiEnabled` filter the provider list to local entries before the factory constructs anything. Tests cover each mode independently, both modes together with a factory that would fail if a cloud provider were requested, and the fail-closed path when no local provider is configured.
+
 ### Changed (run-scoped production confirmation)
 
 - **A production tick now authorizes one run only.** `ProductionConfirmation` is consumed by the deployment gate or authentication provisioning service and is no longer stored in `AppSettings`, so a previous run's checkbox cannot authorize a later deployment. The checkbox is cleared after each attempt, and regression tests prove a consumed confirmation blocks the next run before any tenant write.
