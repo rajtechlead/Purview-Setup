@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (deployment modes, DEP-01)
+
+- **All six required deployment modes now have direct proof.** Assessment, guided, one-click, custom, expert and greenfield are defined and each has its own operator-facing description; existing policy tests cover their distinct plan and selection behaviour. `DEP-01` is Tested.
+
 ### Tested (what-if analysis, SAF-04)
 
 - **What-if analysis now has dedicated proof.** Simulation validates operation payloads, reports pre-checks and post-checks, and explicitly states that no tenant change was made; an empty payload fails before approval, and the safety gate blocks execution until the operator acknowledges the what-if report. Three tests cover the three paths.

@@ -20,10 +20,12 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (71 Tested, 42 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 426 tests / 419 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (75 Tested, 38 Implemented, 27 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 427 tests / 420 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 369 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 370 desktop passed, 7 skipped; 50 service passed.
+
+- **DEP-01 six deployment modes** are now covered directly: all six required modes are defined and described, with their plan and selection behaviour proved by the deployment-mode policy tests. `DEP-01` is Tested.
 
 - **SAF-04 what-if analysis** now has three dedicated tests: simulation reports pre/post checks and makes no tenant change, an empty payload fails before approval, and the gate blocks execution until the what-if report is acknowledged. `SAF-04` is Tested.
 

@@ -7,6 +7,21 @@ namespace PurviewCopilot.Tests;
 public class DeploymentModePolicyTests
 {
     [Fact]
+    public void AllSixRequiredModes_ArePresentAndExplained()
+    {
+        var required = new[]
+        {
+            "AssessmentOnly", "GuidedDeployment", "OneClickRecommended",
+            "Custom", "Expert", "Greenfield"
+        };
+
+        var defined = Enum.GetNames<DeploymentMode>();
+        Assert.All(required, mode => Assert.Contains(mode, defined));
+        Assert.All(required.Select(Enum.Parse<DeploymentMode>), mode =>
+            Assert.False(string.IsNullOrWhiteSpace(DeploymentModePolicy.Describe(mode, greenfield: false))));
+    }
+
+    [Fact]
     public void AssessmentOnly_CannotBuildAPlan()
     {
         Assert.False(DeploymentModePolicy.AllowsPlan(DeploymentMode.AssessmentOnly));
