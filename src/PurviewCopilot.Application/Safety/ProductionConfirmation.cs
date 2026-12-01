@@ -17,4 +17,12 @@ public sealed class ProductionConfirmation
     public void Reset() => Interlocked.Exchange(ref _confirmed, 0);
 
     public bool Consume() => Interlocked.Exchange(ref _confirmed, 0) == 1;
+
+    /// <summary>
+    /// Spends the operator's confirmation and returns a fresh token for exactly one execution
+    /// attempt. Callers pass the token to the gate, so an attempt refused before the gate still
+    /// spends the confirmation and a retry needs a new one.
+    /// </summary>
+    public ProductionConfirmation? BeginAttempt() =>
+        Consume() ? new ProductionConfirmation(true) : null;
 }

@@ -34,6 +34,13 @@ public sealed class PowerShellDeploymentExecutor : ILiveDeploymentExecutor
         DeploymentAuthorization authorization,
         CancellationToken cancellationToken = default)
     {
+        // Spend the operator's confirmation as soon as an attempt starts, so a run refused before
+        // the safety gate (disabled executor, wrong authentication, discovery phase) cannot reuse it.
+        authorization = authorization with
+        {
+            ProductionConfirmed = authorization.ProductionConfirmed?.BeginAttempt()
+        };
+
         if (!_allowLiveExecution)
         {
             return Blocked("Live execution is disabled in this build. Set an approved executor profile to enable it.");

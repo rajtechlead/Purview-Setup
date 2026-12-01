@@ -46,6 +46,13 @@ public sealed class AuthenticationProvisioningService
         var steps = new List<ProvisioningStep>();
         string? createdApplicationId = null;
 
+        // Spend the operator's confirmation before validation, so a live request refused for a
+        // rule violation still spends it and a retry needs a new confirmation. Dry runs write
+        // nothing and leave the confirmation untouched.
+        var attemptConfirmation = request.DryRun
+            ? null
+            : authorization?.ProductionConfirmed?.BeginAttempt();
+
         try
         {
             Validate(request);
@@ -58,7 +65,7 @@ public sealed class AuthenticationProvisioningService
                 var productionUse = DisclaimerPolicy.Evaluate(
                     authorization?.Disclaimer,
                     authorization?.Environment ?? TenantEnvironment.Unknown,
-                    authorization?.ProductionConfirmed?.Consume() ?? false,
+                    attemptConfirmation?.IsConfirmed ?? false,
                     request.Operator,
                     _clock.UtcNow);
 

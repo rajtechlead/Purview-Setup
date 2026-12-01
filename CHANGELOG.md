@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (attempt-scoped production confirmation)
+
+- **Every live attempt now spends the production confirmation, even when it never reaches the safety gate.** `ProductionConfirmation.BeginAttempt` consumes the operator's confirmation and returns a fresh one-shot token for the gate. The deployment executor spends it on entry, so a run refused because live execution is disabled, the authentication mode is wrong or the phase is read-only cannot reuse the tick; the provisioning service spends it before request validation for live runs. Dry runs leave the confirmation untouched, and a retry always requires a new confirmation. TE-129 records the tests.
+
 ### Tested (secure coding and least privilege, SEC-05)
 
 - **The collector and SQL path are now checked, not just reviewed.** Tests prove the embedded compliance script exposes only read-only `Get-*` discovery plus certificate connection and local JSON output, rejects any tenant-mutating cmdlet, covers every discovery area and never accepts a credential or password. A hostile provider id round-trips through the store intact, and no `CommandText` in `src/` is interpolated. `SEC-05` is Tested with TE-128; the live cmdlets were still not run against a tenant.

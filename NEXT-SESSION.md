@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (94 Tested, 22 Implemented, 24 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 466 tests / 459 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 471 tests / 464 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,14 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 409 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 414 desktop passed, 7 skipped; 50 service passed.
+
+- **Attempt-scoped production confirmation.** `ProductionConfirmation.BeginAttempt` spends the operator's
+  confirmation and hands the safety gate a fresh one-shot token. The deployment executor spends it on
+  entry, so a run refused before the gate (disabled executor, wrong auth, discovery) still spends it; the
+  provisioning service spends it before validation for live runs, while dry runs leave it untouched. A
+  retry therefore always needs a new tick. Tests: `ProductionConfirmationTests`, plus the deployment and
+  provisioning refusal cases (TE-129).
 
 - **SEC-05 secure coding** now has direct proof: the compliance collector script exposes only `Get-*`
   discovery plus certificate connection and local JSON output, contains no tenant-mutating command, and

@@ -314,6 +314,35 @@ public class PhasedDeploymentTests
         Assert.Equal(1, runner.Calls);
     }
 
+    [Fact]
+    public async Task LiveExecutor_SpendsTheConfirmationEvenWhenRefusedBeforeTheGate()
+    {
+        var runner = new FakeRunner();
+        var executor = new PowerShellDeploymentExecutor(runner);
+        var confirmation = new ProductionConfirmation(true);
+        var authorization = Authorization(Acceptance(), TenantEnvironment.Production) with
+        {
+            ProductionConfirmed = confirmation
+        };
+
+        var refused = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(), authorization);
+
+        Assert.False(refused.Succeeded);
+        Assert.Equal(0, runner.Calls);
+        Assert.False(confirmation.IsConfirmed);
+
+        executor.SetLiveExecutionEnabled(true);
+        var retry = await executor.ExecuteAsync(
+            Plan(Operation("a", ModuleKey.Audit)), Execution(PhaseStatus.Approved),
+            CertificateAuth(), Tenant(), authorization);
+
+        Assert.False(retry.Succeeded);
+        Assert.Equal(0, runner.Calls);
+        Assert.Contains(retry.Log, line => line.Contains("production confirmation", StringComparison.OrdinalIgnoreCase));
+    }
+
     private static AuthConfiguration CertificateAuth() =>
         new(AuthMode.Certificate, "tenant", "client", "THUMB", null, null);
 

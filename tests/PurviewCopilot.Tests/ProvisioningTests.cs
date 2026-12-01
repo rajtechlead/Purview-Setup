@@ -240,6 +240,43 @@ public class ProvisioningTests
     }
 
     [Fact]
+    public async Task Provisioning_SpendsTheConfirmationEvenWhenTheRequestIsRefused()
+    {
+        var gateway = new FakeGateway();
+        var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
+        var confirmation = new ProductionConfirmation(true);
+        var authorization = new ProvisioningAuthorization(
+            TenantEnvironment.Production, Accepted(), confirmation);
+
+        var refused = await service.ProvisionAsync(Request(approver: "alice"), authorization);
+
+        Assert.False(refused.Succeeded);
+        Assert.Contains("Separation of duties", refused.Summary, StringComparison.Ordinal);
+        Assert.False(confirmation.IsConfirmed);
+        AssertNoGatewayWrites(gateway);
+
+        var retry = await service.ProvisionAsync(Request(), authorization);
+
+        Assert.False(retry.Succeeded);
+        Assert.Contains("production confirmation", retry.Summary, StringComparison.OrdinalIgnoreCase);
+        AssertNoGatewayWrites(gateway);
+    }
+
+    [Fact]
+    public async Task Provisioning_DryRunDoesNotSpendTheConfirmation()
+    {
+        var service = new AuthenticationProvisioningService(
+            new FakeGateway(), new FakeCertificates(), new FakeAudit(), new FakeClock());
+        var confirmation = new ProductionConfirmation(true);
+
+        var result = await service.ProvisionAsync(Request(dryRun: true), new ProvisioningAuthorization(
+            TenantEnvironment.Production, Accepted(), confirmation));
+
+        Assert.True(result.Succeeded);
+        Assert.True(confirmation.IsConfirmed);
+    }
+
+    [Fact]
     public void AppSettings_DoesNotPersistProductionConfirmation()
     {
         Assert.DoesNotContain(
