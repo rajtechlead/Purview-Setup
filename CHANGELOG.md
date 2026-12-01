@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (framework readiness, REP-05)
+
+- **Framework readiness now has direct coverage.** All seven required frameworks—ISO 27001, NIST CSF, CIS, SOC 2, HIPAA, GDPR and PCI-DSS—are present in the control catalog and produced by the mapper; coverage counts assessed controls, treats passing controls as covered and lists the rest as gaps. `REP-05` is Tested.
+
 ### Tested (deployment modes, DEP-01)
 
 - **All six required deployment modes now have direct proof.** Assessment, guided, one-click, custom, expert and greenfield are defined and each has its own operator-facing description; existing policy tests cover their distinct plan and selection behaviour. `DEP-01` is Tested.
