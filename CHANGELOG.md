@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (CIS Controls v8 mapping, SEC-03)
+
+- **The CIS review and the control catalog now have to agree.** `CisMappingTests` fails if a safeguard reviewed in `docs/03` §6 (3.13, 4.1, 5.4, 6.3, 6.5, 8.2) has no `CIS v8 X.Y` catalog reference, if a catalog reference is malformed, or if the references stop reaching the findings that reporting maps. `SEC-03` is Tested, and the stale "155 automated tests" line in `docs/10` was corrected to the current total.
+
 ### Tested (STRIDE threat model, SEC-09)
 
 - **The threat model now shows its STRIDE coverage and trust boundaries.** `docs/03` §5 gained a STRIDE column, a new Repudiation threat (operator denies an assessment, approval or export) mitigated by the audit chain, and a trust-boundary table covering the UI/CLI, local store, Graph, PowerShell, AI providers, Entra registration and collaboration service. `ThreatModelTests` requires every category, a mitigation and residual risk for each threat, unique ids, six boundaries with controls, and code-named mitigations that resolve to real types. `SEC-09` is Tested.

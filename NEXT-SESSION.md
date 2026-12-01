@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (99 Tested, 17 Implemented, 24 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 492 tests / 485 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (100 Tested, 16 Implemented, 24 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 495 tests / 488 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,12 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 435 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 438 desktop passed, 7 skipped; 50 service passed.
+
+- **SEC-03 CIS Controls mapping** now has direct proof: every safeguard named in `docs/03` §6
+  (3.13, 4.1, 5.4, 6.3, 6.5, 8.2) exists as a `CIS v8 X.Y` catalog reference, every catalog CIS
+  reference is well formed, and the references reach the findings that reporting maps. Tests:
+  `CisMappingTests` (3), TE-135. The stale "155 automated tests" line in `docs/10` was corrected.
 
 - **SEC-09 threat model** now has direct proof: `docs/03` §5 records 13 threats across all six STRIDE
   categories (the missing Repudiation threat was added), each with vector, impact, mitigation and
