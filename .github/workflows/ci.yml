@@ -48,6 +48,14 @@ jobs:
       - name: Collaboration service tests
         run: dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.csproj -c Release --logger "trx;LogFileName=service-test-results.trx"
 
+      # WPF smoke tests for the onboarding (GOV-01) and audit-insights (MON-05) pages. The project
+      # is deliberately outside the solution: Microsoft.WindowsDesktop.App does not exist on Linux,
+      # so a solution-wide run there would abort before the Windows-only skip could apply.
+      - name: UI smoke tests (onboarding and audit insights)
+        run: >
+          dotnet test tests/PurviewCopilot.UI.SmokeTests/PurviewCopilot.UI.SmokeTests.csproj
+          -c Release --logger "trx;LogFileName=ui-smoke-results.trx"
+
       - name: Publish
         run: >
           dotnet publish src/PurviewCopilot.UI/PurviewCopilot.UI.csproj
@@ -65,6 +73,7 @@ jobs:
           path: |
             tests/PurviewCopilot.Tests/TestResults/*.trx
             tests/PurviewCopilot.Service.Tests/TestResults/*.trx
+            tests/PurviewCopilot.UI.SmokeTests/TestResults/*.trx
           if-no-files-found: ignore
 
       - name: Install Inno Setup

@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (98 Tested, 16 Implemented, 26 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 495 tests / 488 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 497 tests / 490 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,7 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 438 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 440 desktop passed, 7 skipped; 50 service passed.
 
 - **GOV-01 and MON-05 returned to Simulated.** Their onboarding wizard and Audit Insights pages
   have state-machine and workspace tests, but the WPF pages were never rendered on Windows, so the
@@ -155,7 +155,20 @@
 
 - **GOV-01** now has a nine-question onboarding wizard page with a sandbox/recovery gate and six state-machine tests; the WPF page was not rendered on Windows.
 
+- **Windows WPF smoke suite added.** `tests/PurviewCopilot.UI.SmokeTests` lays out the onboarding
+  (`GOV-01`) and audit-insights (`MON-05`) pages off-screen with their real view models, requires
+  text and buttons in the visual tree, then exercises the walkthrough and filter commands. It is
+  deliberately outside the solution because `Microsoft.WindowsDesktop.App` is Windows-only; CI runs
+  it in its own Windows step and uploads `ui-smoke-results.trx`. Both rows stay Simulated until that
+  step is green on a real Windows run.
+
 ## First incomplete task
+
+**Run the Windows UI smoke step and then re-evaluate GOV-01 and MON-05.** Dispatch the `ci`
+workflow on `windows-latest`, confirm `UI smoke tests (onboarding and audit insights)` passes, and
+record the result. If both pages render and respond, promote `GOV-01` and `MON-05` to Tested with
+the smoke evidence; if they fail, keep them Simulated and record the failure. Do not claim this
+from Linux.
 
 **Compile and verify the EXE setup on Windows CI.** Run the `ci` workflow on `windows-latest`,
 confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced, install it on a clean

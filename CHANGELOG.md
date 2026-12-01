@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added (Windows WPF smoke suite)
+
+- **The two unrendered pages now have a real Windows check.** `tests/PurviewCopilot.UI.SmokeTests` hosts the onboarding and audit-insights views on an STA dispatcher with the application resources, lays them out off-screen, requires text and buttons in the visual tree, then exercises the walkthrough start/next/back commands and the audit filter bindings. The project stays outside the solution because `Microsoft.WindowsDesktop.App` does not exist on Linux; CI runs it in a dedicated Windows step and uploads the TRX. `GOV-01` and `MON-05` remain Simulated until that step is green.
+
 ### Changed (GOV-01 and MON-05 back to Simulated)
 
 - **Two WPF requirements were overclaimed as Tested.** `GOV-01` (onboarding wizard) and `MON-05` (Audit Insights) have state-machine and workspace tests, but their pages were never rendered on Windows. Both return to Simulated with the evidence kept and the rendering gap recorded; `GOV-02`, `REP-07` and `SRV-02` stay Tested.
