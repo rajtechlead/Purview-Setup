@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (custom AI providers, AIA-05)
+
+- **Custom APIs, endpoints and private LLMs now have direct proof.** A Custom provider uses its configured OpenAI-compatible endpoint and model, resolves its own environment key, sends the bearer request and parses the completion. `AIA-05` is Tested; the request ran against a stub handler.
+
 ### Tested (local AI providers, AIA-04)
 
 - **Local AI coverage now has direct proof.** Ollama ships as a local preset, and Ollama, LM Studio and Open WebUI all map to the OpenAI-compatible local adapter and probe the loopback `/models` endpoint without requiring an API key. `AIA-04` is Tested; the probe ran against a stub handler, not a live local model.

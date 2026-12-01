@@ -10,7 +10,33 @@ public class AiProviderCatalogTests
 {
     private sealed class Secrets : ISecretResolver
     {
-        public string? Resolve(string keyReference) => "test-key";
+        public List<string> Requested { get; } = new();
+
+        public string? Resolve(string keyReference)
+        {
+            Requested.Add(keyReference);
+            return "test-key";
+        }
+    }
+
+    private sealed class ChatHandler : HttpMessageHandler
+    {
+        public Uri? RequestUri { get; private set; }
+        public string? Authorization { get; private set; }
+        public string? Body { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            RequestUri = request.RequestUri;
+            Authorization = request.Headers.Authorization?.ToString();
+            Body = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    "{\"choices\":[{\"message\":{\"content\":\"private answer\"}}],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3}}")
+            };
+        }
     }
 
     private sealed class ModelsHandler : HttpMessageHandler
@@ -34,6 +60,27 @@ public class AiProviderCatalogTests
         Assert.Contains(providers, p => p.Id == "openai" && p.Kind == AiProviderKind.OpenAi);
         Assert.Contains(providers, p => p.Id == "anthropic" && p.Kind == AiProviderKind.Anthropic);
         Assert.Contains(providers, p => p.Id == "gemini" && p.Kind == AiProviderKind.Gemini);
+    }
+
+    [Fact]
+    public async Task CustomProvider_UsesConfiguredEndpointAndKey()
+    {
+        var handler = new ChatHandler();
+        var secrets = new Secrets();
+        var factory = new AiProviderFactory(new HttpClient(handler), secrets);
+        var descriptor = new AiProviderDescriptor(
+            "private-llm", "Private LLM", AiProviderKind.Custom, "https://llm.internal.example/v1",
+            "private-model", "PRIVATE_LLM_KEY", IsLocal: false, Enabled: true, Priority: 1,
+            InputCostPer1KTokens: 0, OutputCostPer1KTokens: 0, MaxContextTokens: 1_000);
+
+        var provider = Assert.IsType<OpenAiCompatibleProvider>(factory.Create(descriptor));
+        var response = await provider.CompleteAsync(new AiRequest("system", "user"));
+
+        Assert.Equal("private answer", response.Content);
+        Assert.Equal("https://llm.internal.example/v1/chat/completions", handler.RequestUri?.ToString());
+        Assert.Equal("Bearer test-key", handler.Authorization);
+        Assert.Contains("\"model\":\"private-model\"", handler.Body);
+        Assert.Equal(new[] { "PRIVATE_LLM_KEY" }, secrets.Requested);
     }
 
     [Fact]
