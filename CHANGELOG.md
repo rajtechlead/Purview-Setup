@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (AI provider coverage, AIA-03)
+
+- **Hosted AI provider coverage now has direct proof.** Azure OpenAI, OpenAI, Claude and Gemini presets exist, while the factory routes Claude and Gemini to native adapters and OpenAI-compatible kinds—including DeepSeek, Grok and OpenRouter—to the compatible adapter. `AIA-03` is Tested at the unit level; no live provider call was made.
+
 ### Added (certificate warning setting)
 
 - **The certificate expiry warning window is editable in Settings.** Operators can change `CertificateExpiryWarningDays` without editing stored JSON; the value is loaded with the rest of the settings, updates the warning immediately, and is persisted through the normal Save path. A SQLite round-trip test covers load and save.

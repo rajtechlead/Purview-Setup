@@ -20,10 +20,12 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (76 Tested, 37 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 430 tests / 423 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (77 Tested, 36 Implemented, 27 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 432 tests / 425 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 373 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 375 desktop passed, 7 skipped; 50 service passed.
+
+- **AIA-03 hosted AI providers** are now covered by catalog and factory tests: required presets exist and the native/OpenAI-compatible kinds map to the correct adapters. `AIA-03` is Tested; no live provider call was made.
 
 - **REP-05 framework readiness** now has direct proof that all seven required frameworks are present in the control catalog and produced by the mapper, and that coverage counts assessed controls and lists gaps. `REP-05` is Tested.
 
