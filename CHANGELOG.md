@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (Settings load/save seams)
+
+- **The approval quorum and AI provider list no longer map settings inside the view model.** `ApprovalQuorumEditor` loads the persisted policy and writes a validated one back (an invalid stage throws before the document is touched); `AiProviderListEditor` normalises both directions and applies the enable flags, so the persisted priority order is the orchestrator's auto-switch order. `SettingsEditorTests` (8) prove load, save, round-trip and rejection without a WPF host. TE-137/TE-138.
+
 ### Tested (NIST SSDF mapping, SEC-04)
 
 - **The SSDF mapping now matches SSDF v1.1.** `docs/10` §2 gained the missing PO.4 (security check criteria, mapped to the release gates and sign-off table) and a note that PW.3 was removed in v1.1 and folded into PO.1.3 and PW.4.4, so the mapping no longer claims a practice that no longer exists. Workflow evidence now uses full paths. `SsdfMappingTests` requires all 19 practices once, the removal note, and that every cited file exists. `SEC-04` is Tested; the record remains self-attestation, not independent certification.

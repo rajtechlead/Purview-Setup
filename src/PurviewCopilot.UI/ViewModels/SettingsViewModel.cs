@@ -8,6 +8,7 @@ using PurviewCopilot.Application.Ai;
 using PurviewCopilot.Application.Approvals;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Safety;
+using PurviewCopilot.Application.Settings;
 using PurviewCopilot.Application.Updates;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
@@ -60,6 +61,8 @@ public sealed class SettingsViewModel : PageViewModel
     private string _provisionRollback = string.Empty;
     private AppSettings _settings = AppSettings.CreateDefault();
     private readonly CertificateExpiryWarningWindow _certificateWarningWindow = new();
+    private readonly ApprovalQuorumEditor _quorumEditor = new();
+    private readonly AiProviderListEditor _providerEditor = new();
     private UpdateManifest? _updateManifest;
 
     private string _tenantId = string.Empty;
@@ -306,9 +309,10 @@ public sealed class SettingsViewModel : PageViewModel
         CloudAiEnabled = _settings.CloudAiEnabled;
         OfflineMode = _settings.OfflineMode;
         RequirePromptReview = _settings.RequirePromptReview;
-        SecurityApprovals = _settings.ApprovalPolicy.SecurityApprovals;
-        ComplianceApprovals = _settings.ApprovalPolicy.ComplianceApprovals;
-        CabApprovals = _settings.ApprovalPolicy.CabApprovals;
+        _quorumEditor.Load(_settings);
+        SecurityApprovals = _quorumEditor.SecurityApprovals;
+        ComplianceApprovals = _quorumEditor.ComplianceApprovals;
+        CabApprovals = _quorumEditor.CabApprovals;
         SelectedEnvironment = _settings.Environment;
         SandboxValidated = _settings.SandboxValidated;
         ExceptionDocumented = _settings.ExceptionDocumented;
@@ -321,7 +325,7 @@ public sealed class SettingsViewModel : PageViewModel
         KeyVaultSecretName = string.IsNullOrWhiteSpace(_settings.KeyVaultSecretName) ? "purview-copilot-cert" : _settings.KeyVaultSecretName;
 
         Providers.Clear();
-        foreach (var provider in AiProviderSequence.Normalize(_settings.Providers))
+        foreach (var provider in _providerEditor.Load(_settings))
         {
             Providers.Add(new AiProviderRow(provider));
         }
@@ -397,9 +401,10 @@ public sealed class SettingsViewModel : PageViewModel
             _settings.OfflineMode = OfflineMode;
             _settings.RequirePromptReview = RequirePromptReview;
 
-            var policy = new ApprovalPolicy(SecurityApprovals, ComplianceApprovals, CabApprovals);
-            policy.Validate();
-            _settings.ApprovalPolicy = policy;
+            _quorumEditor.SecurityApprovals = SecurityApprovals;
+            _quorumEditor.ComplianceApprovals = ComplianceApprovals;
+            _quorumEditor.CabApprovals = CabApprovals;
+            _quorumEditor.Save(_settings);
 
             _settings.Environment = SelectedEnvironment;
             _settings.SandboxValidated = SandboxValidated;
@@ -409,9 +414,7 @@ public sealed class SettingsViewModel : PageViewModel
             _settings.KeyVaultUri = string.IsNullOrWhiteSpace(KeyVaultUri) ? null : KeyVaultUri.Trim();
             _settings.KeyVaultSecretName = string.IsNullOrWhiteSpace(KeyVaultSecretName) ? null : KeyVaultSecretName.Trim();
 
-            _settings.Providers = AiProviderSequence
-                .Normalize(Providers.Select(p => p.Descriptor with { Enabled = p.Enabled }))
-                .ToList();
+            _providerEditor.Save(_settings, Providers.Select(p => p.Descriptor with { Enabled = p.Enabled }));
 
             await _settingsStore.SaveAsync(_settings).ConfigureAwait(true);
             Status = "Settings saved. The lab client secret is protected with Windows DPAPI; AI provider keys are read from environment variables only.";
