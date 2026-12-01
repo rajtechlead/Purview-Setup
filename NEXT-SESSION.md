@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (93 Tested, 23 Implemented, 24 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 460 tests / 453 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (94 Tested, 22 Implemented, 24 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 466 tests / 459 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,13 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 403 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 409 desktop passed, 7 skipped; 50 service passed.
+
+- **SEC-05 secure coding** now has direct proof: the compliance collector script exposes only `Get-*`
+  discovery plus certificate connection and local JSON output, contains no tenant-mutating command, and
+  queries every discovery area. SQL is parameterised (hostile values round-trip and no `CommandText` is
+  interpolated), report writers escape output and the setup stays per-user. The live cmdlets were still
+  not run against a tenant.
 
 - **HLP-01/HLP-02 help center** now has direct proof: the articles and their search moved into
   `HelpCatalog`, with 12 beginner topics covering every named subject plus scoring and the privacy guard,

@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (secure coding and least privilege, SEC-05)
+
+- **The collector and SQL path are now checked, not just reviewed.** Tests prove the embedded compliance script exposes only read-only `Get-*` discovery plus certificate connection and local JSON output, rejects any tenant-mutating cmdlet, covers every discovery area and never accepts a credential or password. A hostile provider id round-trips through the store intact, and no `CommandText` in `src/` is interpolated. `SEC-05` is Tested with TE-128; the live cmdlets were still not run against a tenant.
+
 ### Tested (help center and search, HLP-01/HLP-02)
 
 - **The help center content and its search are now proved outside WPF.** `HelpCatalog` owns the 12 beginner articles, the glossary, learning path and labs, and a case-insensitive filter over title, category and body. Tests cover every required subject, the extra sections, title/category/body matches, blank queries and no-match results. `HLP-01` and `HLP-02` are Tested with TE-127; the Help Center page itself was not rendered on Windows.
