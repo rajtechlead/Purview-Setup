@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (100 Tested, 14 Implemented, 26 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 512 tests / 505 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 513 tests / 506 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,7 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 455 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 456 desktop passed, 7 skipped; 50 service passed.
 
 - **GOV-01 and MON-05 returned to Simulated.** Their onboarding wizard and Audit Insights pages
   have state-machine and workspace tests, but the WPF pages were never rendered on Windows, so the
@@ -154,6 +154,12 @@
 - **MON-05 Audit Insights WPF slice** now has import/preview/column mapping, streamed CSV and JSON reading, combined filters, finding and top-row drill-down, encrypted SQLite import history, Markdown/CSV exports and a new navigation page. The page compiled but was not rendered on Windows.
 
 - **GOV-01** now has a nine-question onboarding wizard page with a sandbox/recovery gate and six state-machine tests; the WPF page was not rendered on Windows.
+
+- **Help Center extraction reviewed (HLP-02).** The 12 articles, glossary, learning path and labs
+  moved byte-for-byte and the filter semantics are unchanged. The view model's duplicate static
+  topic list and its unused apply-filter command were removed; a guard fails if the UI assembly
+  defines `HelpTopic` again or copies article text. TE-140. The page itself is still unrendered
+  here.
 
 - **OWASP Top 10 / ASVS review now guarded (SEC-02).** All ten risks are mapped once, every ASVS
   entry has an explicit status, and the Gemini query-string key is recorded as partial (S-03)

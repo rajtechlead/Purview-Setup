@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Windows.Input;
 using PurviewCopilot.Application.Guidance;
 using PurviewCopilot.UI.Mvvm;
 
@@ -12,8 +11,7 @@ public sealed class HelpViewModel : PageViewModel
 
     public HelpViewModel()
     {
-        _selected = Topics.FirstOrDefault();
-        ApplyFilterCommand = new RelayCommand(ApplyFilter);
+        _selected = HelpCatalog.Topics.FirstOrDefault();
     }
 
     public override string Title => "Help Center";
@@ -32,10 +30,6 @@ public sealed class HelpViewModel : PageViewModel
         get => _selected;
         set => SetProperty(ref _selected, value);
     }
-
-    public ICommand ApplyFilterCommand { get; }
-
-    public static IReadOnlyList<HelpTopic> Topics => HelpCatalog.Topics;
 
     public void ApplyFilter()
     {

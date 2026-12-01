@@ -63,4 +63,35 @@ public class HelpCatalogTests
     {
         Assert.Empty(HelpCatalog.Filter("no-topic-matches-this-anywhere"));
     }
+
+    [Fact]
+    public void ViewModel_KeepsNoSecondCopyOfTheCatalog()
+    {
+        var root = FindRepositoryRoot();
+        var viewModel = File.ReadAllText(Path.Combine(
+            root, "src", "PurviewCopilot.UI", "ViewModels", "HelpViewModel.cs"));
+
+        Assert.DoesNotContain("new HelpTopic(", viewModel);
+        Assert.Contains("HelpCatalog.Filter(", viewModel);
+
+        var uiSources = Directory.EnumerateFiles(
+                Path.Combine(root, "src", "PurviewCopilot.UI"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") &&
+                           !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Select(File.ReadAllText);
+
+        Assert.DoesNotContain(uiSources, source => source.Contains("record HelpTopic", StringComparison.Ordinal));
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "PurviewGovernanceCopilot.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        return directory!.FullName;
+    }
 }

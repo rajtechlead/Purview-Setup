@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (Help Center extraction reviewed)
+
+- **The `HelpCatalog` extraction was re-reviewed and tidied.** All 12 articles moved byte-for-byte and the blank/no-match/case-insensitive filter semantics are unchanged, so Help Center behaviour is preserved. `HelpViewModel` lost its duplicate static `Topics` list and its unused `ApplyFilterCommand`; a guard test now fails if the UI assembly defines `HelpTopic` again or copies article text back into the view model. TE-140. The page remains unrendered on this host.
+
 ### Tested (OWASP Top 10 and ASVS review, SEC-02)
 
 - **The OWASP/ASVS review is now held to its claim.** `docs/03` §6 maps all ten Top 10 (2021) risks once with relevance and handling, and every selected ASVS 4.0 entry states `satisfied` or `partial`. The Gemini API key in the query string was labelled satisfied with an exception; it is now honestly `partial` against 8.3.1 and cites finding S-03. `OwaspAsvsTests` (4) enforces the categories, the statuses, that rule, and that cited symbols still exist. `SEC-02` is Tested; this remains a self-assessment, with no DAST or penetration test.
