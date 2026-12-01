@@ -163,3 +163,27 @@ These are tracked in the roadmap; none blocks read-only assessment use.
 - [ ] Restrict who can run the tool to a governance workstation; it holds assessment evidence.
 - [ ] Back up `%LOCALAPPDATA%\PurviewGovernanceCopilot` before upgrades.
 - [ ] Review the 30-day certificate warning monthly.
+
+## 9. Guidance provenance
+
+The design was reviewed against the guidance below on 1 December 2026. References are attached
+statically to each control in `ModuleCatalog.cs`; the application never fetches guidance at run
+time, so an assessment works offline and its evidence is reproducible.
+
+| Source | Where it is applied |
+| --- | --- |
+| Microsoft Learn — Microsoft Purview documentation | Module scope for information protection, DLP, retention, audit, insider risk and eDiscovery controls |
+| Microsoft Learn — Microsoft Entra ID documentation | App-only certificate registration, role guidance, PIM and conditional-access checks |
+| Microsoft Graph documentation | Permission set, collection endpoints and typed REST calls |
+| Microsoft Security Copilot documentation | Copilot governance controls and the decision not to claim a Copilot API integration (`AIA-02`) |
+| ISO 27001 and ISO 27701 | Information security and privacy control references per finding |
+| ISO 42001 and NIST AI RMF | AI governance, inventory and prompt-protection controls |
+| NIST CSF and NIST 800-53 | Detect, identify, protect and respond references per finding |
+| CIS Controls v8 | Safeguard references for audit, access and data controls |
+| SOC 2 | Trust-services criteria for monitoring and retention controls |
+| HIPAA, GDPR and PCI-DSS | Regulated-data references for encryption, retention and audit-log controls |
+| OWASP Top 10, OWASP ASVS and OWASP LLM Top 10 | Application-security and AI-prompt controls |
+
+`DesignGuidanceTests` fails if a control loses its framework reference, if a reference falls outside
+this reviewed set, if a required framework is no longer mapped, or if a source disappears from
+this section.

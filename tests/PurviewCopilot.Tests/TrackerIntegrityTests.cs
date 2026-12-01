@@ -349,6 +349,44 @@ public class TrackerIntegrityTests
     }
 
     [Fact]
+    public void EveryCurrentStatusClaimMatchesTheTracker()
+    {
+        var statuses = Requirements().ToDictionary(r => r["id"], r => r["status"], StringComparer.OrdinalIgnoreCase);
+        var claim = new System.Text.RegularExpressions.Regex(
+            @"((?:`[A-Z]{2,3}-\d{2}`(?:\s*(?:,|and)\s*)?)+)\s*(?:is|are|remains?|moved to|→)\s+(Tested|Implemented|Simulated|Partial|Unsupported|Blocked)\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+        var documents = Directory
+            .GetFiles(Path.Combine(Root, "docs"), "*.md", SearchOption.AllDirectories)
+            .Concat(new[]
+            {
+                Path.Combine(Root, "CHANGELOG.md"),
+                Path.Combine(Root, "NEXT-SESSION.md"),
+                Path.Combine(Root, "README.md")
+            });
+
+        var claims = 0;
+        foreach (var file in documents)
+        {
+            var text = File.ReadAllText(file);
+            foreach (System.Text.RegularExpressions.Match match in claim.Matches(text))
+            {
+                var stated = match.Groups[2].Value;
+                foreach (System.Text.RegularExpressions.Match id in System.Text.RegularExpressions.Regex.Matches(
+                             match.Groups[1].Value, @"[A-Z]{2,3}-\d{2}"))
+                {
+                    if (!statuses.TryGetValue(id.Value, out var actual)) continue;
+                    claims++;
+                    Assert.True(actual.Equals(stated, StringComparison.OrdinalIgnoreCase),
+                        $"{Path.GetFileName(file)} says {id.Value} is {stated}, but the tracker says {actual}.");
+                }
+            }
+        }
+
+        Assert.True(claims > 0, "No current-status claims were found to check.");
+    }
+
+    [Fact]
     public void EveryRequirementCarriesOwnerReviewDateAndPriority()
     {
         foreach (var row in Requirements())

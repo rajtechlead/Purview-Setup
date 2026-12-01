@@ -4,6 +4,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (design guidance provenance, PLT-04)
+
+- **Every control now proves its published-guidance grounding.** `DesignGuidanceTests` evaluates the whole `ModuleCatalog` against the demo snapshot and fails if a control has no framework reference, if a reference falls outside the reviewed set, or if one of the seven required frameworks stops being mapped. `docs/03` gained a guidance-provenance section naming every source (Microsoft Learn, Purview, Entra, Graph, Security Copilot, ISO 27001/27701/42001, NIST, CIS v8, SOC 2, HIPAA, GDPR, PCI-DSS, OWASP) and a test keeps it there. No live guidance retrieval is built in. `PLT-04` is Tested.
+
+### Fixed (stale status claim)
+
+- **A status sentence now matches the tracker again.** The open-item-ledger entry said `REP-07` and `GOV-02` "moved to Implemented"; both are Tested, so the sentence now records that they were briefly Implemented and were later promoted back. `TrackerIntegrityTests` also checks every current-status claim in the documentation against the requirements file, so the six AIA-*/REP-05/DEP-01/SAF-04 statements stay aligned.
+
 ### Changed (attempt-scoped production confirmation)
 
 - **Every live attempt now spends the production confirmation, even when it never reaches the safety gate.** `ProductionConfirmation.BeginAttempt` consumes the operator's confirmation and returns a fresh one-shot token for the gate. The deployment executor spends it on entry, so a run refused because live execution is disabled, the authentication mode is wrong or the phase is read-only cannot reuse the tick; the provisioning service spends it before request validation for live runs. Dry runs leave the confirmation untouched, and a retry always requires a new confirmation. TE-129 records the tests.
@@ -130,7 +138,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added (open-item ledger)
 
-- **Every Partial, Unsupported and Blocked requirement now has one place that says what is real and what is missing.** `docs/project/trackers/08-completion-ledger.md` records the exact blocker for each of the 12 Partial, 7 Unsupported and 1 Blocked requirement, and a tracker test fails if the ledger and the requirement file disagree. `REP-07` and `GOV-02` moved to Implemented: their code and unit tests were complete and only a Windows UI run was outstanding.
+- **Every Partial, Unsupported and Blocked requirement now has one place that says what is real and what is missing.** `docs/project/trackers/08-completion-ledger.md` records the exact blocker for each of the 12 Partial, 7 Unsupported and 1 Blocked requirement, and a tracker test fails if the ledger and the requirement file disagree. `REP-07` and `GOV-02` were recorded as Implemented at that point because their code and unit tests were complete and only a Windows UI run was outstanding; the later status audit promoted both back to Tested.
 
 ### Added (release publication)
 

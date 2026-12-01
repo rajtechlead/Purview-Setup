@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (94 Tested, 22 Implemented, 24 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 471 tests / 464 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (95 Tested, 21 Implemented, 24 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 476 tests / 469 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,17 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 414 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 419 desktop passed, 7 skipped; 50 service passed.
+
+- **PLT-04 design guidance** now has direct proof: every `ModuleCatalog` control evaluates on the demo
+  snapshot and carries at least one framework reference from the reviewed set, all seven required
+  frameworks are mapped, `docs/03` §9 records the guidance provenance, and no code retrieves guidance
+  at run time. Tests: `DesignGuidanceTests` (4), TE-130. No tenant is required.
+
+- **Status claims reconciled.** At that point the tracker had 94 requirements in the Tested state and 22 in Implemented; AIA-03, AIA-04, AIA-05,
+  REP-05, DEP-01 and SAF-04 are Tested and the notes describing them as Tested are accurate. One stale
+  CHANGELOG sentence that said `REP-07` and `GOV-02` "moved to Implemented" was corrected, and
+  `TrackerIntegrityTests` now fails when a current-status claim in any document disagrees with the tracker.
 
 - **Attempt-scoped production confirmation.** `ProductionConfirmation.BeginAttempt` spends the operator's
   confirmation and hands the safety gate a fresh one-shot token. The deployment executor spends it on
