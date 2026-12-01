@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (repository, factory and strategy patterns, ARC-10)
+
+- **The claimed patterns are now checked rather than asserted.** `PatternTests` proves that one `SqliteStore` adapter satisfies all ten persistence ports, that `AiProviderFactory` returns an `IAiProvider` strategy for every provider kind, that all 16 modules are assessed through `IModule`, and that the ports stay in Application while the adapters live in Infrastructure with no reverse reference. `ARC-10` is Tested.
+
 ### Tested (design guidance provenance, PLT-04)
 
 - **Every control now proves its published-guidance grounding.** `DesignGuidanceTests` evaluates the whole `ModuleCatalog` against the demo snapshot and fails if a control has no framework reference, if a reference falls outside the reviewed set, or if one of the seven required frameworks stops being mapped. `docs/03` gained a guidance-provenance section naming every source (Microsoft Learn, Purview, Entra, Graph, Security Copilot, ISO 27001/27701/42001, NIST, CIS v8, SOC 2, HIPAA, GDPR, PCI-DSS, OWASP) and a test keeps it there. No live guidance retrieval is built in. `PLT-04` is Tested.
