@@ -80,22 +80,36 @@ Residual risk: regex detection is not a DLP engine. Free-text descriptions that 
 
 ## 5. Threat model (STRIDE)
 
-| ID | Threat | Vector | Impact | Mitigation | Residual |
-| --- | --- | --- | --- | --- | --- |
-| T-01 | Prompt exfiltration of tenant data | AI provider request | Data breach | Local detection, tokenization, review, audit, offline mode | Medium — pattern-based detection |
-| T-02 | Credential theft from workstation | Local malware reading DB/env | Tenant compromise | No keys in DB; cert key in CNG store; per-user install; no elevation | Medium — user-session compromise is out of scope |
-| T-03 | Malicious change plan applied | Crafted operation payload | Tenant outage | Live apply disabled; simulation; 3-stage approval; backup; destructive flag | Low in this build |
-| T-04 | Approval bypass | UI or direct DB edit | Unauthorised change | State machine rejects invalid transitions; history append-only; plan state mirrored | Medium — local DB is user-writable |
-| T-05 | Prompt injection via assessed content | Crafted display name in context | Misleading AI output | AI output is advisory only; no tool execution from model output; prompts instruct not to invent facts | Low |
-| T-06 | Supply-chain compromise | NuGet dependency | Code execution | Two dependencies only, pinned versions, CI vulnerability scan, no post-install scripts | Medium |
-| T-07 | Tampering with reports/evidence | Local file edit | False compliance evidence | Reports are derived, not authoritative; audit log records generation; evidence store is external | Medium |
-| T-08 | TLS interception | Malicious proxy | Token/credential theft | Platform TLS validation, no custom callback disabling validation | Low |
-| T-09 | Over-broad permissions | App registration | Excess read access | Documented minimum permissions; read-only scopes; no write Graph scopes requested | Low |
-| T-10 | Denial of service by huge exports | Large tenant | UI freeze | Payload caps on lists, report size bounded by findings (48), async UI operations | Low |
-| T-11 | Stale certificate | Expiry | Assessment outage | 30-day warning, rotation without gap, thumbprint validation | Low |
-| T-12 | Log leakage | Exception text | Secret disclosure | `ScrubForLog`, truncated provider bodies, no tokens in audit | Low |
+Every threat carries its STRIDE category, so a missing category is visible rather than implied.
+
+| ID | STRIDE | Threat | Vector | Impact | Mitigation | Residual |
+| --- | --- | --- | --- | --- | --- | --- |
+| T-01 | Information disclosure | Prompt exfiltration of tenant data | AI provider request | Data breach | Local detection, tokenization, review, audit, offline mode | Medium — pattern-based detection |
+| T-02 | Spoofing | Credential theft from workstation | Local malware reading DB/env | Tenant compromise | No keys in DB; cert key in CNG store; per-user install; no elevation | Medium — user-session compromise is out of scope |
+| T-03 | Tampering | Malicious change plan applied | Crafted operation payload | Tenant outage | Live apply disabled; simulation; 3-stage approval; backup; destructive flag | Low in this build |
+| T-04 | Elevation of privilege | Approval bypass | UI or direct DB edit | Unauthorised change | State machine rejects invalid transitions; history append-only; plan state mirrored | Medium — local DB is user-writable |
+| T-05 | Tampering | Prompt injection via assessed content | Crafted display name in context | Misleading AI output | AI output is advisory only; no tool execution from model output; prompts instruct not to invent facts | Low |
+| T-06 | Tampering | Supply-chain compromise | NuGet dependency | Code execution | Two dependencies only, pinned versions, CI vulnerability scan, no post-install scripts | Medium |
+| T-07 | Tampering | Tampering with reports/evidence | Local file edit | False compliance evidence | Reports are derived, not authoritative; audit log records generation; evidence store is external | Medium |
+| T-08 | Information disclosure | TLS interception | Malicious proxy | Token/credential theft | Platform TLS validation, no custom callback disabling validation | Low |
+| T-09 | Elevation of privilege | Over-broad permissions | App registration | Excess read access | Documented minimum permissions; read-only scopes; no write Graph scopes requested | Low |
+| T-10 | Denial of service | Denial of service by huge exports | Large tenant | UI freeze | Payload caps on lists, report size bounded by findings (48), async UI operations | Low |
+| T-11 | Denial of service | Stale certificate | Expiry | Assessment outage | 30-day warning, rotation without gap, thumbprint validation | Low |
+| T-12 | Information disclosure | Log leakage | Exception text | Secret disclosure | `ScrubForLog`, truncated provider bodies, no tokens in audit | Low |
+| T-13 | Repudiation | Operator denies an assessment, approval or export | Shared workstation account | Disputed audit trail | Append-only SHA-256 audit chain, user and timestamp per entry, `IAuditLog.VerifyAsync` detects edits | Medium — a shared Windows account is not distinguishable |
 
 Out of scope: physical access, compromised administrator account, malicious Microsoft 365 tenant configuration, and attacks requiring code execution on the workstation.
+
+### Trust boundaries
+
+| Boundary | What crosses it | Control |
+| --- | --- | --- |
+| Desktop UI and CLI ↔ local store | Assessments, plans, approvals, settings, audit entries | Per-user DPAPI-protected payloads in `%LOCALAPPDATA%`; SQLite file is user-writable (gap S-08) |
+| Application ↔ Microsoft Graph | Read-only tenant configuration and directory objects | Certificate credential, `Organization.Read.All`-class scopes, HTTPS only |
+| Application ↔ Security & Compliance PowerShell | Discovery cmdlets and the gated phase script | Static read-only collector; live execution disabled by default and gated |
+| Application ↔ AI providers | Sanitized prompt text only | Privacy guard, review-before-send, offline mode, HTTPS or loopback |
+| Application ↔ Entra app registration | App, service principal, certificate, role assignment | Three-stage approval, separation of duties, audit |
+| Desktop UI and CLI ↔ collaboration service | Typed HTTP requests with `If-Match` and bearer tokens | Service authentication, tenant scoping, role checks (`SRV-07` still local-only) |
 
 ## 6. Security review against standards
 

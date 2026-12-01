@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (STRIDE threat model, SEC-09)
+
+- **The threat model now shows its STRIDE coverage and trust boundaries.** `docs/03` §5 gained a STRIDE column, a new Repudiation threat (operator denies an assessment, approval or export) mitigated by the audit chain, and a trust-boundary table covering the UI/CLI, local store, Graph, PowerShell, AI providers, Entra registration and collaboration service. `ThreatModelTests` requires every category, a mitigation and residual risk for each threat, unique ids, six boundaries with controls, and code-named mitigations that resolve to real types. `SEC-09` is Tested.
+
 ### Fixed (status regression guard)
 
 - **A passing test can no longer sit under an Implemented label.** `TrackerIntegrityTests` now fails when a requirement has a passing evidence row but is labelled Implemented, unless its verification is build-, document-, CI- or definition-level, and fails outright when an Implemented row's verification claims unit- or integration-tested proof. This is the 9c689b6 shape, where a count update flipped six verified requirements back to Implemented; a simulated flip of PLT-04 was rejected before the file was restored.
