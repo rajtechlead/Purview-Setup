@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Tested (secondary authentication modes, AUT-09/AUT-10)
+
+- **Managed identity and interactive sign-in now have direct proof.** `EntraTokenProvider` builds a system- or user-assigned `ManagedIdentityCredential` and an `InteractiveBrowserCredential` with the loopback redirect without needing certificate or secret material, still requires valid tenant and client ids, and fails closed on an unsupported mode. `AUT-09` and `AUT-10` are Tested with TE-124. No token was acquired and no tenant was contacted; client-secret DPAPI storage (`AUT-11`) remains Windows-only and unverified here.
+
 ### Changed (tracker status audit)
 
 - **Five requirements with existing proof were reclassified as Tested.** `GOV-02` and `REP-07` moved from Implemented, and `SRV-02`, `GOV-01` and `MON-05` from Simulated, because their existing tests (TE-46, TE-48, TE-32/41/49, TE-50/108 and TE-102/109/110) assert the acceptance criteria. Rows whose proof still depends on a live tenant, a sovereign cloud, a compiled setup or the real collector were left unchanged. The WPF pages for the onboarding and audit-insights workspaces compiled but were still not rendered on Windows. Counts are now 88 Tested, 28 Implemented, 24 Simulated, 8 Partial, 10 Unsupported, 1 Blocked of 159.

@@ -20,9 +20,15 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (88 Tested, 28 Implemented, 24 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 443 tests / 436 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (90 Tested, 26 Implemented, 24 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 448 tests / 441 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
+
+- **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
+  system- or user-assigned credential without certificate material, interactive sign-in builds the
+  loopback browser credential, and both still reject invalid tenant/client ids while an unsupported
+  mode fails closed. Tests: `AuthModeTests` (5). No token was acquired and no tenant was contacted;
+  `AUT-11` (client-secret DPAPI at rest) remains Implemented because its proof is Windows-only.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from
