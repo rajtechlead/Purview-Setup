@@ -57,6 +57,7 @@ public sealed class DeploymentViewModel : PageViewModel
     private string _phaseApproverRole = "Change Manager";
     private bool _phaseRiskAccepted;
     private bool _phaseWhatIfAcknowledged;
+    private readonly ProductionConfirmation _productionConfirmation = new();
     private string _phaseStatusText = "No phase prepared.";
     private string _phaseLog = string.Empty;
     private DeploymentMode _mode = DeploymentMode.GuidedDeployment;
@@ -154,6 +155,16 @@ public sealed class DeploymentViewModel : PageViewModel
     public string PhaseApproverRole { get => _phaseApproverRole; set => SetProperty(ref _phaseApproverRole, value); }
     public bool PhaseRiskAccepted { get => _phaseRiskAccepted; set => SetProperty(ref _phaseRiskAccepted, value); }
     public bool PhaseWhatIfAcknowledged { get => _phaseWhatIfAcknowledged; set => SetProperty(ref _phaseWhatIfAcknowledged, value); }
+    public bool PhaseProductionConfirmed
+    {
+        get => _productionConfirmation.IsConfirmed;
+        set
+        {
+            if (value) _productionConfirmation.Confirm();
+            else _productionConfirmation.Reset();
+            Raise();
+        }
+    }
     public string PhaseStatusText { get => _phaseStatusText; private set => SetProperty(ref _phaseStatusText, value); }
     public string PhaseLog { get => _phaseLog; private set => SetProperty(ref _phaseLog, value); }
 
@@ -424,7 +435,7 @@ public sealed class DeploymentViewModel : PageViewModel
             var settings = await _settings.LoadAsync().ConfigureAwait(true);
 
             var use = DisclaimerPolicy.Evaluate(
-                settings.Disclaimer, settings.Environment, settings.ProductionConfirmed, Actor,
+                settings.Disclaimer, settings.Environment, _productionConfirmation.IsConfirmed, Actor,
                 DateTimeOffset.UtcNow);
             if (!use.Allowed)
             {
@@ -460,7 +471,7 @@ public sealed class DeploymentViewModel : PageViewModel
                 Actor: Actor,
                 EvaluatedAtUtc: _clock.UtcNow,
                 Environment: settings.Environment,
-                ProductionConfirmed: settings.ProductionConfirmed);
+                ProductionConfirmed: _productionConfirmation);
 
             var result = await _liveExecutor.ExecuteAsync(Plan, _phaseExecution, settings.Auth, tenant, authorization)
                 .ConfigureAwait(true);
@@ -488,6 +499,7 @@ public sealed class DeploymentViewModel : PageViewModel
         }
         finally
         {
+            PhaseProductionConfirmed = false;
             Busy = false;
             RefreshPhaseCommands();
         }

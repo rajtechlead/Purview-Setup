@@ -261,7 +261,6 @@ public sealed record AppSettings
     public Safety.DisclaimerAcceptance? Disclaimer { get; set; }
     public bool SandboxValidated { get; set; }
     public bool ExceptionDocumented { get; set; }
-    public bool ProductionConfirmed { get; set; }
 
     /// <summary>Optional monthly price per seat, keyed by SKU part number, for licence opportunity values.</summary>
     public Dictionary<string, double> LicensePrices { get; set; } = new();

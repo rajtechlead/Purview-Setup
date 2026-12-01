@@ -20,10 +20,10 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (79 Tested, 34 Implemented, 27 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 434 tests / 427 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (73 Tested, 40 Implemented, 27 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 437 tests / 430 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
-- Verified: zero-warning Release build; 377 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 380 desktop passed, 7 skipped; 50 service passed.
 
 - **AIA-05 custom AI providers** now have direct proof: a Custom provider uses its configured endpoint/model, resolves its own key reference and parses the completion. `AIA-05` is Tested; the request used a stub handler.
 

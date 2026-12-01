@@ -359,7 +359,7 @@ public class PhasedDeploymentTests
         new(true, true, true, true, true, true, true, true,
             DriftRecheckPerformed: true, Disclaimer: disclaimer, Actor: "alice",
             EvaluatedAtUtc: DateTimeOffset.UtcNow, Environment: environment,
-            ProductionConfirmed: productionConfirmed);
+            ProductionConfirmed: new ProductionConfirmation(productionConfirmed));
 
     private static DisclaimerAcceptance Acceptance(bool sandboxValidated = true, bool exceptionDocumented = false) =>
         new(DisclaimerPolicy.Version, "alice", DateTimeOffset.UtcNow.AddMinutes(-1),

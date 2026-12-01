@@ -8,7 +8,7 @@ namespace PurviewCopilot.Application.Auth;
 public sealed record ProvisioningAuthorization(
     TenantEnvironment Environment,
     DisclaimerAcceptance? Disclaimer,
-    bool ProductionConfirmed);
+    ProductionConfirmation? ProductionConfirmed);
 
 /// <summary>
 /// Guided, one-click and MSP onboarding: creates the Entra application, service principal,
@@ -58,7 +58,7 @@ public sealed class AuthenticationProvisioningService
                 var productionUse = DisclaimerPolicy.Evaluate(
                     authorization?.Disclaimer,
                     authorization?.Environment ?? TenantEnvironment.Unknown,
-                    authorization?.ProductionConfirmed ?? false,
+                    authorization?.ProductionConfirmed?.Consume() ?? false,
                     request.Operator,
                     _clock.UtcNow);
 

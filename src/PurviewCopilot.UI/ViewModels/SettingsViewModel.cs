@@ -105,7 +105,7 @@ public sealed class SettingsViewModel : PageViewModel
     private TenantEnvironment _environment = TenantEnvironment.Unknown;
     private bool _sandboxValidated;
     private bool _exceptionDocumented;
-    private bool _productionConfirmed;
+    private readonly ProductionConfirmation _productionConfirmation = new();
     private bool _disclaimerChecked;
     private string _disclaimerStatus = "The disclaimer has not been acknowledged.";
 
@@ -221,7 +221,16 @@ public sealed class SettingsViewModel : PageViewModel
     public TenantEnvironment SelectedEnvironment { get => _environment; set => SetProperty(ref _environment, value); }
     public bool SandboxValidated { get => _sandboxValidated; set => SetProperty(ref _sandboxValidated, value); }
     public bool ExceptionDocumented { get => _exceptionDocumented; set => SetProperty(ref _exceptionDocumented, value); }
-    public bool ProductionConfirmed { get => _productionConfirmed; set => SetProperty(ref _productionConfirmed, value); }
+    public bool ProductionConfirmed
+    {
+        get => _productionConfirmation.IsConfirmed;
+        set
+        {
+            if (value) _productionConfirmation.Confirm();
+            else _productionConfirmation.Reset();
+            Raise();
+        }
+    }
     public bool DisclaimerChecked
     {
         get => _disclaimerChecked;
@@ -302,7 +311,6 @@ public sealed class SettingsViewModel : PageViewModel
         SelectedEnvironment = _settings.Environment;
         SandboxValidated = _settings.SandboxValidated;
         ExceptionDocumented = _settings.ExceptionDocumented;
-        ProductionConfirmed = _settings.ProductionConfirmed;
         DisclaimerStatus = _settings.Disclaimer is { } acknowledgement
             ? $"Accepted by {acknowledgement.AcceptedBy} at {acknowledgement.AcceptedUtc:u} for {acknowledgement.Version}."
             : "The disclaimer has not been acknowledged.";
@@ -358,7 +366,6 @@ public sealed class SettingsViewModel : PageViewModel
             _settings.Environment = SelectedEnvironment;
             _settings.SandboxValidated = SandboxValidated;
             _settings.ExceptionDocumented = ExceptionDocumented;
-            _settings.ProductionConfirmed = ProductionConfirmed;
             await _settingsStore.SaveAsync(_settings).ConfigureAwait(true);
             await _auditLog.WriteAsync(new AuditEntry(
                 Guid.NewGuid(), at, Environment.UserName, "DisclaimerAcknowledged", DisclaimerPolicy.Version,
@@ -396,7 +403,6 @@ public sealed class SettingsViewModel : PageViewModel
             _settings.Environment = SelectedEnvironment;
             _settings.SandboxValidated = SandboxValidated;
             _settings.ExceptionDocumented = ExceptionDocumented;
-            _settings.ProductionConfirmed = ProductionConfirmed;
             _settings.UpdateManifestUrl = string.IsNullOrWhiteSpace(UpdateManifestUrl) ? null : UpdateManifestUrl.Trim();
             _settings.LicensePrices = ParseLicensePrices(LicensePricesText);
             _settings.KeyVaultUri = string.IsNullOrWhiteSpace(KeyVaultUri) ? null : KeyVaultUri.Trim();
@@ -454,7 +460,7 @@ public sealed class SettingsViewModel : PageViewModel
                     System.Environment.UserName,
                     ProvisionApprover.Trim(),
                     ProvisionApproverRole),
-                new ProvisioningAuthorization(SelectedEnvironment, _settings.Disclaimer, ProductionConfirmed))
+                new ProvisioningAuthorization(SelectedEnvironment, _settings.Disclaimer, _productionConfirmation))
                 .ConfigureAwait(true);
 
             _provisionRollback = result.RollbackScript;
@@ -492,6 +498,7 @@ public sealed class SettingsViewModel : PageViewModel
         }
         finally
         {
+            ProductionConfirmed = false;
             Busy = false;
         }
     }

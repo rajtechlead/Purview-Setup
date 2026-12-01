@@ -317,7 +317,8 @@
                     <ComboBox Width="150" ItemsSource="{Binding Environments}" SelectedItem="{Binding SelectedEnvironment}" Margin="0,0,16,0" />
                     <CheckBox Content="Sandbox validation completed" IsChecked="{Binding SandboxValidated}" Margin="0,0,14,0" VerticalAlignment="Center" />
                     <CheckBox Content="Exception documented" IsChecked="{Binding ExceptionDocumented}" Margin="0,0,14,0" VerticalAlignment="Center" />
-                    <CheckBox Content="Production change confirmed" IsChecked="{Binding ProductionConfirmed}" VerticalAlignment="Center" />
+                    <CheckBox Content="Production change confirmed (this run only)" IsChecked="{Binding ProductionConfirmed}" VerticalAlignment="Center"
+                              ToolTip="Required again for every live deployment or provisioning run; never saved." />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <CheckBox Content="I have read and accept this disclaimer" IsChecked="{Binding DisclaimerChecked}" Margin="0,0,10,0" VerticalAlignment="Center" />

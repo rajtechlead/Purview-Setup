@@ -111,7 +111,7 @@ public class DisclaimerPolicyTests
         var missingDisclaimer = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
             true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
             Actor: "alice", EvaluatedAtUtc: Now,
-            Environment: TenantEnvironment.Production, ProductionConfirmed: true));
+            Environment: TenantEnvironment.Production, ProductionConfirmed: new ProductionConfirmation(true)));
         Assert.True(missingDisclaimer.Blocked);
         Assert.Contains(missingDisclaimer.Reasons, r => r.Contains("disclaimer", StringComparison.OrdinalIgnoreCase));
 
@@ -125,7 +125,25 @@ public class DisclaimerPolicyTests
         var allowed = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(
             true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
             Disclaimer: Accepted(), Actor: "alice", EvaluatedAtUtc: Now,
-            Environment: TenantEnvironment.Production, ProductionConfirmed: true));
+            Environment: TenantEnvironment.Production, ProductionConfirmed: new ProductionConfirmation(true)));
         Assert.False(allowed.Blocked);
+    }
+
+    [Fact]
+    public void DeploymentGateConsumesProductionConfirmationForOneRun()
+    {
+        var confirmation = new ProductionConfirmation(true);
+        var authorization = new DeploymentAuthorization(
+            true, true, true, true, true, true, true, true, DriftRecheckPerformed: true,
+            Disclaimer: Accepted(), Actor: "alice", EvaluatedAtUtc: Now,
+            Environment: TenantEnvironment.Production, ProductionConfirmed: confirmation);
+
+        var first = DeploymentGate.Evaluate(Plan(), Execution(), authorization);
+        var second = DeploymentGate.Evaluate(Plan(), Execution(), authorization);
+
+        Assert.False(first.Blocked);
+        Assert.True(second.Blocked);
+        Assert.Contains(second.Reasons, r => r.Contains("production confirmation", StringComparison.OrdinalIgnoreCase));
+        Assert.False(confirmation.IsConfirmed);
     }
 }

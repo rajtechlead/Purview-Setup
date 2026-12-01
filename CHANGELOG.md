@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed (run-scoped production confirmation)
+
+- **A production tick now authorizes one run only.** `ProductionConfirmation` is consumed by the deployment gate or authentication provisioning service and is no longer stored in `AppSettings`, so a previous run's checkbox cannot authorize a later deployment. The checkbox is cleared after each attempt, and regression tests prove a consumed confirmation blocks the next run before any tenant write.
+
 ### Tested (custom AI providers, AIA-05)
 
 - **Custom APIs, endpoints and private LLMs now have direct proof.** A Custom provider uses its configured OpenAI-compatible endpoint and model, resolves its own environment key, sends the bearer request and parses the completion. `AIA-05` is Tested; the request ran against a stub handler.

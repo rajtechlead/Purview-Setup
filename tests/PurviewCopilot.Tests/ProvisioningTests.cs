@@ -153,7 +153,7 @@ public class ProvisioningTests
         var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
 
         var result = await service.ProvisionAsync(Request(), new ProvisioningAuthorization(
-            TenantEnvironment.Production, null, true));
+            TenantEnvironment.Production, null, new ProductionConfirmation(true)));
 
         Assert.False(result.Succeeded);
         AssertNoGatewayWrites(gateway);
@@ -186,7 +186,7 @@ public class ProvisioningTests
             : Accepted();
 
         var result = await service.ProvisionAsync(Request(), new ProvisioningAuthorization(
-            environment, acceptance, ProductionConfirmed: true));
+            environment, acceptance, ProductionConfirmed: new ProductionConfirmation(true)));
 
         Assert.False(result.Succeeded);
         AssertNoGatewayWrites(gateway);
@@ -214,11 +214,37 @@ public class ProvisioningTests
         var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
 
         var result = await service.ProvisionAsync(Request(), new ProvisioningAuthorization(
-            TenantEnvironment.Production, Accepted(sandboxValidated: false), true));
+            TenantEnvironment.Production, Accepted(sandboxValidated: false), new ProductionConfirmation(true)));
 
         Assert.False(result.Succeeded);
         AssertNoGatewayWrites(gateway);
         Assert.Contains("sandbox validation", result.Summary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Provisioning_ConsumesProductionConfirmationForOneRun()
+    {
+        var gateway = new FakeGateway();
+        var service = new AuthenticationProvisioningService(gateway, new FakeCertificates(), new FakeAudit(), new FakeClock());
+        var authorization = new ProvisioningAuthorization(
+            TenantEnvironment.Production, Accepted(), new ProductionConfirmation(true));
+
+        var first = await service.ProvisionAsync(Request(), authorization);
+        var writesAfterFirstRun = gateway.Calls;
+        var second = await service.ProvisionAsync(Request(), authorization);
+
+        Assert.True(first.Succeeded);
+        Assert.False(second.Succeeded);
+        Assert.Equal(writesAfterFirstRun, gateway.Calls);
+        Assert.Contains("production confirmation", second.Summary, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AppSettings_DoesNotPersistProductionConfirmation()
+    {
+        Assert.DoesNotContain(
+            typeof(AppSettings).GetProperties(),
+            property => property.Name == "ProductionConfirmed");
     }
 
     [Fact]
@@ -244,7 +270,7 @@ public class ProvisioningTests
     private static ProvisioningAuthorization Safety(
         TenantEnvironment environment = TenantEnvironment.Production,
         bool productionConfirmed = true) =>
-        new(environment, Accepted(), productionConfirmed);
+        new(environment, Accepted(), new ProductionConfirmation(productionConfirmed));
 
     private static DisclaimerAcceptance Accepted(bool sandboxValidated = true, bool exceptionDocumented = false) =>
         new(DisclaimerPolicy.Version, "alice", new DateTimeOffset(2025, 12, 31, 23, 55, 0, TimeSpan.Zero),

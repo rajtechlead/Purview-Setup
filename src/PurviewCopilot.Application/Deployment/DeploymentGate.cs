@@ -19,7 +19,7 @@ public sealed record DeploymentAuthorization(
     string Actor = "",
     DateTimeOffset? EvaluatedAtUtc = null,
     TenantEnvironment Environment = TenantEnvironment.Unknown,
-    bool ProductionConfirmed = false);
+    ProductionConfirmation? ProductionConfirmed = null);
 
 public sealed record DeploymentGateResult(bool Blocked, IReadOnlyList<string> Reasons)
 {
@@ -54,7 +54,7 @@ public static class DeploymentGate
         var productionUse = DisclaimerPolicy.Evaluate(
             authorization.Disclaimer,
             authorization.Environment,
-            authorization.ProductionConfirmed,
+            authorization.ProductionConfirmed?.Consume() ?? false,
             authorization.Actor,
             authorization.EvaluatedAtUtc ?? DateTimeOffset.UtcNow);
         reasons.AddRange(productionUse.Reasons);
