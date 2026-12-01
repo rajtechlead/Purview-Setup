@@ -164,6 +164,47 @@ public class TrackerIntegrityTests
             $"Tested without an evidence row: {string.Join(", ", untested)}");
     }
 
+    [Fact]
+    public void PassingEvidenceCannotHideBehindAnImplementedStatus()
+    {
+        // Regression guard for 9c689b6: a count update flipped six unit-proven requirements from
+        // Tested to Implemented while their passing evidence rows stayed in place. Verify-level proof
+        // (a unit or integration test that passed) belongs in Tested; only build, document, CI and
+        // definition-level rows may stay Implemented, because those are not run as tests on their own.
+        var requirements = Requirements();
+        var passing = Evidence()
+            .Where(e => e["last_result"].StartsWith("Pass", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(e => ExpandRequirements(e["requirement_ids"]))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var allowedImplementedProof = new[]
+        {
+            "Build-verified", "Documented", "CI-configured", "Definition inspected"
+        };
+
+        var regressions = requirements
+            .Where(r => r["status"] == "Implemented")
+            .Where(r => passing.Contains(r["id"]))
+            .Where(r => !allowedImplementedProof.Any(proof =>
+                r["verification"].Contains(proof, StringComparison.OrdinalIgnoreCase)))
+            .Select(r => $"{r["id"]} ({r["verification"]})")
+            .ToArray();
+
+        Assert.True(regressions.Length == 0,
+            $"Implemented while passing evidence exists: {string.Join(", ", regressions)}. " +
+            "Move the requirement back to Tested, or record why the passing test does not prove it.");
+
+        var unitProvenButImplemented = requirements
+            .Where(r => r["status"] == "Implemented")
+            .Where(r => r["verification"].Contains("Unit-tested", StringComparison.OrdinalIgnoreCase) ||
+                        r["verification"].Contains("Integration-tested", StringComparison.OrdinalIgnoreCase))
+            .Select(r => $"{r["id"]} ({r["verification"]})")
+            .ToArray();
+
+        Assert.True(unitProvenButImplemented.Length == 0,
+            $"Unit- or integration-tested proof cannot sit under Implemented: {string.Join(", ", unitProvenButImplemented)}.");
+    }
+
     /// <summary>One evidence row may cover "AIA-06..AIA-10; SEC-12".</summary>
     private static IEnumerable<string> ExpandRequirements(string value)
     {

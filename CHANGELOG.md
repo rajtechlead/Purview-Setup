@@ -4,6 +4,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed (status regression guard)
+
+- **A passing test can no longer sit under an Implemented label.** `TrackerIntegrityTests` now fails when a requirement has a passing evidence row but is labelled Implemented, unless its verification is build-, document-, CI- or definition-level, and fails outright when an Implemented row's verification claims unit- or integration-tested proof. This is the 9c689b6 shape, where a count update flipped six verified requirements back to Implemented; a simulated flip of PLT-04 was rejected before the file was restored.
+
 ### Tested (MVVM structure, ARC-04)
 
 - **The MVVM claim is now checked at the source level.** `MvvmTests` proves every view model derives from `PageViewModel` or `ObservableObject`, commands come only from `RelayCommand`/`AsyncRelayCommand` (the only `ICommand` implementations in the app), all 11 view code-behind files hold nothing but `InitializeComponent()`, and every view maps to a view model registered in `App.xaml.cs`. `ARC-04` is Tested; the windows were not rendered on Linux, which stays an external check.

@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (98 Tested, 18 Implemented, 24 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 487 tests / 480 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 488 tests / 481 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,13 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 430 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 431 desktop passed, 7 skipped; 50 service passed.
+
+- **Regression guard against the 9c689b6 flip.** `TrackerIntegrityTests.PassingEvidenceCannotHideBehindAnImplementedStatus`
+  fails when a requirement has a passing evidence row but is labelled Implemented, unless its
+  verification is build-, document-, CI- or definition-level, and fails outright on an Implemented
+  row whose verification says unit- or integration-tested. A simulated flip of PLT-04 to
+  Implemented was rejected by the test before it was restored.
 
 - **ARC-04 MVVM structure** now has direct proof: every view model derives from `PageViewModel` or
   `ObservableObject`, commands are built only from `RelayCommand`/`AsyncRelayCommand`, all 11
