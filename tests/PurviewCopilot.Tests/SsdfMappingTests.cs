@@ -76,6 +76,25 @@ public class SsdfMappingTests
     }
 
     [Fact]
+    public void Ps2StatesTheRuntimePackageCountTheProjectsUse()
+    {
+        var row = MappingSection().Split('\n').Single(line => line.StartsWith("| PS.2", StringComparison.Ordinal));
+        var runtime = Directory.EnumerateFiles(Root, "*.csproj", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .Where(path => !Path.GetFileName(path).StartsWith("PurviewCopilot.Tests", StringComparison.Ordinal) &&
+                           !Path.GetFileName(path).StartsWith("PurviewCopilot.Service.Tests", StringComparison.Ordinal) &&
+                           !Path.GetFileName(path).StartsWith("PurviewCopilot.UI.SmokeTests", StringComparison.Ordinal))
+            .SelectMany(path => Regex.Matches(File.ReadAllText(path), "<PackageReference\\s+Include=\"([^\"]+)\""))
+            .Select(match => match.Groups[1].Value)
+            .Where(id => !id.EndsWith(".Design", StringComparison.Ordinal))
+            .Distinct(StringComparer.Ordinal)
+            .Count();
+
+        var words = new[] { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten" };
+        Assert.Contains($"{words[runtime]} pinned runtime packages", row, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void EveryFileTheMappingCitesExists()
     {
         var tokens = Regex.Matches(MappingSection(), @"`([^`]+)`")

@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Fixed (SSDF row understated the dependency set)
+
+- **PS.2 said "only two runtime packages".** The mapping table still carried the old dependency claim after `docs/10` §1 and SEC-07 were corrected to eight runtime packages among 13 direct references. PS.2 now says eight, pinned and scanned transitively. The rest of the v1.1 mapping was re-checked against the practice list: PO.4 is present and PW.3 is explained as folded into PO.1.3/PW.4.4, and deleting the PO.4 row fails `SsdfMappingTests`, so the table cannot silently lose a practice again.
+
 ### Tested (dependency scanning, SEC-07)
 
 - **The scan was run, not just documented.** `dotnet list PurviewGovernanceCopilot.sln package --vulnerable --include-transitive` reported no vulnerable packages across the nine projects on 1 December 2026, and CI runs the same command before the SBOM step, throwing on any advisory. `DependencyScanTests` (4) requires exact pinned versions on all 13 direct references, the failing gate, no audit suppression, and that `docs/10` names the runtime packages it counts — which caught and corrected a stale "two runtime NuGet dependencies" claim (the real figure is eight). `SEC-07` is Tested with TE-144; no source or binary scanner exists.
