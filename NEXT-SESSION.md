@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (101 Tested, 15 Implemented, 27 Simulated, 7 Partial,
-  8 Unsupported, 1 Blocked); 534 tests / 527 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 533 tests / 526 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -163,7 +163,7 @@
 
 - **Microsoft SDL practices now guarded (SEC-01).** All eight SDL phases map to existing repository
   evidence; `SECURITY.md` keeps the disclosure targets and a four-severity bug bar; the CI gates it
-  cites are configured. `SdlPracticesTests` (5), TE-141. Process evidence only: no signed release.
+  cites are configured. `SecurityAssuranceDocsTests` (12, shared with the OWASP/ASVS and SSDF guards), TE-141. Process evidence only: no signed release.
 
 - **Help Center extraction reviewed (HLP-02).** The 12 articles, glossary, learning path and labs
   moved byte-for-byte and the filter semantics are unchanged. The view model's duplicate static
@@ -173,7 +173,7 @@
 
 - **OWASP Top 10 / ASVS review now guarded (SEC-02).** All ten risks are mapped once, every ASVS
   entry has an explicit status, and the Gemini query-string key is recorded as partial (S-03)
-  instead of satisfied. `OwaspAsvsTests` (4), TE-139. The guard checks the document, not the controls; SEC-02 is back to Implemented. Self-assessment only; no DAST.
+  instead of satisfied. `SecurityAssuranceDocsTests` (12), TE-139. The guard checks the document, not the controls; SEC-02 is back to Implemented. Self-assessment only; no DAST.
 
 - **Settings load/save seams proved without WPF.** `ApprovalQuorumEditor` and
   `AiProviderListEditor` now own the quorum and provider-list mapping; the view model only copies
@@ -183,7 +183,7 @@
 - **SEC-04 SSDF mapping completed.** `docs/10` §2 now maps the whole SSDF v1.1 practice set,
   including PO.4 (security check criteria), and states that PW.3 was folded into PO.1.3 and PW.4.4
   rather than pretending it is active. Cited workflow files use full paths. Tests:
-  `SsdfMappingTests` (4), TE-136. The guard checks mappings and citations, not the practices; SEC-04 is back to Implemented. Self-attestation only.
+  `SecurityAssuranceDocsTests` (12), TE-136. The guard checks mappings and citations, not the practices; SEC-04 is back to Implemented. Self-attestation only.
 
 - **Irreversible effects are now modelled and gated (CHG-05).** The catalog gained the four effects
   the requirement names: label encryption (`IPT-03`), disposition review (`REC-02`), legal hold

@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (security-document guards consolidated)
+
+- **Three documentation guards became one suite.** `SdlPracticesTests`, `OwaspAsvsTests` and `SsdfMappingTests` each re-implemented repository-root lookup, markdown section parsing and citation checks, and two of them recomputed the runtime package count. They are now `SecurityAssuranceDocsTests` (12 assertions: SDL phases and citations, `SECURITY.md` disclosure and bug bar, cited CI gates, OWASP Top 10 rows, ASVS statuses and exceptions, cited symbols, SSDF practices and the PW.3 removal, PS.2's package count), backed by a shared `RepositoryFacts` helper that `DependencyScanTests` also uses. Coverage is unchanged except that the separate "every cited file exists" checks for the SDL and SSDF sections are now one assertion over both. Test totals move from 534 to 533.
+
 ### Tested (irreversible effects are modelled and gated, CHG-05)
 
 - **The irreversibility catalog is complete.** Legal hold, disposition review, retention deletion and label encryption now exist as catalog effects rather than a generic "create policy" operation. Their recommendations are destructive and non-restorable, tagged with an effect-specific target, so `DeploymentGate` blocks a plan containing them until risk acceptance and names every operation. Legal hold is collected read-only with `Get-CaseHoldPolicy` into a new `LegalHoldPolicyCount` snapshot fact. `IrreversibilityGateTests` (10) verify the catalog, the generated operations and the gate's block/allow path; configuration rules still stay reversible or restorable. Counts are 101 Tested, 15 Implemented, 27 Simulated, 7 Partial, 8 Unsupported, 1 Blocked of 159.

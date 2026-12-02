@@ -67,14 +67,7 @@ public class DependencyScanTests
     [Fact]
     public void ReviewStatesTheSameRuntimeDependenciesTheProjectsUse()
     {
-        var runtime = References()
-            .Where(reference => !reference.Project.StartsWith("PurviewCopilot.Tests", StringComparison.Ordinal) &&
-                                !reference.Project.StartsWith("PurviewCopilot.Service.Tests", StringComparison.Ordinal) &&
-                                !reference.Project.StartsWith("PurviewCopilot.UI.SmokeTests", StringComparison.Ordinal) &&
-                                !reference.Id.EndsWith(".Design", StringComparison.Ordinal))
-            .Select(reference => reference.Id)
-            .Distinct(StringComparer.Ordinal)
-            .ToList();
+        var runtime = RepositoryFacts.RuntimePackageIds();
 
         var review = File.ReadAllText(Path.Combine(Root, "docs", "10-security-assurance.md"));
         var row = review.Split('\n').Single(line => line.StartsWith("| Implementation |", StringComparison.Ordinal));
@@ -84,8 +77,7 @@ public class DependencyScanTests
             Assert.Contains(id, row, StringComparison.Ordinal);
         }
 
-        var words = new[] { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten" };
-        Assert.Contains($"{words[runtime.Count]} runtime NuGet", row, StringComparison.Ordinal);
+        Assert.Contains($"{RepositoryFacts.CountWord(runtime.Count)} runtime NuGet", row, StringComparison.Ordinal);
     }
 
     [Fact]
