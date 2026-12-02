@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Tested (the per-user SQLite claim is guarded, MUP-01)
+
+- **The honest limitation existed in `docs/01` but not in the README, and nothing enforced it.** `HonestyClaimsTests` (2) now require the README to state that the desktop app stores data per user on local SQLite, works offline, is never a shared or multi-user store, and that sharing requires the customer-hosted service; they also require `docs/01`'s single-user statement and reject any README or user-guide line that advertises multi-user SQLite without denying it. This requirement is about documentation wording, so the guard is its direct proof (TE-150), unlike the practice requirements whose doc-only guards were demoted. MUP-01 moves to Tested; the service-based sharing itself remains tracked by `SRV-07`.
+
 ### Fixed (Graph-style audit exports lost every actor)
 
 - **A Graph-style `{"value":[...]}` export reported `Users 0` while the same CSV reported 2.** `AuditLogInsights.ParseJsonRow` never read `userPrincipalName`, so top actors and their drill-downs were empty for the export format the importer advertises. The alias is now read, a CSV/JSON parity test imports both formats and requires the same counts, top users and findings, and `pgc audit-insights` was executed end to end on both: `Events 4, Users 2, IPs 2, Findings 2`. MON-05 moves to Tested on that criterion; its WPF page remains an unrendered Windows-only gap (TE-102, TE-149).
