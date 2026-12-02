@@ -68,7 +68,7 @@ Complete for each release and keep the record with the build.
 | Live execution defaults | Fail-closed and opt-in per session |
 | Rollback package | Generated for every plan; application rollback is uninstall/reinstall of the previous approved setup |
 | Privacy guard tests | Pass |
-| Software bill of materials | Pass — CycloneDX 1.7 SBOM generated for the solution (106 components) and published with the release manifest |
+| Software bill of materials | Pass — CycloneDX 1.7 SBOM is generated for the solution at build time and published with the release manifest. The component count is a dated snapshot of the dependency graph: 125 components when regenerated on 2 December 2026 with `dotnet CycloneDX PurviewGovernanceCopilot.sln -o artifacts/sbom -F json` (tool 6.3.2), replacing the 106 recorded on 27 November. |
 | Release provenance | Pass — `pgc provenance` records version, commit, SBOM digest and the SHA-256 of every shipped artefact; CI uploads both |
 | Signing | Application signing not performed — no certificate available (SEC-11 partial). Plugin assemblies require a signed manifest (SEC-18). |
 | Independent penetration test | Not performed — owner action before an enterprise GA claim |

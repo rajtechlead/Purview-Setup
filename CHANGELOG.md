@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (the SBOM component count is a dated snapshot, not a fixed claim)
+
+- **The recorded SBOM figure was stale.** The tracker and `docs/10` carried "CycloneDX 1.7, 106 components" from a 27 November generation. Regenerating in this sandbox with `dotnet CycloneDX PurviewGovernanceCopilot.sln -o artifacts/sbom -F json` (tool 6.3.2, SDK 10.0.404) produced 125 components for the full solution, so both records now state the figure as a build-time snapshot with the command and date that produced it. The SBOM stays a git-ignored build artefact and no release workflow was run.
+
 ### Tested (clean-architecture layering is enforced, ARC-09)
 
 - **The layer graph is a test, not a convention.** `ArchitectureTests` (3) compare each `src` project's references with the allowed graph, reject any `using PurviewCopilot.Infrastructure|UI|Collaboration` in Domain or Application, and assert `SqliteStore` implements all nine persistence ports. ARC-09 moves from Implemented to Tested; SOLID and DRY inside methods remain reviewed rather than proved. Counts are 102 Tested, 14 Implemented, 27 Simulated, 7 Partial, 8 Unsupported, 1 Blocked of 159.
