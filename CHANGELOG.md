@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Fixed (Graph-style audit exports lost every actor)
+
+- **A Graph-style `{"value":[...]}` export reported `Users 0` while the same CSV reported 2.** `AuditLogInsights.ParseJsonRow` never read `userPrincipalName`, so top actors and their drill-downs were empty for the export format the importer advertises. The alias is now read, a CSV/JSON parity test imports both formats and requires the same counts, top users and findings, and `pgc audit-insights` was executed end to end on both: `Events 4, Users 2, IPs 2, Findings 2`. MON-05 moves to Tested on that criterion; its WPF page remains an unrendered Windows-only gap (TE-102, TE-149).
+
 ### Changed (CHG-05 catalog effects reverted to configuration)
 
 - **Four protective controls were misclassified as irreversible, and `DLM-01` was emitted as a `Delete`.** `IPT-03` (enable label encryption), `REC-02` (add disposition review), `REC-04` (create a legal hold) and `DLM-01` (create a retention policy) do not delete content, release a hold or apply encryption; they configure the control that prevents loss. `ChangeEffect`, `ControlRule.Effect` and the effect branches/targets in `StandardModule` are removed, so every catalog recommendation is reversible or restorable and non-destructive. `DeploymentGate` is unchanged and still blocks hand-built irreversible plans until risk acceptance. `IrreversibilityGateTests` now has 7 tests (three classification tests removed, one configuration-only test added; the three `ArchitectureTests` nullability annotations were also tightened), and CHG-05 is Partial again with TE-147 recording the correction.

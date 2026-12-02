@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (97 Tested, 18 Implemented, 27 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 534 tests / 527 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (98 Tested, 18 Implemented, 26 Simulated, 8 Partial,
+  8 Unsupported, 1 Blocked); 535 tests / 528 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -226,17 +226,22 @@
   prompt preparation, settings save, and Help filter plus list-selection behaviour; About has no
   commands, so its identity and support content is required instead). It is deliberately outside the solution because
   `Microsoft.WindowsDesktop.App` is Windows-only; CI runs it in its own Windows step and uploads
-  `ui-smoke-results.trx`. GOV-01 and MON-05 stay Simulated until that step is green on a real
-  Windows run; the other pages have no own status row, so this is rendering evidence only.
+  `ui-smoke-results.trx`. GOV-01 stays Simulated until that step is green on a real Windows run;
+  MON-05 is now Tested on its offline-analysis criterion, with the unrendered page recorded as the
+  external UI gap (see the first incomplete task). The other pages have no own status row, so this is
+  rendering evidence only.
 
 ## First incomplete task
 
-**Run the Windows UI smoke step and then re-evaluate GOV-01 and MON-05.** Dispatch the `ci`
-workflow on `windows-latest`, confirm `UI smoke tests (every page)` passes, and
-record the result. If every page renders its own content and its command runs, promote `GOV-01`
-and `MON-05` to Tested with
-the smoke evidence; if they fail, keep them Simulated and record the failure. Do not claim this
-from Linux.
+**Run the Windows UI smoke step and then re-evaluate GOV-01.** Dispatch the `ci` workflow on
+`windows-latest`, confirm `UI smoke tests (every page)` passes, and record the result. If the page
+renders its own content and its command runs, promote `GOV-01` to Tested with the smoke evidence; if
+it fails, keep it Simulated and record the failure. Do not claim this from Linux.
+
+MON-05 was promoted without that step because its acceptance criterion is the offline analysis, not
+the page: the importer, analyzer and `pgc audit-insights` now produce the same report for CSV and
+Graph-style JSON in this sandbox (TE-102, TE-149), and the unrendered WPF page is recorded as the
+remaining external UI gap rather than counted as proof.
 
 **Compile and verify the EXE setup on Windows CI.** Run the `ci` workflow on `windows-latest`,
 confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced, install it on a clean

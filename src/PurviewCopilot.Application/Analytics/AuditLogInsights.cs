@@ -403,7 +403,7 @@ public static class AuditLogReader
 
         return new AuditEvent(
             when.Value,
-            ReadString(row, "UserIds", "UserId", "User"),
+            ReadString(row, "UserIds", "UserId", "User", "UserPrincipalName"),
             operation,
             ReadString(row, "Workload"),
             ReadString(row, "ClientIP", "ClientIp", "ClientIPAddress"),
