@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (guidance provenance is table-scoped)
+
+- **The provenance test now binds the catalog to the table, not the file.** `DesignGuidanceTests` already failed if the review document lost a source name somewhere, so a family could be dropped from the §9 table while the word survived in prose. It now reads only the table's Source column and requires every reference family actually used by a control — ISO 27001/27701/42001, NIST CSF/800-53/AI RMF, CIS v8, SOC 2, HIPAA, GDPR, PCI-DSS, OWASP ASVS/LLM/Top 10 — to be named there, matching the longest prefix so a generic "NIST" row cannot stand in for NIST CSF or 800-53. A mutation check renamed the NIST row and the test failed with "does not name: NIST CSF, NIST 800-53". TE-143; PLT-04 stays Tested.
+
 ### Changed (status-claim guard scope)
 
 - **The guard now checks live claims only.** `EveryCurrentStatusClaimMatchesTheTracker` reads present-tense sentences with backticked ids (`SEC-01` is Tested) in the tracker documents, README and `NEXT-SESSION.md`. Dated CHANGELOG entries are excluded, and past-tense history ("moved to", "was briefly") is not read as a current claim, so promoting a requirement no longer forces old entries to be rewritten. A mutation check confirmed the narrowed pattern still fails on a wrong claim with a precise message.

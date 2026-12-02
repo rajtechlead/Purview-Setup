@@ -15,10 +15,27 @@ public class DesignGuidanceTests
 {
     private static readonly string Root = FindRepositoryRoot();
 
-    private static readonly string[] ReferenceFamilies =
+    /// <summary>
+    /// Reference prefix used by a control, and the name the provenance table must use for it. The
+    /// longest matching prefix wins, so "NIST CSF" cannot be satisfied by a table that only says
+    /// "NIST". A new family in the catalog therefore needs a row in docs/03 §9.
+    /// </summary>
+    private static readonly (string Prefix, string DocumentName)[] GuidanceFamilies =
     {
-        "ISO 27001 ", "ISO 27701 ", "ISO 42001 ", "NIST ", "CIS v8 ",
-        "SOC 2 ", "HIPAA ", "GDPR ", "PCI-DSS ", "OWASP "
+        ("ISO 27001", "ISO 27001"),
+        ("ISO 27701", "ISO 27701"),
+        ("ISO 42001", "ISO 42001"),
+        ("NIST AI RMF", "NIST AI RMF"),
+        ("NIST 800-53", "NIST 800-53"),
+        ("NIST CSF", "NIST CSF"),
+        ("CIS v8", "CIS Controls v8"),
+        ("SOC 2", "SOC 2"),
+        ("HIPAA", "HIPAA"),
+        ("GDPR", "GDPR"),
+        ("PCI-DSS", "PCI-DSS"),
+        ("OWASP LLM", "OWASP LLM"),
+        ("OWASP ASVS", "OWASP ASVS"),
+        ("OWASP Top 10", "OWASP Top 10")
     };
 
     // The frameworks the product reports readiness against.
@@ -59,8 +76,7 @@ public class DesignGuidanceTests
 
         var unknown = findings
             .SelectMany(f => f.FrameworkRefs.Select(reference => (f.Id, reference)))
-            .Where(item => !ReferenceFamilies.Any(family =>
-                item.reference.StartsWith(family, StringComparison.OrdinalIgnoreCase)))
+            .Where(item => FamilyOf(item.reference) is null)
             .Select(item => $"{item.Id}: {item.reference}")
             .Distinct()
             .ToList();
@@ -80,23 +96,77 @@ public class DesignGuidanceTests
         }
     }
 
-    [Fact]
-    public void ReviewDocumentNamesEveryGuidanceSource()
+    private static (string Prefix, string DocumentName)? FamilyOf(string reference)
+    {
+        foreach (var family in GuidanceFamilies.OrderByDescending(f => f.Prefix.Length))
+        {
+            if (reference.StartsWith(family.Prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return family;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>The Source column of the provenance table in docs/03 §9, and nothing else.</summary>
+    private static List<string> ProvenanceTableSources()
     {
         var path = Path.Combine(Root, "docs", "03-security-architecture.md");
         Assert.True(File.Exists(path), $"Review document is missing: {path}");
         var text = File.ReadAllText(path);
 
-        Assert.Contains("## 9. Guidance provenance", text);
+        var start = text.IndexOf("## 9. Guidance provenance", StringComparison.Ordinal);
+        Assert.True(start >= 0, "docs/03 has no guidance provenance section.");
+        var end = text.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        var section = end < 0 ? text[start..] : text[start..end];
+
+        return section.Split('\n')
+            .Where(line => line.StartsWith("| ", StringComparison.Ordinal))
+            .Select(line => line.Trim().Trim('|').Split('|')[0].Trim())
+            .Where(cell => cell.Length > 0 && cell != "Source" && cell != "---")
+            .ToList();
+    }
+
+    [Fact]
+    public void EveryReferenceFamilyUsedByAControlIsNamedInTheProvenanceTable()
+    {
+        var sources = ProvenanceTableSources();
+        Assert.NotEmpty(sources);
+        var table = string.Join("\n", sources);
+
+        var used = EvaluateCatalog()
+            .SelectMany(f => f.FrameworkRefs)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(reference => (Reference: reference, Family: FamilyOf(reference)))
+            .ToList();
+        Assert.NotEmpty(used);
+
+        var unmapped = used.Where(item => item.Family is null).Select(item => item.Reference).Distinct().ToList();
+        Assert.True(unmapped.Count == 0,
+            $"References with no reviewed family: {string.Join(", ", unmapped)}");
+
+        var missing = used
+            .Select(item => item.Family!.Value.DocumentName)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(name => !table.Contains(name, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        Assert.True(missing.Count == 0,
+            $"docs/03 §9 does not name: {string.Join(", ", missing)}");
+    }
+
+    [Fact]
+    public void ProvenanceTableNamesThePlatformGuidanceSources()
+    {
+        var table = string.Join("\n", ProvenanceTableSources());
 
         foreach (var source in new[]
                  {
                      "Microsoft Learn", "Microsoft Purview", "Microsoft Entra", "Microsoft Graph",
-                     "Microsoft Security Copilot", "CIS Controls", "NIST", "OWASP", "ISO 27001",
-                     "ISO 27701", "ISO 42001", "SOC 2", "HIPAA", "GDPR", "PCI-DSS"
+                     "Microsoft Security Copilot", "CIS Controls", "OWASP"
                  })
         {
-            Assert.Contains(source, text);
+            Assert.Contains(source, table, StringComparison.OrdinalIgnoreCase);
         }
     }
 

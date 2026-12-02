@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (101 Tested, 13 Implemented, 26 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 519 tests / 512 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  10 Unsupported, 1 Blocked); 520 tests / 513 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,7 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 462 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 463 desktop passed, 7 skipped; 50 service passed.
 
 - **GOV-01 and MON-05 returned to Simulated.** Their onboarding wizard and Audit Insights pages
   have state-machine and workspace tests, but the WPF pages were never rendered on Windows, so the
