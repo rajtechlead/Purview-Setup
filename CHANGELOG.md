@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (SEC-08 stays Implemented on a recorded scanner gap)
+
+- **The dependency gate is not general vulnerability scanning.** `SEC-07` is Tested because its command was executed against the solution; `SEC-08` covers what ships, and nothing scans the published executable, the self-contained runtime, the `SQLitePCLRaw` native library or the Inno Setup payload. CodeQL covers C# source and its first `main` run (`33a7981`) was green, so that part is now recorded as passing instead of "configured". The row keeps Implemented and names the gap and the closing action rather than borrowing SEC-07's evidence.
+
 ### Changed (the SBOM component count is a dated snapshot, not a fixed claim)
 
 - **The recorded SBOM figure was stale.** The tracker and `docs/10` carried "CycloneDX 1.7, 106 components" from a 27 November generation. Regenerating in this sandbox with `dotnet CycloneDX PurviewGovernanceCopilot.sln -o artifacts/sbom -F json` (tool 6.3.2, SDK 10.0.404) produced 125 components for the full solution, so both records now state the figure as a build-time snapshot with the command and date that produced it. The SBOM stays a git-ignored build artefact and no release workflow was run.

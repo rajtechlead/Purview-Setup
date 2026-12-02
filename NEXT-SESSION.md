@@ -241,6 +241,8 @@ and move `INS-07` to Tested. Do not claim this from Linux.
 - No production Authenticode certificate; unsigned setup may show Unknown Publisher/SmartScreen.
 - Disclaimer is a draft pending legal review; UI acknowledgement screen was not rendered on Windows.
 - Live tenant, Entra SSO, SQL Server and live restore remain external gates.
+- No binary or artifact scanner: `SEC-08` stays Implemented because only NuGet dependencies
+  (`SEC-07`) and C# source (CodeQL) are scanned, not the published executable or setup payload.
 
 ## Commands
 

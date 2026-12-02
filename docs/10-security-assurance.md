@@ -63,7 +63,7 @@ Complete for each release and keep the record with the build.
 | Release build succeeds | Pass — 0 errors |
 | Full test suite | Pass — 537 tests (530 pass, 7 Windows-only skipped; 11 WPF smoke tests run in Windows CI) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
-| CodeQL workflow present and green | Configured (`.github/workflows/codeql.yml`); first run happens on push to GitHub |
+| CodeQL workflow present and green | Pass for source analysis — the first `main` run (`33a7981`, run 46937649688) completed successfully. No binary, package or container scan exists, which is why `SEC-08` stays Implemented. |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |
 | Live execution defaults | Fail-closed and opt-in per session |
 | Rollback package | Generated for every plan; application rollback is uninstall/reinstall of the previous approved setup |
