@@ -47,7 +47,7 @@ public class UiSmokeTests
             throw new NotSupportedException("The smoke test never talks to a tenant.");
     }
 
-    private static GovernanceWorkspace BuildWorkspace(SqliteStore store, IClock clock)
+    private static GovernanceWorkspace BuildWorkspace(SqliteStore store, IClock clock, BackupService backups)
     {
         var collector = new NeverCollects();
         var assessment = new AssessmentService(collector, new ModuleRegistry(), store, store, clock);
@@ -56,7 +56,7 @@ public class UiSmokeTests
             collector,
             assessment,
             new ChangePlanBuilder(clock),
-            new BackupService(store, clock),
+            backups,
             store,
             store,
             store,
@@ -79,41 +79,40 @@ public class UiSmokeTests
         view.Measure(new Size(1280, 900));
         view.Arrange(new Rect(0, 0, 1280, 900));
         view.UpdateLayout();
+        Assert.True(
+            view.ActualWidth > 0 && view.ActualHeight > 0,
+            $"{view.GetType().Name} laid out at zero size.");
+    }
+
+    /// <summary>Every descendant of a type in the rendered tree, in tree order.</summary>
+    private static List<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        var found = new List<T>();
+        if (root is T match) found.Add(match);
+
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            found.AddRange(Descendants<T>(VisualTreeHelper.GetChild(root, i)));
+        }
+
+        return found;
     }
 
     /// <summary>Every non-empty TextBlock text in the rendered visual tree, trimmed.</summary>
-    private static List<string> Texts(DependencyObject root)
-    {
-        var texts = new List<string>();
-        if (root is TextBlock { Text: { } text } && !string.IsNullOrWhiteSpace(text))
-        {
-            texts.Add(text.Trim());
-        }
-
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            texts.AddRange(Texts(VisualTreeHelper.GetChild(root, i)));
-        }
-
-        return texts;
-    }
+    private static List<string> Texts(DependencyObject root) =>
+        Descendants<TextBlock>(root)
+            .Select(block => block.Text)
+            .Where(text => !string.IsNullOrWhiteSpace(text))
+            .Select(text => text.Trim())
+            .ToList();
 
     /// <summary>Every button's string content, so a page must show the actions it owns.</summary>
-    private static List<string> Buttons(DependencyObject root)
-    {
-        var labels = new List<string>();
-        if (root is Button { Content: string content } && !string.IsNullOrWhiteSpace(content))
-        {
-            labels.Add(content.Trim());
-        }
-
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            labels.AddRange(Buttons(VisualTreeHelper.GetChild(root, i)));
-        }
-
-        return labels;
-    }
+    private static List<string> Buttons(DependencyObject root) =>
+        Descendants<Button>(root)
+            .Select(button => button.Content as string)
+            .Where(content => !string.IsNullOrWhiteSpace(content))
+            .Select(content => content!.Trim())
+            .ToList();
 
     [WindowsUiFact]
     public void OnboardingPageRendersAndRespondsToTheWalkthrough()
@@ -125,13 +124,12 @@ public class UiSmokeTests
             {
                 var clock = new SystemClock();
                 using var store = new SqliteStore(directory);
-                var viewModel = new OnboardingViewModel(BuildWorkspace(store, clock));
+                var backups = new BackupService(store, clock);
+                var viewModel = new OnboardingViewModel(BuildWorkspace(store, clock, backups));
                 viewModel.RefreshAsync().GetAwaiter().GetResult();
 
                 var view = new OnboardingView { DataContext = viewModel };
                 Render(view);
-
-                Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The onboarding page laid out at zero size.");
 
                 // The page's own content, not just any controls: heading, guidance and its actions.
                 var texts = Texts(view);
@@ -196,8 +194,6 @@ public class UiSmokeTests
                 var view = new AuditInsightsView { DataContext = viewModel };
                 Render(view);
 
-                Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The audit-insights page laid out at zero size.");
-
                 // The page's own content: its import heading, the mapping labels and its actions.
                 var texts = Texts(view);
                 var buttons = Buttons(view);
@@ -242,8 +238,8 @@ public class UiSmokeTests
         {
             Directory = NewDataDirectory();
             Store = new SqliteStore(Directory);
-            Workspace = BuildWorkspace(Store, Clock);
             Backups = new BackupService(Store, Clock);
+            Workspace = BuildWorkspace(Store, Clock, Backups);
             Phased = new PhasedDeploymentService(new ChangeExecutor(allowLiveExecution: false), Backups, Store, Clock);
 
             var runner = new PowerShellRunner();
@@ -331,7 +327,6 @@ public class UiSmokeTests
             var view = new DashboardView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The dashboard laid out at zero size.");
             var texts = Texts(view);
             Assert.Contains("No assessment in this session", texts);
             Assert.Contains(texts, text => text.Contains("Assessments are read-only", StringComparison.Ordinal));
@@ -341,7 +336,12 @@ public class UiSmokeTests
             Assert.Contains("Export portfolio (CSV)", Buttons(view));
 
             viewModel.RefreshCommand.Execute(null);
-            PumpUntil(() => !string.IsNullOrWhiteSpace(viewModel.TenantName), "Refresh never loaded the portfolio.");
+            // TenantName is already "No tenant connected" before the command runs, so waiting on it
+            // proves nothing. AsyncRelayCommand refuses to execute while it is running, so wait for
+            // CanExecute to come back before asserting and before WithServices disposes the store.
+            PumpUntil(
+                () => viewModel.RefreshCommand.CanExecute(null) && viewModel.TenantName == "No tenant connected",
+                "Refresh never finished loading the portfolio.");
 
             Assert.False(viewModel.HasData);
             Assert.Equal("No tenant connected", viewModel.TenantName);
@@ -359,7 +359,6 @@ public class UiSmokeTests
             var view = new AssessmentView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The assessment page laid out at zero size.");
             var texts = Texts(view);
             var buttons = Buttons(view);
             Assert.Contains("Findings", texts);
@@ -390,7 +389,6 @@ public class UiSmokeTests
             var view = new DeploymentView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The deployment page laid out at zero size.");
             var texts = Texts(view);
             var buttons = Buttons(view);
             Assert.Contains("Phased production deployment", texts);
@@ -418,7 +416,6 @@ public class UiSmokeTests
             var view = new MonitoringView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The monitoring page laid out at zero size.");
             var texts = Texts(view);
             var buttons = Buttons(view);
             Assert.Contains("Continuous monitoring", texts);
@@ -448,7 +445,6 @@ public class UiSmokeTests
             var view = new ReportsView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The reports page laid out at zero size.");
             var texts = Texts(view);
             var buttons = Buttons(view);
             Assert.Contains("Executive framework readiness", texts);
@@ -478,7 +474,6 @@ public class UiSmokeTests
             var view = new AiAssistantView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The AI assistant page laid out at zero size.");
             var texts = Texts(view);
             var buttons = Buttons(view);
             Assert.Contains("Ask for guidance", texts);
@@ -511,7 +506,6 @@ public class UiSmokeTests
             var view = new SettingsView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The settings page laid out at zero size.");
             var texts = Texts(view);
             var buttons = Buttons(view);
             Assert.Contains("Connection", texts);
@@ -544,7 +538,6 @@ public class UiSmokeTests
             var view = new HelpView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The help page laid out at zero size.");
             Assert.True(topics.Count >= 3, "The help catalog is too small to exercise the filter.");
             Assert.Contains("Topics", Texts(view));
             Assert.Contains("Tip: every recommendation generated by this tool maps to one of these topics. Use the control ID from a finding to search the relevant technology in the Help Center.", Texts(view));
@@ -614,20 +607,6 @@ public class UiSmokeTests
         });
     }
 
-    /// <summary>Every descendant of a type in the rendered tree, in tree order.</summary>
-    private static List<T> Descendants<T>(DependencyObject root) where T : DependencyObject
-    {
-        var found = new List<T>();
-        if (root is T match) found.Add(match);
-
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            found.AddRange(Descendants<T>(VisualTreeHelper.GetChild(root, i)));
-        }
-
-        return found;
-    }
-
     [WindowsUiFact]
     public void AboutPageRendersTheProductIdentityAndLegalNotice()
     {
@@ -638,7 +617,6 @@ public class UiSmokeTests
             var view = new AboutView { DataContext = viewModel };
             Render(view);
 
-            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The about page laid out at zero size.");
             var texts = Texts(view);
             Assert.Contains("Designed and built by", texts);
             Assert.Contains("Operating principles", texts);
