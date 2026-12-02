@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (WPF smoke tests require page content)
+
+- **A blank page can no longer pass the Windows smoke suite.** The onboarding and audit-insights tests no longer accept "some text blocks and buttons"; they collect the rendered `TextBlock` texts and `Button` labels and require the page's own content — "Guided onboarding" with its "Pick a finding" guidance and Start walkthrough/Back/Next, and "Import an exported audit log" with the CSV/JSON explanation, mapping labels and Choose audit file/Import selected file. The onboarding test also re-renders and requires the current step title and progress text to appear. GOV-01 and MON-05 stay Simulated until that suite runs green on Windows.
+
 ### Fixed (SSDF row understated the dependency set)
 
 - **PS.2 said "only two runtime packages".** The mapping table still carried the old dependency claim after `docs/10` §1 and SEC-07 were corrected to eight runtime packages among 13 direct references. PS.2 now says eight, pinned and scanned transitively. The rest of the v1.1 mapping was re-checked against the practice list: PO.4 is present and PW.3 is explained as folded into PO.1.3/PW.4.4, and deleting the PO.4 row fails `SsdfMappingTests`, so the table cannot silently lose a practice again.

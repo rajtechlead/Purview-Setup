@@ -71,27 +71,38 @@ public class UiSmokeTests
         view.UpdateLayout();
     }
 
-    private static int CountVisuals(DependencyObject root)
+    /// <summary>Every non-empty TextBlock text in the rendered visual tree, trimmed.</summary>
+    private static List<string> Texts(DependencyObject root)
     {
-        var count = 0;
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        var texts = new List<string>();
+        if (root is TextBlock { Text: { } text } && !string.IsNullOrWhiteSpace(text))
         {
-            count++;
-            count += CountVisuals(VisualTreeHelper.GetChild(root, i));
+            texts.Add(text.Trim());
         }
 
-        return count;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            texts.AddRange(Texts(VisualTreeHelper.GetChild(root, i)));
+        }
+
+        return texts;
     }
 
-    private static int CountType<T>(DependencyObject root) where T : DependencyObject
+    /// <summary>Every button's string content, so a page must show the actions it owns.</summary>
+    private static List<string> Buttons(DependencyObject root)
     {
-        var count = root is T ? 1 : 0;
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        var labels = new List<string>();
+        if (root is Button { Content: string content } && !string.IsNullOrWhiteSpace(content))
         {
-            count += CountType<T>(VisualTreeHelper.GetChild(root, i));
+            labels.Add(content.Trim());
         }
 
-        return count;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            labels.AddRange(Buttons(VisualTreeHelper.GetChild(root, i)));
+        }
+
+        return labels;
     }
 
     [WindowsUiFact]
@@ -111,9 +122,15 @@ public class UiSmokeTests
                 Render(view);
 
                 Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The onboarding page laid out at zero size.");
-                Assert.True(CountVisuals(view) > 10, "The onboarding page produced almost no visual tree.");
-                Assert.True(CountType<TextBlock>(view) >= 3, "The onboarding page rendered no text.");
-                Assert.True(CountType<Button>(view) >= 2, "The onboarding page rendered no buttons.");
+
+                // The page's own content, not just any controls: heading, guidance and its actions.
+                var texts = Texts(view);
+                var buttons = Buttons(view);
+                Assert.Contains("Guided onboarding", texts);
+                Assert.Contains(texts, text => text.Contains("Pick a finding", StringComparison.Ordinal));
+                Assert.Contains("Start walkthrough", buttons);
+                Assert.Contains("Back", buttons);
+                Assert.Contains("Next", buttons);
 
                 // Without a recommendation the page must explain itself instead of starting.
                 viewModel.StartCommand.Execute(null);
@@ -133,6 +150,8 @@ public class UiSmokeTests
                 Assert.False(string.IsNullOrWhiteSpace(viewModel.ProgressText));
 
                 Render(view);
+                Assert.Contains(viewModel.StepTitle, Texts(view));
+                Assert.Contains(viewModel.ProgressText, Texts(view));
                 var firstStep = viewModel.StepTitle;
                 viewModel.NextCommand.Execute(null);
                 Render(view);
@@ -168,9 +187,16 @@ public class UiSmokeTests
                 Render(view);
 
                 Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The audit-insights page laid out at zero size.");
-                Assert.True(CountVisuals(view) > 10, "The audit-insights page produced almost no visual tree.");
-                Assert.True(CountType<TextBlock>(view) >= 3, "The audit-insights page rendered no text.");
-                Assert.True(CountType<Button>(view) >= 2, "The audit-insights page rendered no buttons.");
+
+                // The page's own content: its import heading, the mapping labels and its actions.
+                var texts = Texts(view);
+                var buttons = Buttons(view);
+                Assert.Contains("Import an exported audit log", texts);
+                Assert.Contains(texts, text => text.Contains("CSV and JSON exports", StringComparison.Ordinal));
+                Assert.Contains("Creation date", texts);
+                Assert.Contains("Operation", texts);
+                Assert.Contains("Choose audit file", buttons);
+                Assert.Contains("Import selected file", buttons);
 
                 // The actions that need an import are unavailable before one exists.
                 Assert.False(viewModel.ImportCommand.CanExecute(null));
