@@ -10,26 +10,12 @@ namespace PurviewCopilot.Tests;
 
 /// <summary>
 /// ARC-10 claims the code applies repository, factory and strategy patterns. These tests check the
-/// three claims on this host without a tenant: one adapter satisfies every persistence port, the
-/// factory returns a provider strategy for every kind, and every module is used through its port.
+/// structural claims on this host without a tenant: one adapter satisfies every persistence port,
+/// every module is used through its port, and the ports stay inside the application layer. The
+/// factory's kind-to-strategy mapping is asserted by AiProviderCatalogTests, its single home.
 /// </summary>
 public class PatternTests
 {
-    private sealed class Secrets : ISecretResolver
-    {
-        public string? Resolve(string keyReference) => "test-key";
-    }
-
-    private static AiProviderDescriptor Descriptor(AiProviderKind kind)
-    {
-        var local = kind is AiProviderKind.Ollama or AiProviderKind.LmStudio or AiProviderKind.OpenWebUi;
-        return new AiProviderDescriptor(
-            kind.ToString(), kind.ToString(), kind,
-            local ? "http://127.0.0.1:1234/v1" : "https://example.test/v1",
-            "model", "TEST_KEY", IsLocal: local, Enabled: true, Priority: 1,
-            InputCostPer1KTokens: 0, OutputCostPer1KTokens: 0, MaxContextTokens: 1_000);
-    }
-
     [Fact]
     public void OneLocalStoreSatisfiesEveryPersistencePort()
     {
@@ -45,21 +31,6 @@ public class PatternTests
         {
             Assert.True(port.IsAssignableFrom(typeof(SqliteStore)),
                 $"SqliteStore does not implement the {port.Name} repository port.");
-        }
-    }
-
-    [Fact]
-    public void FactoryReturnsAProviderStrategyForEveryKind()
-    {
-        var factory = new AiProviderFactory(new HttpClient(), new Secrets());
-
-        foreach (var kind in Enum.GetValues<AiProviderKind>())
-        {
-            var provider = factory.Create(Descriptor(kind));
-
-            Assert.IsAssignableFrom<IAiProvider>(provider);
-            Assert.IsAssignableFrom<AiProviderBase>(provider);
-            Assert.Equal(kind.ToString(), provider.Id);
         }
     }
 

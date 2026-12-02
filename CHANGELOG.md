@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (one home for the factory claim)
+
+- **The duplicate factory assertion is gone.** `PatternTests` looped every provider kind to prove the factory returned a strategy, which `AiProviderCatalogTests` already covers by exact type for all eleven kinds (native Anthropic/Gemini, OpenAI-compatible for the rest). The loop and its helpers were removed; `PatternTests` (3) keeps the repository-port, module-port and layering claims, and `ARC-10`/TE-131 now name where the factory mapping is proved.
+
 ### Changed (guidance provenance is table-scoped)
 
 - **The provenance test now binds the catalog to the table, not the file.** `DesignGuidanceTests` already failed if the review document lost a source name somewhere, so a family could be dropped from the §9 table while the word survived in prose. It now reads only the table's Source column and requires every reference family actually used by a control — ISO 27001/27701/42001, NIST CSF/800-53/AI RMF, CIS v8, SOC 2, HIPAA, GDPR, PCI-DSS, OWASP ASVS/LLM/Top 10 — to be named there, matching the longest prefix so a generic "NIST" row cannot stand in for NIST CSF or 800-53. A mutation check renamed the NIST row and the test failed with "does not name: NIST CSF, NIST 800-53". TE-143; PLT-04 stays Tested.
