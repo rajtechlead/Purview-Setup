@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Microsoft.Data.Sqlite;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Data;

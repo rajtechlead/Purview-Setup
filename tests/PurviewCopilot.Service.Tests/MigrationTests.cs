@@ -18,7 +18,7 @@ public class MigrationTests
         private readonly DbContextOptions<CollaborationDbContext> _options;
 
         public Factory(string path) =>
-            _options = CollaborationStoreFactory.FromConfiguration("Sqlite", $"Data Source={path}");
+            _options = CollaborationStoreFactory.FromConfiguration("Sqlite", $"Data Source={path};Pooling=False");
 
         public CollaborationDbContext CreateDbContext() => new(_options);
     }
@@ -43,7 +43,7 @@ public class MigrationTests
         }
         finally
         {
-            File.Delete(path);
+            TempDatabase.Delete(path);
         }
     }
 
@@ -66,7 +66,7 @@ public class MigrationTests
         }
         finally
         {
-            File.Delete(path);
+            TempDatabase.Delete(path);
         }
     }
 
@@ -88,7 +88,7 @@ public class MigrationTests
         }
         finally
         {
-            File.Delete(path);
+            TempDatabase.Delete(path);
         }
     }
 }

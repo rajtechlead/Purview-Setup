@@ -71,7 +71,7 @@ public class ServiceFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Collaboration:Provider", "Sqlite");
-        builder.UseSetting("ConnectionStrings:Collaboration", $"Data Source={_databasePath}");
+        builder.UseSetting("ConnectionStrings:Collaboration", $"Data Source={_databasePath};Pooling=False");
         builder.UseSetting("Service:RequireHttps", "false");
         builder.UseSetting("Service:BootstrapTenant", "");
         builder.UseSetting("Service:BootstrapAdmin", "");
@@ -100,13 +100,6 @@ public class ServiceFactory : WebApplicationFactory<Program>
     {
         base.Dispose(disposing);
 
-        try
-        {
-            File.Delete(_databasePath);
-        }
-        catch (IOException)
-        {
-            // The temp directory is disposable.
-        }
+        TempDatabase.Delete(_databasePath);
     }
 }

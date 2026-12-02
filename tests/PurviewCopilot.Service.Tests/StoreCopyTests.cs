@@ -10,7 +10,7 @@ public class StoreCopyTests : IAsyncLifetime
     private readonly string _targetPath = Path.Combine(Path.GetTempPath(), $"pgc-copy-dst-{Guid.NewGuid():N}.db");
 
     private static CollaborationDbContext Create(string path) =>
-        new(CollaborationStoreFactory.FromConfiguration("Sqlite", $"Data Source={path}"));
+        new(CollaborationStoreFactory.FromConfiguration("Sqlite", $"Data Source={path};Pooling=False"));
 
     public Task InitializeAsync() => Task.CompletedTask;
 
@@ -18,7 +18,7 @@ public class StoreCopyTests : IAsyncLifetime
     {
         foreach (var path in new[] { _sourcePath, _targetPath })
         {
-            if (File.Exists(path)) File.Delete(path);
+            TempDatabase.Delete(path);
         }
 
         return Task.CompletedTask;

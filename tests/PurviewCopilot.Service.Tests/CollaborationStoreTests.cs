@@ -20,7 +20,7 @@ public class CollaborationStoreTests : IDisposable
     public CollaborationStoreTests()
     {
         _databasePath = Path.Combine(Path.GetTempPath(), $"pgc-collab-{Guid.NewGuid():N}.db");
-        _options = CollaborationStoreFactory.FromConfiguration("Sqlite", $"Data Source={_databasePath}");
+        _options = CollaborationStoreFactory.FromConfiguration("Sqlite", $"Data Source={_databasePath};Pooling=False");
         _factory = new TestFactory(_options);
         _store = new CollaborationStore(_factory, _clock);
 
@@ -35,17 +35,7 @@ public class CollaborationStoreTests : IDisposable
         _store.GrantMemberAsync(TenantB, "bob", CollaborationRole.Viewer, "system").GetAwaiter().GetResult();
     }
 
-    public void Dispose()
-    {
-        try
-        {
-            File.Delete(_databasePath);
-        }
-        catch (IOException)
-        {
-            // A pooled SQLite connection may still hold the file; the temp directory is disposable.
-        }
-    }
+    public void Dispose() => TempDatabase.Delete(_databasePath);
 
     [Fact]
     public void RoleMatrix_IsLeastPrivilegeAndDoesNotInherit()
