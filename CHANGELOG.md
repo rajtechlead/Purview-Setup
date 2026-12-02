@@ -8,6 +8,15 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (SAF-06 is Tested; Windows screen remains an external gap)
+
+- **SAF-06 is promoted from Simulated to Tested.** The acceptance criterion is the disclaimer acknowledgement and production-use gate, all local policy behaviour: version/user/time binding, unclassified or invalid environment blocking, production confirmation, sandbox validation or a documented exception, and one-shot confirmation consumption. Three new `DisclaimerPolicyTests` cover a case-insensitive same-user match, acknowledgement version/time stamping and that a documented exception does not replace the production confirmation; the existing nine tests already cover the rest, including every live executor and provisioning path. The WPF acknowledgement screen has still not been rendered on Windows and remains an external UI gap, not proof for this row.
+
+### Added (Defender XDR incident posture for DSC-11)
+
+- **The collector now reads Defender XDR incidents from the documented Graph v1.0 `/security/incidents` endpoint** with the read-only `SecurityIncident.Read.All` application permission: active incidents and active high-severity incidents are recorded on the snapshot, and `DefenderSignalsCollected` distinguishes "feed read, none found" from "not read". The new `CPM-09` rule consumes it and warns when the feed was not read or a high-severity incident is active; the permission is added to the manifest, provisioning, admin guide and permission register.
+- **No Compliance Manager score is invented.** Microsoft publishes no public API for Compliance Manager assessments, improvement actions or the overall score, so `CPM-01` now says the value is unavailable instead of reporting a misleading 0%. There is also no supported API for Defender for Cloud Apps app-connector inventory; the incident feed is the documented integration signal used here. DSC-11 therefore stays Partial, with its remaining blocker named precisely.
+
 ### Fixed (SQLite left the database file locked on Windows)
 
 - **`SqliteStore` pooled its connections, so a closed `using` connection could still hold the database file open until the process exited.** That is what made `AuditImportStoreTests` fail with "purviewcopilot.db is being used by another process" on the Windows Test step and skipped the UI smoke job after it. The store now opens private, unpooled connections (`Cache = Private`, `Pooling = false`), so no shared cache or pool survives the using scope; the test disposes the store, clears any pooled handles and retries a transient antivirus/indexer lock for up to ten seconds. The root cause is removed for every test and for store copy/move, not just this one.

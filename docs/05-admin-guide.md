@@ -52,6 +52,7 @@ Client-secret mode is accepted only when Environment is **Lab**, stores the secr
    - `RoleManagement.Read.Directory`
    - `Policy.Read.All`
    - `SecurityEvents.Read.All`
+   - `SecurityIncident.Read.All` (Defender XDR incident counts)
    - `DeviceManagementManagedDevices.Read.All`
    - `AuditLog.Read.All`
 4. **Add permissions → APIs my organization uses → Office 365 Exchange Online → Application permission → `Exchange.ManageAsApp`**.

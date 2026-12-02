@@ -47,6 +47,7 @@ All Graph calls are GET, `Authorization: Bearer`, `ConsistencyLevel: eventual`.
 | `/directoryRoles?$filter=roleTemplateId eq '62e90394-…'` + `/members/$count` | standing Global Administrators | `RoleManagement.Read.Directory` |
 | `/identity/conditionalAccess/policies` (beta) | CA coverage | `Policy.Read.All` |
 | `/security/secureScores?$top=1` | secure score | `SecurityEvents.Read.All` |
+| `/security/incidents?$filter=status eq 'active'` (+ `severity eq 'high'`, `$count`) | Defender XDR incident posture | `SecurityIncident.Read.All` |
 | `/deviceManagement/managedDevices?$count=true` | endpoint onboarding proxy | `DeviceManagementManagedDevices.Read.All` |
 | `/reports/authenticationMethods/userRegistrationDetails` | MFA registration | `AuditLog.Read.All` |
 

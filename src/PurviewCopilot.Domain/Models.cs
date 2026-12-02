@@ -171,6 +171,14 @@ public sealed class TenantSnapshot
     public double SecureScorePercent { get; set; }
     public double ComplianceScorePercent { get; set; }
 
+    /// <summary>
+    /// True only when the collector actually read Defender XDR incidents. A default false value
+    /// means "not collected", not "no incidents"; CPM-09 warns on an unread feed.
+    /// </summary>
+    public bool DefenderSignalsCollected { get; set; }
+    public int DefenderActiveIncidents { get; set; }
+    public int DefenderHighSeverityIncidents { get; set; }
+
     public int ExchangeMailboxes { get; set; }
     public int SharePointSites { get; set; }
     public int OneDriveAccounts { get; set; }

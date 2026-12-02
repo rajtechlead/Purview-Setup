@@ -95,6 +95,38 @@ public class DisclaimerPolicyTests
     }
 
     [Fact]
+    public void AcknowledgementStampsTheCurrentPolicyVersionAndRecordsTheExactTime()
+    {
+        var at = Now.AddMinutes(-1);
+        var acceptance = DisclaimerPolicy.Acknowledge("alice", at, sandboxValidated: true, exceptionDocumented: false);
+
+        Assert.Equal(DisclaimerPolicy.Version, acceptance.Version);
+        Assert.Equal("alice", acceptance.AcceptedBy);
+        Assert.Equal(at, acceptance.AcceptedUtc);
+        Assert.True(acceptance.SandboxValidated);
+    }
+
+    [Fact]
+    public void TheSameUserIsMatchedCaseInsensitively()
+    {
+        var acceptance = Accepted() with { AcceptedBy = "ALICE" };
+
+        var decision = DisclaimerPolicy.Evaluate(acceptance, TenantEnvironment.Sandbox, false, "alice", Now);
+
+        Assert.True(decision.Allowed);
+    }
+
+    [Fact]
+    public void AProductionExceptionDoesNotReplaceTheProductionConfirmation()
+    {
+        var decision = DisclaimerPolicy.Evaluate(
+            Accepted(sandbox: false, exceptionDocumented: true), TenantEnvironment.Production, false, "alice", Now);
+
+        Assert.False(decision.Allowed);
+        Assert.Contains(decision.Reasons, r => r.Contains("production confirmation", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void DeploymentGateDefaultsToUnclassifiedAndBlocks()
     {
         var result = DeploymentGate.Evaluate(Plan(), Execution(), new DeploymentAuthorization(

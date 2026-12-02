@@ -86,6 +86,7 @@ public sealed class GraphTenantCollector : ITenantCollector
 
         await ReadLicensesAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
         await ReadSecureScoreAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
+        await ReadDefenderSignalsAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
         await ReadApplicationsAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
         await ReadServicePrincipalSecretsAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
         await ReadGlobalAdministratorsAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
@@ -134,6 +135,42 @@ public sealed class GraphTenantCollector : ITenantCollector
         var max = first.TryGetProperty("maxScore", out var m) ? m.GetDouble() : 0;
 
         if (max > 0) snapshot.SecureScorePercent = Math.Round(current * 100.0 / max, 1);
+    }
+
+    /// <summary>
+    /// Defender XDR posture, using the documented v1.0 incidents endpoint (SecurityIncident.Read.All).
+    /// There is no supported endpoint for Defender for Cloud Apps app-connector inventory, so this
+    /// records whether the incident feed was actually read and how many active/high incidents exist;
+    /// it does not claim to enumerate every Defender integration.
+    /// </summary>
+    private async Task ReadDefenderSignalsAsync(TenantSnapshot snapshot, string token, string graph, List<string> warnings, CancellationToken cancellationToken)
+    {
+        var active = await CountOrNullAsync(
+            $"{graph}/security/incidents?$filter=status eq 'active'&$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
+        if (active is null) return;
+
+        var high = await CountOrNullAsync(
+            $"{graph}/security/incidents?$filter=status eq 'active' and severity eq 'high'&$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
+        if (high is null) return;
+
+        snapshot.DefenderActiveIncidents = active.Value;
+        snapshot.DefenderHighSeverityIncidents = high.Value;
+        snapshot.DefenderSignalsCollected = true;
+    }
+
+    private async Task<int?> CountOrNullAsync(string url, string token, List<string> warnings, CancellationToken cancellationToken)
+    {
+        using var document = await GetJsonAsync(url, token, warnings, cancellationToken).ConfigureAwait(false);
+        if (document is null) return null;
+
+        if (document.RootElement.TryGetProperty("@odata.count", out var count))
+        {
+            return count.GetInt32();
+        }
+
+        return document.RootElement.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.Array
+            ? value.GetArrayLength()
+            : 0;
     }
 
     private async Task ReadApplicationsAsync(TenantSnapshot snapshot, string token, string graph, List<string> warnings, CancellationToken cancellationToken)

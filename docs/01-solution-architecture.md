@@ -97,7 +97,7 @@ CompositeTenantCollector
 TenantSnapshot  (normalized facts; modules never call the network)
    │
    ▼
-ModuleRegistry (16 StandardModule instances over 50 ControlRules)
+ModuleRegistry (16 StandardModule instances over 52 ControlRules)
    ├── AssessAsync   → Finding(Pass|Warning|Fail, severity, evidence, remediation, frameworks)
    └── RecommendAsync→ Recommendation(priority, effort, change risk, licences, operations)
    │

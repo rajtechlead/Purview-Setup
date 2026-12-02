@@ -1,6 +1,6 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 2 December 2026: 101 Tested, 15 Implemented, 26 Simulated, **8 Partial**,
+Status counts on 2 December 2026: 102 Tested, 15 Implemented, 25 Simulated, **8 Partial**,
 **8 Unsupported**, **1 Blocked** (159 total). The product-owner decision of 28 November moved
 Legacy packages and automatic updates out of scope, deferred Authenticode signing, added the EXE setup and
 the disclaimer gate, and left the compiled setup artifact blocked on Windows CI.
@@ -14,7 +14,7 @@ exercises it; the blocker column says what this repository cannot supply on its 
 | Requirement | What is already real | Exact blocker to completion | What closes it |
 | --- | --- | --- | --- |
 | `CHG-05` | The gate labels every plan operation reversible, restorable or irreversible, names irreversible ones and blocks until risk acceptance; `IrreversibilityGateTests` (7) cover it, and authentication provisioning reuses the check. | No operation in this repository deletes content, releases a hold or applies encryption, so no catalog recommendation may be flagged destructive; doing so blocked the protective controls that prevent loss. | A real non-restorable operation in a live tenant, or an owner decision that CHG-05 stays gate-only. |
-| `DSC-11` | Secure score is collected from Graph; `CPM-01` warns when the compliance score is absent. | Defender product/integration signals are not ingested and the Compliance Manager score has no public Graph endpoint used here. | Confirmed Defender and Compliance Manager APIs, a licence that exposes them, and a live tenant run. |
+| `DSC-11` | Secure score and Defender XDR incident counts are collected from Graph v1.0; `CPM-09` scores the incident signal. | The Compliance Manager score has no public API at all, so it is reported unavailable rather than estimated, and no supported API enumerates Defender for Cloud Apps connectors. | A Microsoft-published Compliance Manager API and a live tenant run. |
 | `DEP-03` | Review, modify, three-stage approval and pre-change backup are implemented and tested; apply is gated to script generation. | No Windows host, live tenant or signing certificate exists here, so no apply or rollback can be executed and observed. | Execute apply → verify → rollback against a disposable tenant from a Windows host. |
 | `ARC-01` | Solution targets .NET 10 LTS per `PLT-05`; Release build is clean. | The criterion names .NET 9. It cannot be satisfied as written without reverting the platform decision, and criteria must not be rewritten to match the build. | Owner decision: supersede the criterion with `PLT-05`, or change the platform. |
 | `ARC-05` | Graph is consumed through typed `HttpClient` calls to v1.0/beta REST. | The Microsoft Graph SDK is not referenced; adopting it is a code change, but the SDK calls would still need a tenant to verify. | Migrate collection to `Microsoft.Graph` and verify against a tenant. |

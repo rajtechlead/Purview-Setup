@@ -15,7 +15,7 @@ public class GraphPermissionManifestTests
         {
             "User.Read.All", "Group.Read.All", "Application.Read.All", "Organization.Read.All",
             "Domain.Read.All", "Policy.Read.All", "RoleManagement.Read.Directory",
-            "SecurityEvents.Read.All", "AuditLog.Read.All", "Reports.Read.All",
+            "SecurityEvents.Read.All", "SecurityIncident.Read.All", "AuditLog.Read.All", "Reports.Read.All",
             "DeviceManagementManagedDevices.Read.All", "Sites.Read.All", "Team.ReadBasic.All"
         };
 

@@ -266,7 +266,9 @@ public static class ModuleCatalog
 
         // ---------------- Compliance Manager ----------------
         Add("CPM-01", ModuleKey.ComplianceManager, "Compliance score is managed", Severity.High,
-            s => s.ComplianceScorePercent >= 70 ? Pass($"Compliance score is {s.ComplianceScorePercent:0.#}%.")
+            s => s.ComplianceScorePercent <= 0
+                ? Warn("Compliance Manager score is unavailable: Microsoft publishes no public API for it, so it was not collected.")
+                : s.ComplianceScorePercent >= 70 ? Pass($"Compliance score is {s.ComplianceScorePercent:0.#}%.")
                 : Warn($"Compliance score is {s.ComplianceScorePercent:0.#}% (target 70%)."),
             "Assign improvement actions to owners and review the score monthly against the target.",
             new[] { "ISO 27001 9.1", "SOC 2 CC4.1" }, new[] { "E3" });
@@ -317,6 +319,15 @@ public static class ModuleCatalog
                 : Warn($"Secure score is {s.SecureScorePercent:0.#}% (target 70%)."),
             "Prioritise secure score actions that protect identity and data, not points for their own sake.",
             new[] { "NIST CSF ID.RA-5", "CIS v8 4.1" }, new[] { "E3" });
+
+        Add("CPM-09", ModuleKey.ComplianceManager, "Defender XDR incidents are visible", Severity.Medium,
+            s => !s.DefenderSignalsCollected
+                ? Warn("Defender XDR incidents were not read; grant SecurityIncident.Read.All and confirm a Defender workload is active.")
+                : s.DefenderHighSeverityIncidents > 0
+                    ? Warn($"{s.DefenderHighSeverityIncidents} high-severity active Defender incident(s) out of {s.DefenderActiveIncidents} active.")
+                    : Pass($"Defender XDR is connected; {s.DefenderActiveIncidents} active incident(s), none high severity."),
+            "Triage high-severity Defender incidents and confirm the incident feed is reachable from the assessment app.",
+            new[] { "NIST CSF DE.AE-2", "ISO 27001 A.8.16" }, new[] { "E5", "Defender XDR" });
 
         // ---------------- AI governance ----------------
         Add("AIG-01", ModuleKey.AiGovernance, "An AI usage policy is configured", Severity.High,
