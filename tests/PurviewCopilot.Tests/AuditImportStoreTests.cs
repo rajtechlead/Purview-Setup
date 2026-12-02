@@ -46,9 +46,9 @@ public class AuditImportStoreTests
         }
         finally
         {
-            // The store opens unpooled connections, so disposing it releases the database handle.
-            // ClearAllPools covers a connection opened elsewhere, and the retry absorbs an antivirus
-            // or indexer handle that outlives the close on Windows.
+            // The store opens private, unpooled connections, so disposing it releases the database
+            // handle. ClearAllPools covers a connection opened elsewhere, and the retry absorbs an
+            // antivirus or indexer handle that outlives the close on Windows.
             store.Dispose();
             DeleteWithRetry(directory);
         }
@@ -56,7 +56,8 @@ public class AuditImportStoreTests
 
     private static void DeleteWithRetry(string directory)
     {
-        const int attempts = 20;
+        // Windows Defender and the search indexer can hold a freshly written database for seconds.
+        const int attempts = 100;
 
         for (var attempt = 1; ; attempt++)
         {

@@ -43,10 +43,11 @@ public sealed class SqliteStore :
         {
             DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared,
-            // Windows keeps a pooled connection's file handle open after the using scope ends, so
-            // deleting or moving the database fails with "being used by another process". Each
-            // connection here is short-lived, so pooling buys nothing and costs deterministic close.
+            // Windows keeps a pooled or shared-cache connection's file handle open after the using
+            // scope ends, so deleting or moving the database fails with "being used by another
+            // process". Connections here are short-lived, and WAL already serialises readers and
+            // the writer, so open private, unpooled connections that close deterministically.
+            Cache = SqliteCacheMode.Private,
             Pooling = false
         }.ToString();
 

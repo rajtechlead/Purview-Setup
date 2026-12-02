@@ -10,7 +10,7 @@ entries are not rewritten when a requirement is later promoted.
 
 ### Fixed (SQLite left the database file locked on Windows)
 
-- **`SqliteStore` pooled its connections, so a closed `using` connection could still hold the database file open until the process exited.** That is what made `AuditImportStoreTests` fail with "purviewcopilot.db is being used by another process" on the Windows Test step and skipped the UI smoke job after it. The store now opens unpooled connections (`Pooling = false`); the test still disposes the store, clears any pooled handles and retries a transient antivirus/indexer lock. The root cause is removed for every test and for store copy/move, not just this one.
+- **`SqliteStore` pooled its connections, so a closed `using` connection could still hold the database file open until the process exited.** That is what made `AuditImportStoreTests` fail with "purviewcopilot.db is being used by another process" on the Windows Test step and skipped the UI smoke job after it. The store now opens private, unpooled connections (`Cache = Private`, `Pooling = false`), so no shared cache or pool survives the using scope; the test disposes the store, clears any pooled handles and retries a transient antivirus/indexer lock for up to ten seconds. The root cause is removed for every test and for store copy/move, not just this one.
 
 ### Changed (Implemented rows name their own missing proof)
 
