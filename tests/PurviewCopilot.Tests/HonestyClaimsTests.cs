@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
@@ -29,18 +30,47 @@ public class HonestyClaimsTests
     }
 
     [Fact]
-    public void UserFacingDocsOnlyMentionMultiUserSqliteAsANegation()
+    public void UserFacingDocsOnlyMentionMultiUserSqliteAsASameSentenceNegation()
     {
-        var readme = RepositoryFacts.Read("README.md");
-        var userGuide = RepositoryFacts.Read("docs/04-user-guide.md");
+        var docs = new[] { "README.md" }
+            .Concat(Directory.EnumerateFiles(Path.Combine(RepositoryFacts.Root, "docs"), "*.md", SearchOption.AllDirectories)
+                .Select(path => Path.GetRelativePath(RepositoryFacts.Root, path).Replace('\\', '/'))
+                .Where(path => !path.StartsWith("docs/project/trackers/", StringComparison.Ordinal)))
+            .ToList();
 
-        Assert.DoesNotContain("multi-user", userGuide, StringComparison.OrdinalIgnoreCase);
-
-        foreach (var line in readme.Split('\n'))
+        var checkedClaims = 0;
+        foreach (var doc in docs)
         {
-            if (!line.Contains("multi-user", StringComparison.OrdinalIgnoreCase)) continue;
+            foreach (var sentence in Sentences(RepositoryFacts.Read(doc)))
+            {
+                var mentionsMultiUser = sentence.Contains("multi-user", StringComparison.OrdinalIgnoreCase)
+                    || sentence.Contains("multi user", StringComparison.OrdinalIgnoreCase);
+                if (!mentionsMultiUser || !sentence.Contains("SQLite", StringComparison.OrdinalIgnoreCase)) continue;
 
-            Assert.Contains("never", line, StringComparison.OrdinalIgnoreCase);
+                checkedClaims++;
+                Assert.True(
+                    sentence.Contains("never", StringComparison.OrdinalIgnoreCase),
+                    $"{doc} links SQLite to multi-user use without 'never' in the same sentence: {sentence.Trim()}");
+            }
+        }
+
+        // A scan that finds nothing would pass no matter what the documents say.
+        Assert.True(checkedClaims > 0, "No SQLite multi-user claim was found in any user-facing document.");
+    }
+
+    /// <summary>
+    /// Sentences, not lines: Markdown paragraphs are wrapped and may hold several sentences per line.
+    /// Blank lines separate paragraphs; wrapped lines inside a paragraph are joined first.
+    /// </summary>
+    private static IEnumerable<string> Sentences(string text)
+    {
+        foreach (var paragraph in text.Replace("\r\n", "\n").Split("\n\n"))
+        {
+            var joined = Regex.Replace(paragraph, @"\s*\n\s*", " ");
+            foreach (var sentence in Regex.Split(joined, @"(?<=[.!?])\s+"))
+            {
+                if (!string.IsNullOrWhiteSpace(sentence)) yield return sentence;
+            }
         }
     }
 }

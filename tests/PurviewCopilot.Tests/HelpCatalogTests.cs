@@ -59,6 +59,14 @@ public class HelpCatalogTests
     }
 
     [Fact]
+    public void Filter_IsCaseInsensitiveForTitleCategoryAndBody()
+    {
+        Assert.Contains(HelpCatalog.Filter("ENDPOINT DLP"), t => t.Title == "Endpoint DLP");
+        Assert.Contains(HelpCatalog.Filter("INSIDER RISK"), t => t.Category == "Insider risk");
+        Assert.Contains(HelpCatalog.Filter("PURVIEW.MICROSOFT.COM"), t => t.Title == "What is Microsoft Purview?");
+    }
+
+    [Fact]
     public void Filter_WithNoMatchReturnsNothing()
     {
         Assert.Empty(HelpCatalog.Filter("no-topic-matches-this-anywhere"));
