@@ -20,7 +20,7 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (102 Tested, 14 Implemented, 27 Simulated, 7 Partial,
+- **Trackers reconciled:** 159 requirements (98 Tested, 18 Implemented, 27 Simulated, 7 Partial,
   8 Unsupported, 1 Blocked); 537 tests / 530 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
@@ -184,6 +184,13 @@
   including PO.4 (security check criteria), and states that PW.3 was folded into PO.1.3 and PW.4.4
   rather than pretending it is active. Cited workflow files use full paths. Tests:
   `SecurityAssuranceDocsTests` (12), TE-136. The guard checks mappings and citations, not the practices; SEC-04 is back to Implemented. Self-attestation only.
+
+- **Document-only evidence was demoted (SEC-01, SEC-03, SEC-09, PLT-04).** These rows were Tested
+  on guards that only prove documents, citations or catalogue metadata agree with each other: the SDL
+  record, the CIS reference mapping, the threat-model table and the guidance provenance table. Each is
+  back to Implemented with the guard and the missing proof named, and the counts are now 98 Tested
+  and 18 Implemented. `TrackerIntegrityTests.PassingEvidenceCannotHideBehindAnImplementedStatus`
+  keeps passing evidence from hiding behind the new status.
 
 - **Clean-architecture layering is now enforced (ARC-09).** `ArchitectureTests` (3) pin the exact
   project-reference graph, reject outward `using` directives in Domain and Application, and require

@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (document-only evidence demoted from Tested)
+
+- **Four Tested rows rested on guards, not behaviour.** `SEC-01` (SDL record and `SECURITY.md`), `SEC-09` (threat-model table and cited symbols), `SEC-03` (CIS reference mapping) and `PLT-04` (guidance provenance table) were Tested on tests that only prove documents, citations or catalogue metadata agree with each other. All four are back to Implemented with the specific guard named, the missing proof stated, and passing evidence retained under `TrackerIntegrityTests.PassingEvidenceCannotHideBehindAnImplementedStatus`. Counts move to 98 Tested and 18 Implemented of 159; architecture guards such as ARC-04 and ARC-09 stay Tested because there the structure itself is the requirement.
+
 ### Changed (SEC-08 stays Implemented on a recorded scanner gap)
 
 - **The dependency gate is not general vulnerability scanning.** `SEC-07` is Tested because its command was executed against the solution; `SEC-08` covers what ships, and nothing scans the published executable, the self-contained runtime, the `SQLitePCLRaw` native library or the Inno Setup payload. CodeQL covers C# source and its first `main` run (`33a7981`) was green, so that part is now recorded as passing instead of "configured". The row keeps Implemented and names the gap and the closing action rather than borrowing SEC-07's evidence.
