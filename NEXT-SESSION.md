@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (100 Tested, 15 Implemented, 27 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 529 tests / 522 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (101 Tested, 15 Implemented, 27 Simulated, 7 Partial,
+  8 Unsupported, 1 Blocked); 534 tests / 527 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -184,6 +184,14 @@
   including PO.4 (security check criteria), and states that PW.3 was folded into PO.1.3 and PW.4.4
   rather than pretending it is active. Cited workflow files use full paths. Tests:
   `SsdfMappingTests` (4), TE-136. The guard checks mappings and citations, not the practices; SEC-04 is back to Implemented. Self-attestation only.
+
+- **Irreversible effects are now modelled and gated (CHG-05).** The catalog gained the four effects
+  the requirement names: label encryption (`IPT-03`), disposition review (`REC-02`), legal hold
+  (`REC-04`, with a new read-only `Get-CaseHoldPolicy` collection into `LegalHoldPolicyCount`) and
+  retention deletion (`DLM-01`). Recommendations for them produce destructive, non-restorable
+  operations, so the deployment gate blocks the plan until risk acceptance and names each operation.
+  `IrreversibilityGateTests` (10) cover classification, generated operations, gate block/allow and
+  that configuration rules stay reversible; TE-147.
 
 - **Accessibility reviewed and guarded (UX-07).** All 61 text boxes and combo boxes now carry
   accessible names, template buttons are labelled by their own text, and the danger red meets WCAG

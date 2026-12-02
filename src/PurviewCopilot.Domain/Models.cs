@@ -196,6 +196,7 @@ public sealed class TenantSnapshot
     public int RetentionPolicyCount { get; set; }
     public int RetentionLabelCount { get; set; }
     public bool RetentionCoversAllLocations { get; set; }
+    public int LegalHoldPolicyCount { get; set; }
     public bool DispositionReviewEnabled { get; set; }
     public bool RegulatoryRecordsEnabled { get; set; }
 

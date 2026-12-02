@@ -16,7 +16,8 @@ public sealed record ControlRule(
     Func<TenantSnapshot, RuleOutcome> Evaluate,
     string Remediation,
     IReadOnlyList<string> Frameworks,
-    IReadOnlyList<string> RequiredLicenses)
+    IReadOnlyList<string> RequiredLicenses,
+    ChangeEffect Effect = ChangeEffect.Configuration)
 {
     public static RuleOutcome Pass(string evidence) => new(FindingStatus.Pass, evidence);
     public static RuleOutcome Warn(string evidence) => new(FindingStatus.Warning, evidence);

@@ -11,7 +11,7 @@ Designed and built by **Raj Raja** · Owned by **Belle-Raja Corp** · contact@be
 | Area | Capability |
 | --- | --- |
 | Discovery | Microsoft Graph (identity, licensing, posture) + Security & Compliance PowerShell (labels, DLP, retention, audit, insider risk, eDiscovery) — **read-only** |
-| Assessment | 50 evidence-based controls across 16 Purview modules, deterministic scoring |
+| Assessment | 51 evidence-based controls across 16 Purview modules, deterministic scoring |
 | Scoring | Security, Governance, Compliance, Maturity, Risk, AI Governance, Copilot Readiness |
 | Planning | Recommended, guided, custom, expert and greenfield change plans with full change-management packs |
 | Safety | Pre-change backups, simulation (what-if), 3-stage approval (Security → Compliance → CAB), rollback packages |

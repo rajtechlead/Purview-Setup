@@ -105,6 +105,7 @@ public sealed class CompliancePowerShellCollector
         snapshot.DlpEnforcedCount = GetInt(root, "dlpEnforcedCount");
         snapshot.EndpointDlpEnabled = GetBool(root, "endpointDlpEnabled");
         snapshot.RetentionPolicyCount = GetInt(root, "retentionPolicyCount");
+        snapshot.LegalHoldPolicyCount = GetInt(root, "legalHoldPolicyCount");
         snapshot.RetentionLabelCount = GetInt(root, "retentionLabelCount");
         snapshot.RetentionCoversAllLocations = GetBool(root, "retentionAllLocations");
         snapshot.InsiderRiskPolicyCount = GetInt(root, "insiderRiskPolicyCount");
@@ -163,6 +164,7 @@ public sealed class CompliancePowerShellCollector
             dlpPolicyCount = 0
             dlpEnforcedCount = 0
             endpointDlpEnabled = $false
+            legalHoldPolicyCount = 0
             retentionPolicyCount = 0
             retentionLabelCount = 0
             retentionAllLocations = $false
@@ -208,6 +210,8 @@ public sealed class CompliancePowerShellCollector
         } catch { Add-Error 'retention' $_.Exception.Message }
 
         try { $result.retentionLabelCount = @(Get-ComplianceTag).Count } catch { Add-Error 'retentionLabels' $_.Exception.Message }
+
+        try { $result.legalHoldPolicyCount = @(Get-CaseHoldPolicy).Count } catch { Add-Error 'legalHold' $_.Exception.Message }
 
         try { $result.insiderRiskPolicyCount = @(Get-InsiderRiskPolicy).Count } catch { Add-Error 'insiderRisk' $_.Exception.Message }
         try { $result.communicationCompliancePolicyCount = @(Get-SupervisoryReviewPolicyV2).Count } catch { Add-Error 'communicationCompliance' $_.Exception.Message }

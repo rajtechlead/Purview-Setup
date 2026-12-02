@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Tested (irreversible effects are modelled and gated, CHG-05)
+
+- **The irreversibility catalog is complete.** Legal hold, disposition review, retention deletion and label encryption now exist as catalog effects rather than a generic "create policy" operation. Their recommendations are destructive and non-restorable, tagged with an effect-specific target, so `DeploymentGate` blocks a plan containing them until risk acceptance and names every operation. Legal hold is collected read-only with `Get-CaseHoldPolicy` into a new `LegalHoldPolicyCount` snapshot fact. `IrreversibilityGateTests` (10) verify the catalog, the generated operations and the gate's block/allow path; configuration rules still stay reversible or restorable. Counts are 101 Tested, 15 Implemented, 27 Simulated, 7 Partial, 8 Unsupported, 1 Blocked of 159.
+
 ### Changed (accessibility reviewed, stale SQL Server claim corrected)
 
 - **The accessibility gap (UX-07) is closed statically.** Every text box and combo box in the views now carries an accessible name (or is labelled by its own text), glyph-only and panel-content buttons are named, the navigation button is named from its label, and the danger red was lightened to `#EC5F52` so it reaches 4.63:1 on the darkest surface. `XamlAccessibilityTests` (5) fails if a view stops being well-formed XAML, an input or action loses its accessible name, a control leaves the tab order, or a theme text colour drops below WCAG AA. A live screen-reader pass on Windows was not performed and is not claimed.
