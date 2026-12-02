@@ -29,6 +29,16 @@ public class AdminConsentLinkTests
     }
 
     [Fact]
+    public void DodUsesTheGovernmentAuthority()
+    {
+        var link = AdminConsentLink.Build(CloudEnvironment.Dod, Tenant, Client);
+
+        Assert.Equal(
+            $"https://login.microsoftonline.us/{Tenant}/v2.0/adminconsent?client_id={Client}",
+            link);
+    }
+
+    [Fact]
     public void RedirectUriIsEncodedAndOptional()
     {
         var link = AdminConsentLink.Build(CloudEnvironment.Commercial, Tenant, Client, "https://localhost:5001/signin-oidc");
