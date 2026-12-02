@@ -202,8 +202,8 @@
   Assistant, Settings, Help and About: each view is measured at 1280x900 with the service graph the
   shell builds, its own heading, labels and action buttons must appear in the visual tree, and then
   one command runs on it (refresh, sample assessment, plan build, signal refresh, guarded export,
-  prompt preparation, settings save, topic filter; About has no commands, so its identity and
-  support content is required instead). It is deliberately outside the solution because
+  prompt preparation, settings save, and Help filter plus list-selection behaviour; About has no
+  commands, so its identity and support content is required instead). It is deliberately outside the solution because
   `Microsoft.WindowsDesktop.App` is Windows-only; CI runs it in its own Windows step and uploads
   `ui-smoke-results.trx`. GOV-01 and MON-05 stay Simulated until that step is green on a real
   Windows run; the other pages have no own status row, so this is rendering evidence only.
