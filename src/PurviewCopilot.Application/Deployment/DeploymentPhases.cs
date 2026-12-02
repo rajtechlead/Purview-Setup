@@ -34,6 +34,13 @@ public static class DeploymentPhases
         All.FirstOrDefault(d => d.Phase == phase)
         ?? throw new ArgumentOutOfRangeException(nameof(phase), "Unknown deployment phase.");
 
+    /// <summary>
+    /// A phase that owns no modules has no operations, so running it leaves the tenant untouched.
+    /// Callers use this instead of naming Discovery, so a future read-only phase is exempt from the
+    /// approval and confirmation costs automatically.
+    /// </summary>
+    public static bool IsReadOnly(DeploymentPhase phase) => For(phase).Modules.Count == 0;
+
     public static IReadOnlyList<ChangeOperation> OperationsFor(ChangePlan plan, DeploymentPhase phase)
     {
         var definition = For(phase);

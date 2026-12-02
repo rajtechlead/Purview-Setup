@@ -34,10 +34,10 @@ public sealed class PowerShellDeploymentExecutor : ILiveDeploymentExecutor
         DeploymentAuthorization authorization,
         CancellationToken cancellationToken = default)
     {
-        // Discovery is read-only, so it must not spend the operator's confirmation. Every phase that
-        // can change the tenant spends it as soon as the attempt starts, so a run refused before the
-        // safety gate cannot reuse it.
-        if (execution.Phase != DeploymentPhase.Discovery)
+        // A read-only phase (no modules, so no operations) must not spend the operator's confirmation.
+        // Every phase that can change the tenant spends it as soon as the attempt starts, so a run
+        // refused before the safety gate cannot reuse it.
+        if (!DeploymentPhases.IsReadOnly(execution.Phase))
         {
             authorization = authorization with
             {
@@ -55,10 +55,11 @@ public sealed class PowerShellDeploymentExecutor : ILiveDeploymentExecutor
             return Blocked("Live execution requires certificate authentication with an installed thumbprint.");
         }
 
-        if (execution.Phase == DeploymentPhase.Discovery)
+        if (DeploymentPhases.IsReadOnly(execution.Phase))
         {
-            return new ExecutionResult(true, "Discovery phase is read-only; nothing was executed.",
-                new[] { "No operations in the discovery phase." });
+            return new ExecutionResult(true,
+                $"{DeploymentPhases.For(execution.Phase).Name} phase is read-only; nothing was executed.",
+                new[] { $"No operations in the {execution.Phase} phase." });
         }
 
         if (!plan.Operations.Any(o => DeploymentPhases.For(execution.Phase).Modules.Contains(o.Module)))

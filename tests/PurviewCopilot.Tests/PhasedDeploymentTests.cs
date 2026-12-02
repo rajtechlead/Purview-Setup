@@ -28,6 +28,26 @@ public class PhasedDeploymentTests
     }
 
     [Fact]
+    public void Phases_ReadOnlyPredicateMatchesHavingNoOperations()
+    {
+        var plan = Plan(
+            Operation("a", ModuleKey.Audit),
+            Operation("b", ModuleKey.InformationProtection),
+            Operation("c", ModuleKey.DataLossPrevention),
+            Operation("d", ModuleKey.RecordsManagement),
+            Operation("e", ModuleKey.CopilotGovernance));
+
+        foreach (var definition in DeploymentPhases.All)
+        {
+            Assert.Equal(definition.Modules.Count == 0, DeploymentPhases.IsReadOnly(definition.Phase));
+            Assert.Equal(DeploymentPhases.IsReadOnly(definition.Phase),
+                DeploymentPhases.OperationsFor(plan, definition.Phase).Count == 0);
+        }
+
+        Assert.True(DeploymentPhases.IsReadOnly(DeploymentPhase.Discovery));
+    }
+
+    [Fact]
     public void Gate_BlocksEveryMissingSafeguard()
     {
         var plan = Plan(Operation("a", ModuleKey.Audit));
@@ -356,6 +376,7 @@ public class PhasedDeploymentTests
             Execution(PhaseStatus.Approved, DeploymentPhase.Discovery),
             CertificateAuth(), Tenant(), authorization);
 
+        Assert.True(DeploymentPhases.IsReadOnly(DeploymentPhase.Discovery));
         Assert.True(discovery.Succeeded);
         Assert.Equal(0, runner.Calls);
         Assert.Contains("read-only", discovery.Summary, StringComparison.OrdinalIgnoreCase);

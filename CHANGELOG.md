@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (read-only phases are identified by their operations, not by name)
+
+- **The live executor no longer special-cases Discovery.** `DeploymentPhases.IsReadOnly(phase)` reports a phase whose definition owns no modules, and `PowerShellDeploymentExecutor` uses it both to skip spending the production confirmation and to return the no-op result. A future read-only phase therefore inherits the exemption instead of silently consuming a confirmation. The discovery confirmation test now also asserts the predicate, and a new test checks it agrees with "no operations" for every phase.
+
 ### Changed (security-document guards consolidated)
 
 - **Three documentation guards became one suite.** `SdlPracticesTests`, `OwaspAsvsTests` and `SsdfMappingTests` each re-implemented repository-root lookup, markdown section parsing and citation checks, and two of them recomputed the runtime package count. They are now `SecurityAssuranceDocsTests` (12 assertions: SDL phases and citations, `SECURITY.md` disclosure and bug bar, cited CI gates, OWASP Top 10 rows, ASVS statuses and exceptions, cited symbols, SSDF practices and the PW.3 removal, PS.2's package count), backed by a shared `RepositoryFacts` helper that `DependencyScanTests` also uses. Coverage is unchanged except that the separate "every cited file exists" checks for the SDL and SSDF sections are now one assertion over both. Test totals move from 534 to 533.
