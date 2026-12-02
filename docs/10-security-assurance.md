@@ -1,6 +1,6 @@
 # 10 — Security assurance record
 
-This record maps the project's security development lifecycle (Microsoft SDL) and NIST SSDF practices to controls that exist in this repository. It is evidence for SEC-01 and SEC-04, not a claim of independent certification.
+This record maps the project's security development lifecycle (Microsoft SDL) and NIST SSDF practices to controls that exist in this repository. It is documentation for SEC-01 and SEC-04, not a claim of independent certification: the guards in this repository check that the mappings are complete and that the files they cite exist, not that the mapped practices were carried out, so SEC-04 stays Implemented rather than Tested.
 
 ## 1. SDL practices
 

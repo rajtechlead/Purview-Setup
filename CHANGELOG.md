@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Corrected (documentation guards are not behaviour tests)
+
+- **SEC-02 and SEC-04 overstated their proof as Tested.** `OwaspAsvsTests` checks that `docs/03` §6 lists each OWASP Top 10 risk once, gives every ASVS entry a status and cites symbols that exist; `SsdfMappingTests` checks that `docs/10` §2 maps each SSDF v1.1 practice once and that every cited file exists. Neither exercises redaction, authentication, request handling or any SSDF activity, so both rows are back to Implemented with no Tested-level claim. The tests and evidence rows (TE-139, TE-136) keep their place and now say "documentation guard only". Counts are 100 Tested, 14 Implemented, 26 Simulated, 8 Partial, 10 Unsupported, 1 Blocked of 159.
+
 ### Changed (WPF smoke tests require page content)
 
 - **A blank page can no longer pass the Windows smoke suite.** The onboarding and audit-insights tests no longer accept "some text blocks and buttons"; they collect the rendered `TextBlock` texts and `Button` labels and require the page's own content — "Guided onboarding" with its "Pick a finding" guidance and Start walkthrough/Back/Next, and "Import an exported audit log" with the CSV/JSON explanation, mapping labels and Choose audit file/Import selected file. The onboarding test also re-renders and requires the current step title and progress text to appear. GOV-01 and MON-05 stay Simulated until that suite runs green on Windows.

@@ -20,7 +20,7 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (102 Tested, 12 Implemented, 26 Simulated, 8 Partial,
+- **Trackers reconciled:** 159 requirements (100 Tested, 14 Implemented, 26 Simulated, 8 Partial,
   10 Unsupported, 1 Blocked); 524 tests / 517 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
@@ -173,7 +173,7 @@
 
 - **OWASP Top 10 / ASVS review now guarded (SEC-02).** All ten risks are mapped once, every ASVS
   entry has an explicit status, and the Gemini query-string key is recorded as partial (S-03)
-  instead of satisfied. `OwaspAsvsTests` (4), TE-139. Self-assessment only; no DAST.
+  instead of satisfied. `OwaspAsvsTests` (4), TE-139. The guard checks the document, not the controls; SEC-02 is back to Implemented. Self-assessment only; no DAST.
 
 - **Settings load/save seams proved without WPF.** `ApprovalQuorumEditor` and
   `AiProviderListEditor` now own the quorum and provider-list mapping; the view model only copies
@@ -183,7 +183,7 @@
 - **SEC-04 SSDF mapping completed.** `docs/10` §2 now maps the whole SSDF v1.1 practice set,
   including PO.4 (security check criteria), and states that PW.3 was folded into PO.1.3 and PW.4.4
   rather than pretending it is active. Cited workflow files use full paths. Tests:
-  `SsdfMappingTests` (3), TE-136. Self-attestation only.
+  `SsdfMappingTests` (4), TE-136. The guard checks mappings and citations, not the practices; SEC-04 is back to Implemented. Self-attestation only.
 
 - **Windows WPF smoke suite added.** `tests/PurviewCopilot.UI.SmokeTests` lays out the onboarding
   (`GOV-01`) and audit-insights (`MON-05`) pages off-screen with their real view models, requires
