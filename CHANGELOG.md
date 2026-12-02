@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Tested (clean-architecture layering is enforced, ARC-09)
+
+- **The layer graph is a test, not a convention.** `ArchitectureTests` (3) compare each `src` project's references with the allowed graph, reject any `using PurviewCopilot.Infrastructure|UI|Collaboration` in Domain or Application, and assert `SqliteStore` implements all nine persistence ports. ARC-09 moves from Implemented to Tested; SOLID and DRY inside methods remain reviewed rather than proved. Counts are 102 Tested, 14 Implemented, 27 Simulated, 7 Partial, 8 Unsupported, 1 Blocked of 159.
+
 ### Changed (read-only phases are identified by their operations, not by name)
 
 - **The live executor no longer special-cases Discovery.** `DeploymentPhases.IsReadOnly(phase)` reports a phase whose definition owns no modules, and `PowerShellDeploymentExecutor` uses it both to skip spending the production confirmation and to return the no-op result. A future read-only phase therefore inherits the exemption instead of silently consuming a confirmation. The discovery confirmation test now also asserts the predicate, and a new test checks it agrees with "no operations" for every phase.

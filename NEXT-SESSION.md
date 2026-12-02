@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (101 Tested, 15 Implemented, 27 Simulated, 7 Partial,
-  8 Unsupported, 1 Blocked); 534 tests / 527 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (102 Tested, 14 Implemented, 27 Simulated, 7 Partial,
+  8 Unsupported, 1 Blocked); 537 tests / 530 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -184,6 +184,11 @@
   including PO.4 (security check criteria), and states that PW.3 was folded into PO.1.3 and PW.4.4
   rather than pretending it is active. Cited workflow files use full paths. Tests:
   `SecurityAssuranceDocsTests` (12), TE-136. The guard checks mappings and citations, not the practices; SEC-04 is back to Implemented. Self-attestation only.
+
+- **Clean-architecture layering is now enforced (ARC-09).** `ArchitectureTests` (3) pin the exact
+  project-reference graph, reject outward `using` directives in Domain and Application, and require
+  `SqliteStore` to remain the single local adapter behind all nine persistence ports. SOLID and DRY
+  inside methods stay a review concern. TE-148.
 
 - **Irreversible effects are now modelled and gated (CHG-05).** The catalog gained the four effects
   the requirement names: label encryption (`IPT-03`), disposition review (`REC-02`), legal hold
