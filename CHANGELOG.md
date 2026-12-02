@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Fixed (the audit-import store test left a locked database on Windows)
+
+- **The test deleted its temp directory while its SQLite store was still open and pooled.** On Windows that threw `IOException: purviewcopilot.db in use`, failing the Test step and skipping the WPF smoke job that runs after it. The store is now disposed (which clears the connection pool) before deletion, and the delete retries a transient handle for up to two seconds before failing. The test still runs only on Windows where DPAPI is available; on Linux it compiles and is skipped.
+
 ### Changed (the first deployment phase is exempt by sequence, not by being read-only)
 
 - **`EnsurePreviousValidated` still named `Discovery` to mean "has no predecessor".** It now calls `DeploymentPhases.IsFirst(phase)`, which is derived from the ordered phase list, so the exemption reads as sequencing and stays separate from `IsReadOnly`. A future read-only phase in the middle of the sequence still needs the previous phase validated, and the existing sequencing test now asserts that only the first phase is exempt.
