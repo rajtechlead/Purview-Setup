@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (Implemented rows name their own missing proof)
+
+- **SEC-08's borrowed test exposed the same pattern elsewhere.** All 16 Implemented rows were audited: `AUT-11` was the only one whose acceptance was already executed but unrecorded, because its lab-only enforcement is tested by provisioning, live-executor and auth-mode tests (TE-152), so it moves to Tested (secret-at-rest DPAPI stays a Windows-only gap). The other 15 keep Implemented and now state the exact missing proof in their requirement row: Windows rendering for `PLT-02`/`ARC-03`/`ABT-01`, an isolated run of the published app for `OFF-01`/`SRV-06`, live Intune/MECM for `INS-04`/`INS-05`, a tag release run for `SEC-17`, an audit or independent review for `SEC-01`/`SEC-02`/`SEC-04`/`SEC-09`/`PLT-04`, tenant enforcement for `SEC-03`, and a screen-reader run for `UX-07`.
+
 ### Tested (the release scans the published payload, SEC-08)
 
 - **The vulnerability gate only looked at the solution, not at what ships.** A self-contained publish bundles the runtime and every package into the executable the setup installs. The release job now publishes the same win-x64 payload unbundled into `artifacts/release-scan`, copies the compiled setup beside it, and runs Trivy with `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`, failing the build on a fixable finding. The scan was executed here against the 259-file payload with Trivy 0.77.0 and the current database: 0 findings, exit 0 (TE-151). The setup artifact remains CI-only; its payload is the scanned tree. SEC-08 moves to Tested.

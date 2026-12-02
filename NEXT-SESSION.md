@@ -20,7 +20,7 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (100 Tested, 16 Implemented, 26 Simulated, 8 Partial,
+- **Trackers reconciled:** 159 requirements (101 Tested, 15 Implemented, 26 Simulated, 8 Partial,
   8 Unsupported, 1 Blocked); 537 tests / 530 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
@@ -254,6 +254,12 @@ and move `INS-07` to Tested. Do not claim this from Linux.
 - No production Authenticode certificate; unsigned setup may show Unknown Publisher/SmartScreen.
 - Disclaimer is a draft pending legal review; UI acknowledgement screen was not rendered on Windows.
 - Live tenant, Entra SSO, SQL Server and live restore remain external gates.
+- **Implemented rows audited for borrowed evidence.** `AUT-11` had executed lab-only proof already
+  (`ClientSecret_IsAllowedOnlyInLab`, `LiveExecutor_RejectsClientSecretAuthentication`) and moved to
+  Tested (TE-152); the other 15 now name their own missing proof in the requirement row, so none reads as a
+  passing test for a different claim. The ledger stays limited to Partial, Unsupported and Blocked
+  because its guard rejects closed rows there.
+
 - `SEC-08` now scans what ships: the release job publishes the win-x64 payload unbundled, adds the
   compiled setup, and fails on fixable HIGH/CRITICAL Trivy findings. The scan was executed here on
   the 259-file payload (0 findings, exit 0); the CI step itself awaits Actions being enabled.
