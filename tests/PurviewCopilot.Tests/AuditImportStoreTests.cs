@@ -46,9 +46,9 @@ public class AuditImportStoreTests
         }
         finally
         {
-            // Windows keeps the database file locked until the store's pooled connections are
-            // released, so dispose and clear the pool before deleting, then allow a short retry for
-            // an antivirus or indexer handle that outlives the close.
+            // The store opens unpooled connections, so disposing it releases the database handle.
+            // ClearAllPools covers a connection opened elsewhere, and the retry absorbs an antivirus
+            // or indexer handle that outlives the close on Windows.
             store.Dispose();
             DeleteWithRetry(directory);
         }

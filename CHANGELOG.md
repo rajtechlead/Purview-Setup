@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Fixed (SQLite left the database file locked on Windows)
+
+- **`SqliteStore` pooled its connections, so a closed `using` connection could still hold the database file open until the process exited.** That is what made `AuditImportStoreTests` fail with "purviewcopilot.db is being used by another process" on the Windows Test step and skipped the UI smoke job after it. The store now opens unpooled connections (`Pooling = false`); the test still disposes the store, clears any pooled handles and retries a transient antivirus/indexer lock. The root cause is removed for every test and for store copy/move, not just this one.
+
 ### Changed (Implemented rows name their own missing proof)
 
 - **SEC-08's borrowed test exposed the same pattern elsewhere.** All 16 Implemented rows were audited: `AUT-11` was the only one whose acceptance was already executed but unrecorded, because its lab-only enforcement is tested by provisioning, live-executor and auth-mode tests (TE-152), so it moves to Tested (secret-at-rest DPAPI stays a Windows-only gap). The other 15 keep Implemented and now state the exact missing proof in their requirement row: Windows rendering for `PLT-02`/`ARC-03`/`ABT-01`, an isolated run of the published app for `OFF-01`/`SRV-06`, live Intune/MECM for `INS-04`/`INS-05`, a tag release run for `SEC-17`, an audit or independent review for `SEC-01`/`SEC-02`/`SEC-04`/`SEC-09`/`PLT-04`, tenant enforcement for `SEC-03`, and a screen-reader run for `UX-07`.

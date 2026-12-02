@@ -43,7 +43,11 @@ public sealed class SqliteStore :
         {
             DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
-            Cache = SqliteCacheMode.Shared
+            Cache = SqliteCacheMode.Shared,
+            // Windows keeps a pooled connection's file handle open after the using scope ends, so
+            // deleting or moving the database fails with "being used by another process". Each
+            // connection here is short-lived, so pooling buys nothing and costs deterministic close.
+            Pooling = false
         }.ToString();
 
         Initialize();
@@ -51,7 +55,10 @@ public sealed class SqliteStore :
 
     public string DatabasePath => new SqliteConnectionStringBuilder(_connectionString).DataSource;
 
-    /// <summary>Releases pooled file handles so the database file can be moved or deleted.</summary>
+    /// <summary>
+    /// Releases any remaining pooled handles (for example a connection opened with the default
+    /// pooling) so the database file can be moved or deleted.
+    /// </summary>
     public void Dispose() => SqliteConnection.ClearAllPools();
 
     private void Initialize()
