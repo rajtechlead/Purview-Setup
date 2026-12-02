@@ -151,7 +151,7 @@ public sealed class PhasedDeploymentService
 
     public static void EnsurePreviousValidated(DeploymentPhase phase, PhaseExecution? previous)
     {
-        if (phase == DeploymentPhase.Discovery) return;
+        if (DeploymentPhases.IsFirst(phase)) return;
 
         if (previous is null || previous.Status != PhaseStatus.Validated)
             throw new InvalidOperationException("A phase can start only after the previous phase has been validated.");

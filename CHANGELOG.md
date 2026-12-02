@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (the first deployment phase is exempt by sequence, not by being read-only)
+
+- **`EnsurePreviousValidated` still named `Discovery` to mean "has no predecessor".** It now calls `DeploymentPhases.IsFirst(phase)`, which is derived from the ordered phase list, so the exemption reads as sequencing and stays separate from `IsReadOnly`. A future read-only phase in the middle of the sequence still needs the previous phase validated, and the existing sequencing test now asserts that only the first phase is exempt.
+
 ### Tested (the per-user SQLite claim is guarded, MUP-01)
 
 - **The honest limitation existed in `docs/01` but not in the README, and nothing enforced it.** `HonestyClaimsTests` (2) now require the README to state that the desktop app stores data per user on local SQLite, works offline, is never a shared or multi-user store, and that sharing requires the customer-hosted service; they also require `docs/01`'s single-user statement and reject any README or user-guide line that advertises multi-user SQLite without denying it. This requirement is about documentation wording, so the guard is its direct proof (TE-150), unlike the practice requirements whose doc-only guards were demoted. MUP-01 moves to Tested; the service-based sharing itself remains tracked by `SRV-07`.

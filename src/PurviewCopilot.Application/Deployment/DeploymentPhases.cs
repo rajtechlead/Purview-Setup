@@ -41,6 +41,13 @@ public static class DeploymentPhases
     /// </summary>
     public static bool IsReadOnly(DeploymentPhase phase) => For(phase).Modules.Count == 0;
 
+    /// <summary>
+    /// The first phase has no predecessor, so it may start without a validated previous phase. This
+    /// is sequencing, not a read-only exemption: a later phase that happens to own no modules still
+    /// requires the previous validation. Callers use this instead of naming Discovery.
+    /// </summary>
+    public static bool IsFirst(DeploymentPhase phase) => phase == All[0].Phase;
+
     public static IReadOnlyList<ChangeOperation> OperationsFor(ChangePlan plan, DeploymentPhase phase)
     {
         var definition = For(phase);

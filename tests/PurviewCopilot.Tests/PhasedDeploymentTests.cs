@@ -185,6 +185,13 @@ public class PhasedDeploymentTests
     [Fact]
     public void NextPhase_RequiresPreviousValidation()
     {
+        // The first phase is exempt because it has no predecessor, not because it is read-only.
+        Assert.True(DeploymentPhases.IsFirst(DeploymentPhases.All[0].Phase));
+        PhasedDeploymentService.EnsurePreviousValidated(DeploymentPhase.Discovery, previous: null);
+        Assert.All(
+            DeploymentPhases.All.Skip(1),
+            definition => Assert.False(DeploymentPhases.IsFirst(definition.Phase)));
+
         Assert.Throws<InvalidOperationException>(() =>
             PhasedDeploymentService.EnsurePreviousValidated(DeploymentPhase.InformationProtection,
                 Execution(PhaseStatus.Executed)));
