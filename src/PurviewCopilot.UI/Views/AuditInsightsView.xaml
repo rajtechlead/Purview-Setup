@@ -18,31 +18,31 @@
                 <UniformGrid Columns="4" Margin="0,10,0,0">
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="Creation date" Style="{StaticResource Muted}" />
-                        <ComboBox ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingCreated}" />
+                        <ComboBox AutomationProperties.Name="Creation date" ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingCreated}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="User" Style="{StaticResource Muted}" />
-                        <ComboBox ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingUser}" />
+                        <ComboBox AutomationProperties.Name="User" ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingUser}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="Operation" Style="{StaticResource Muted}" />
-                        <ComboBox ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingOperation}" />
+                        <ComboBox AutomationProperties.Name="Operation" ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingOperation}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="Workload" Style="{StaticResource Muted}" />
-                        <ComboBox ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingWorkload}" />
+                        <ComboBox AutomationProperties.Name="Workload" ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingWorkload}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="Client IP" Style="{StaticResource Muted}" />
-                        <ComboBox ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingIp}" />
+                        <ComboBox AutomationProperties.Name="Client IP" ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingIp}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="User agent" Style="{StaticResource Muted}" />
-                        <ComboBox ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingAgent}" />
+                        <ComboBox AutomationProperties.Name="User agent" ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingAgent}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="Object" Style="{StaticResource Muted}" />
-                        <ComboBox ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingObject}" />
+                        <ComboBox AutomationProperties.Name="Object" ItemsSource="{Binding AvailableColumns}" SelectedItem="{Binding MappingObject}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6" VerticalAlignment="Bottom">
                         <Button Content="Import selected file" Style="{StaticResource PrimaryButton}" Command="{Binding ImportCommand}" />
@@ -84,27 +84,27 @@
                 <UniformGrid Columns="4" Margin="0,0,0,6">
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="Search all fields" Style="{StaticResource Muted}" />
-                        <TextBox Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox AutomationProperties.Name="Search all fields" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="User contains" Style="{StaticResource Muted}" />
-                        <TextBox Text="{Binding FilterUser, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox AutomationProperties.Name="User contains" Text="{Binding FilterUser, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="Operation contains" Style="{StaticResource Muted}" />
-                        <TextBox Text="{Binding FilterOperation, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox AutomationProperties.Name="Operation contains" Text="{Binding FilterOperation, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="Workload contains" Style="{StaticResource Muted}" />
-                        <TextBox Text="{Binding FilterWorkload, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox AutomationProperties.Name="Workload contains" Text="{Binding FilterWorkload, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="From (UTC)" Style="{StaticResource Muted}" />
-                        <TextBox Text="{Binding FilterFrom, UpdateSourceTrigger=PropertyChanged}" ToolTip="2026-11-01T00:00:00Z" />
+                        <TextBox AutomationProperties.Name="From (UTC)" Text="{Binding FilterFrom, UpdateSourceTrigger=PropertyChanged}" ToolTip="2026-11-01T00:00:00Z" />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,6">
                         <TextBlock Text="To (UTC)" Style="{StaticResource Muted}" />
-                        <TextBox Text="{Binding FilterTo, UpdateSourceTrigger=PropertyChanged}" ToolTip="2026-11-30T23:59:59Z" />
+                        <TextBox AutomationProperties.Name="To (UTC)" Text="{Binding FilterTo, UpdateSourceTrigger=PropertyChanged}" ToolTip="2026-11-30T23:59:59Z" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,8,6">
                         <Button Content="Apply filter" Command="{Binding ApplyFilterCommand}" Margin="0,0,8,0" />
@@ -132,9 +132,10 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <Button Command="{Binding DataContext.DrillDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}" HorizontalContentAlignment="Left" Margin="0,0,0,6">
+                                            CommandParameter="{Binding}" HorizontalContentAlignment="Left" Margin="0,0,0,6"
+                                            AutomationProperties.LabeledBy="{Binding ElementName=FindingTitle}">
                                         <StackPanel>
-                                            <TextBlock FontSize="12" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="FindingTitle" FontSize="12" FontWeight="SemiBold" Text="{Binding Title}" TextWrapping="Wrap" />
                                             <TextBlock Style="{StaticResource Muted}" Text="{Binding Detail}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </Button>

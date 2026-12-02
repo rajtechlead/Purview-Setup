@@ -258,8 +258,18 @@ public class CollaborationStoreTests : IDisposable
         Assert.Throws<ArgumentException>(() => CollaborationStoreFactory.FromConfiguration("Sqlite", ""));
 
         var sqlServer = CollaborationStoreFactory.FromConfiguration("SqlServer", "Server=.;Database=pgc;Trusted_Connection=True");
-        Assert.NotNull(sqlServer);
-        Assert.Same(sqlServer, sqlServer);
+
+        // No SQL Server instance is reachable from this host, so the model is built without opening a
+        // connection: provider configuration and table mapping are what can be verified here.
+        using var context = new CollaborationDbContext(sqlServer);
+        Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == "SharedPlan");
+        Assert.Contains(context.Model.GetEntityTypes(), entity => entity.ClrType.Name == "SharedAssessment");
+        Assert.Contains(sqlServer.Extensions, extension =>
+            extension.GetType().Name.Contains("SqlServerOptionsExtension", StringComparison.Ordinal));
+
+        var sqlite = CollaborationStoreFactory.FromConfiguration("Sqlite", "Data Source=:memory:");
+        Assert.Contains(sqlite.Extensions, extension =>
+            extension.GetType().Name.Contains("SqliteOptionsExtension", StringComparison.Ordinal));
     }
 
     private static AssessmentSubmission Submission(string _) =>

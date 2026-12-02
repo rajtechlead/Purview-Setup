@@ -7,11 +7,11 @@
             <StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Report type" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox Width="160" ItemsSource="{Binding ReportTypes}" SelectedItem="{Binding SelectedReportType}" />
+                    <ComboBox AutomationProperties.Name="Report type" Width="160" ItemsSource="{Binding ReportTypes}" SelectedItem="{Binding SelectedReportType}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                     <TextBlock Text="Organisation" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Width="260" Text="{Binding Organization}" Margin="0,0,16,0" />
+                    <TextBox AutomationProperties.Name="Organisation" Width="260" Text="{Binding Organization}" Margin="0,0,16,0" />
                     <Button Content="Export HTML" Command="{Binding ExportHtmlCommand}" Margin="0,0,8,0" />
                     <Button Content="Export PDF" Command="{Binding ExportPdfCommand}" Margin="0,0,8,0" />
                     <Button Content="Export DOCX" Command="{Binding ExportDocxCommand}" Margin="0,0,8,0" />

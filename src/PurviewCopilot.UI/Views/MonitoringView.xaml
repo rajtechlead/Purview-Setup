@@ -17,14 +17,14 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                     <TextBlock Text="Check every (minutes, 0 = off)" Style="{StaticResource Muted}"
                                VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Width="60" Text="{Binding IntervalMinutes}" Margin="0,0,10,0" />
+                    <TextBox AutomationProperties.Name="Check every (minutes, 0 = off)" Width="60" Text="{Binding IntervalMinutes}" Margin="0,0,10,0" />
                     <Button Content="Save schedule" Command="{Binding SaveScheduleCommand}" Margin="0,0,8,0" />
                     <Button Content="Check now" Command="{Binding CheckNowCommand}" />
                 </StackPanel>
                 <TextBlock Text="{Binding ScheduleText}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
                 <TextBlock Text="Alert webhook (https)" Style="{StaticResource Muted}" Margin="0,8,0,2" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                    <TextBox Width="360" Text="{Binding AlertWebhookUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0"
+                    <TextBox AutomationProperties.Name="Alert webhook (https)" Width="360" Text="{Binding AlertWebhookUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0"
                              ToolTip="https://hooks.example.com/purview-alerts" />
                     <Button Content="Send alerts now" Command="{Binding SendAlertsCommand}" />
                 </StackPanel>
@@ -74,9 +74,9 @@
                            Text="Generate a PowerShell script that runs the headless pgc CLI daily. Run the script once with -Register to create the Task Scheduler job; scheduled runs are read-only and write a timestamped HTML report." />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                     <TextBlock Text="pgc path" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox Width="220" Text="{Binding CliPath}" Margin="0,0,10,0" />
+                    <TextBox AutomationProperties.Name="pgc path" Width="220" Text="{Binding CliPath}" Margin="0,0,10,0" />
                     <TextBlock Text="Daily at" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBox Width="60" Text="{Binding RunAt}" Margin="0,0,10,0" />
+                    <TextBox AutomationProperties.Name="Daily at" Width="60" Text="{Binding RunAt}" Margin="0,0,10,0" />
                     <Button Content="Save Task Scheduler script" Command="{Binding SaveTaskScheduleCommand}" />
                 </StackPanel>
                 <TextBlock Text="{Binding TaskScheduleStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap" />

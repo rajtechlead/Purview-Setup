@@ -50,11 +50,12 @@
                         <DataTemplate>
                             <Button Style="{StaticResource NavButton}"
                                     Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                    CommandParameter="{Binding}">
+                                    CommandParameter="{Binding}"
+                                    AutomationProperties.LabeledBy="{Binding ElementName=NavLabel}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="15"
                                                Width="26" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
-                                    <TextBlock Text="{Binding Label}" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="NavLabel" Text="{Binding Label}" FontSize="13" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </DataTemplate>

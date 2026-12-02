@@ -9,7 +9,7 @@
                     <Button Content="Discover tenant" Style="{StaticResource PrimaryButton}"
                             Command="{Binding RunLiveCommand}" Margin="0,0,8,0" />
                     <Button Content="Load sample tenant" Command="{Binding RunSampleCommand}" Margin="0,0,8,0" />
-                    <TextBox Width="230" Margin="0,0,8,0" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
+                    <TextBox AutomationProperties.Name="Search findings" Width="230" Margin="0,0,8,0" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="Filter by control ID, title or module" />
                     <CheckBox Content="Gaps only" IsChecked="{Binding ShowOnlyGaps}" VerticalAlignment="Center" />
                 </StackPanel>
@@ -129,16 +129,16 @@
                             <TextBlock Text="{Binding SelectedActionRow.Title}" FontSize="12" TextWrapping="Wrap" />
 
                             <TextBlock Text="Owner" Style="{StaticResource Muted}" Margin="0,8,0,2" />
-                            <TextBox Text="{Binding ActionOwner, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox AutomationProperties.Name="Owner" Text="{Binding ActionOwner, UpdateSourceTrigger=PropertyChanged}" />
 
                             <TextBlock Text="Due date (yyyy-MM-dd)" Style="{StaticResource Muted}" Margin="0,8,0,2" />
-                            <TextBox Text="{Binding ActionDueText, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox AutomationProperties.Name="Due date (yyyy-MM-dd)" Text="{Binding ActionDueText, UpdateSourceTrigger=PropertyChanged}" />
 
                             <TextBlock Text="Status" Style="{StaticResource Muted}" Margin="0,8,0,2" />
-                            <ComboBox ItemsSource="{Binding ActionStatuses}" SelectedItem="{Binding SelectedActionStatus}" />
+                            <ComboBox AutomationProperties.Name="Status" ItemsSource="{Binding ActionStatuses}" SelectedItem="{Binding SelectedActionStatus}" />
 
                             <TextBlock Text="Notes" Style="{StaticResource Muted}" Margin="0,8,0,2" />
-                            <TextBox Text="{Binding ActionNotes, UpdateSourceTrigger=PropertyChanged}" Height="60"
+                            <TextBox AutomationProperties.Name="Notes" Text="{Binding ActionNotes, UpdateSourceTrigger=PropertyChanged}" Height="60"
                                      AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
 
                             <Button Content="Save action" Style="{StaticResource PrimaryButton}"

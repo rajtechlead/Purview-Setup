@@ -10,7 +10,7 @@
     <Color x:Key="AccentDeepColor">#1F6FEB</Color>
     <Color x:Key="OkColor">#2ECC71</Color>
     <Color x:Key="WarnColor">#F5B041</Color>
-    <Color x:Key="BadColor">#E74C3C</Color>
+    <Color x:Key="BadColor">#EC5F52</Color>
     <Color x:Key="InkColor">#E8EEFC</Color>
     <Color x:Key="MutedColor">#93A6C4</Color>
 

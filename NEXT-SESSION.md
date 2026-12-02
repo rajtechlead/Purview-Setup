@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (100 Tested, 14 Implemented, 26 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 524 tests / 517 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (100 Tested, 15 Implemented, 27 Simulated, 8 Partial,
+  8 Unsupported, 1 Blocked); 529 tests / 522 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -184,6 +184,16 @@
   including PO.4 (security check criteria), and states that PW.3 was folded into PO.1.3 and PW.4.4
   rather than pretending it is active. Cited workflow files use full paths. Tests:
   `SsdfMappingTests` (4), TE-136. The guard checks mappings and citations, not the practices; SEC-04 is back to Implemented. Self-attestation only.
+
+- **Accessibility reviewed and guarded (UX-07).** All 61 text boxes and combo boxes now carry
+  accessible names, template buttons are labelled by their own text, and the danger red meets WCAG
+  AA on every surface. `XamlAccessibilityTests` (5) checks well-formedness, names, labels, tab order
+  and contrast on every view; TE-145. A live screen-reader run remains a Windows task.
+
+- **SQL Server support corrected (ARC-08).** The collaboration service already selects
+  `SqlServer` through `Collaboration:Provider`; the provider test now builds the SQL Server EF model
+  without connecting and checks the options extension and shared entities. The row moved from
+  Unsupported to Simulated (no live instance); TE-146.
 
 - **Windows WPF smoke suite now covers every page.** `tests/PurviewCopilot.UI.SmokeTests` lays out
   the onboarding (`GOV-01`) and audit-insights (`MON-05`) pages off-screen with their real view

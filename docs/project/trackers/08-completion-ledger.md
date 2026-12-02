@@ -1,7 +1,7 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 2 December 2026: 100 Tested, 14 Implemented, 26 Simulated, **8 Partial**,
-**10 Unsupported**, **1 Blocked** (159 total). The product-owner decision of 28 November moved
+Status counts on 2 December 2026: 100 Tested, 15 Implemented, 27 Simulated, **8 Partial**,
+**8 Unsupported**, **1 Blocked** (159 total). The product-owner decision of 28 November moved
 Legacy packages and automatic updates out of scope, deferred Authenticode signing, added the EXE setup and
 the disclaimer gate, and left the compiled setup artifact blocked on Windows CI.
 
@@ -22,20 +22,18 @@ exercises it; the blocker column says what this repository cannot supply on its 
 | `CHG-05` | Reversibility is declared per operation and the gate blocks irreversible work until risk acceptance; `IrreversibilityGateTests`. | The catalog has no legal-hold, disposition, deletion or encryption operations, so those effects cannot be marked truthfully. Labelling existing "keep" policies would be false evidence. | Real operations for those four effects, classification and gate tests, and tenant verification. |
 | `SRV-07` | Typed collaboration client with `If-Match`, staged approval, audit and members; eight end-to-end HTTP tests. | The WPF screens still use local services; shared-mode sign-in needs `IDN-01`. | `IDN-01`, then wire sign-in, tenant selection, publish and approve through the client. |
 
-## Unsupported (10)
+## Unsupported (8)
 
 | Requirement | Why it is not supported |
 | --- | --- |
-| `AIA-02` | Microsoft Security Copilot has no implemented API integration. |
+| `AIA-02` | Microsoft Security Copilot has no implemented API integration. The Graph beta session/prompt resources exist but need an SCU workspace and live role; see the requirement row. |
 | `ARC-02` | WinUI 3 was not chosen: it could not be built or verified in this environment, so the shell is WPF with UI-agnostic core layers. |
-| `ARC-08` | The optional SQL Server port is not implemented; only SQLite is available. |
-| `IDN-01` | Interactive Entra SSO through WAM with browser fallback is absent; only app-only certificate auth and a secondary browser credential exist. |
+| `IDN-01` | Interactive Entra SSO through WAM needs the `Azure.Identity.Broker` package and a Windows broker; the browser fallback exists as the Interactive auth mode. See the requirement row for the exact next step. |
 | `INS-02` | Superseded by the product-owner decision: only the installable EXE setup is distributed. |
 | `SEC-11` | Deferred by the product owner: production Authenticode signing is optional, and no certificate exists; unsigned builds must never be described as publisher-verified. |
 | `SEC-16` | Excluded by the product owner: manual versioned releases only; no hosted manifest, custom update server, in-app auto-check or auto-install. |
 | `DSC-15` | Data Map and Unified Catalog (sources, scans, collections, products, lineage, quality) are absent — the largest Purview coverage gap. |
 | `DSC-16` | Adaptive Protection, Information Barriers, PAM and Data Security Investigations are absent. |
-| `UX-07` | No accessibility review against the implemented XAML has been performed; notes exist but no keyboard, contrast, automation-name or screen-reader evidence. |
 
 ## Blocked (1)
 

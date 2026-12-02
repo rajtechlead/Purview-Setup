@@ -20,24 +20,24 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Auth mode" Style="{StaticResource Muted}" Margin="0,8" VerticalAlignment="Center" />
-                    <ComboBox Grid.Row="0" Grid.Column="1" ItemsSource="{Binding AuthModes}" SelectedItem="{Binding AuthMode}" Margin="0,4,16,4" />
+                    <ComboBox AutomationProperties.Name="Auth mode" Grid.Row="0" Grid.Column="1" ItemsSource="{Binding AuthModes}" SelectedItem="{Binding AuthMode}" Margin="0,4,16,4" />
 
                     <TextBlock Grid.Row="0" Grid.Column="2" Text="Tenant ID" Style="{StaticResource Muted}" Margin="0,8" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="0" Grid.Column="3" Text="{Binding TenantId}" Margin="0,4" />
+                    <TextBox AutomationProperties.Name="Tenant ID" Grid.Row="0" Grid.Column="3" Text="{Binding TenantId}" Margin="0,4" />
 
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Application (client) ID" Style="{StaticResource Muted}" Margin="0,8" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ClientId}" Margin="0,4,16,4" />
+                    <TextBox AutomationProperties.Name="Application (client) ID" Grid.Row="1" Grid.Column="1" Text="{Binding ClientId}" Margin="0,4,16,4" />
 
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="Certificate thumbprint" Style="{StaticResource Muted}" Margin="0,8" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding Thumbprint}" Margin="0,4" />
+                    <TextBox AutomationProperties.Name="Certificate thumbprint" Grid.Row="1" Grid.Column="3" Text="{Binding Thumbprint}" Margin="0,4" />
 
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="Client secret (lab only)" Style="{StaticResource Muted}" Margin="0,8" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="2" Grid.Column="1" Margin="0,4,16,4" Text="{Binding ClientSecret}"
+                    <TextBox AutomationProperties.Name="Client secret (lab only)" Grid.Row="2" Grid.Column="1" Margin="0,4,16,4" Text="{Binding ClientSecret}"
                              ToolTip="Protected at rest with Windows DPAPI for the current user. Use certificate authentication for production." />
 
                     <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4">
                         <TextBlock Text="Cloud" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <ComboBox Width="130" ItemsSource="{Binding CloudEnvironments}" SelectedItem="{Binding Cloud}"
+                        <ComboBox AutomationProperties.Name="Cloud environment" Width="130" ItemsSource="{Binding CloudEnvironments}" SelectedItem="{Binding Cloud}"
                                   Margin="0,0,10,0" ToolTip="GCC uses the commercial endpoints; GCC High and DoD use Azure Government" />
                         <Button Content="Test connection" Command="{Binding TestConnectionCommand}" Margin="0,0,8,0" />
                         <Button Content="Save settings" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" />
@@ -74,24 +74,24 @@
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="Display name" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ProvisionDisplayName}" Margin="0,4" />
+                    <TextBox AutomationProperties.Name="Provisioning display name" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ProvisionDisplayName}" Margin="0,4" />
 
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Certificate lifetime" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CertificateValidityMonths}" SelectedItem="{Binding ProvisionMonths}" Margin="0,4,16,4" />
+                    <ComboBox AutomationProperties.Name="Certificate lifetime" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CertificateValidityMonths}" SelectedItem="{Binding ProvisionMonths}" Margin="0,4,16,4" />
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="Algorithm" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <ComboBox Grid.Row="1" Grid.Column="3" ItemsSource="{Binding CertificateAlgorithms}" SelectedItem="{Binding ProvisionAlgorithm}" Margin="0,4" />
+                    <ComboBox AutomationProperties.Name="Algorithm" Grid.Row="1" Grid.Column="3" ItemsSource="{Binding CertificateAlgorithms}" SelectedItem="{Binding ProvisionAlgorithm}" Margin="0,4" />
 
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="Secret lifetime" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding SecretValidityMonths}" SelectedItem="{Binding ProvisionSecretMonths}" Margin="0,4,16,4" />
+                    <ComboBox AutomationProperties.Name="Secret lifetime" Grid.Row="2" Grid.Column="1" ItemsSource="{Binding SecretValidityMonths}" SelectedItem="{Binding ProvisionSecretMonths}" Margin="0,4,16,4" />
                     <TextBlock Grid.Row="2" Grid.Column="2" Text="Environment" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <ComboBox Grid.Row="2" Grid.Column="3" ItemsSource="{Binding ProvisioningEnvironments}" SelectedItem="{Binding ProvisionEnvironment}" Margin="0,4" />
+                    <ComboBox AutomationProperties.Name="Provisioning environment" Grid.Row="2" Grid.Column="3" ItemsSource="{Binding ProvisioningEnvironments}" SelectedItem="{Binding ProvisionEnvironment}" Margin="0,4" />
 
                     <TextBlock Grid.Row="3" Grid.Column="0" Text="Owners (UPN/GUID)" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ProvisionOwners}" Margin="0,4,16,4" ToolTip="Separate multiple owners with semicolons." />
+                    <TextBox AutomationProperties.Name="Owners (UPN/GUID)" Grid.Row="3" Grid.Column="1" Text="{Binding ProvisionOwners}" Margin="0,4,16,4" ToolTip="Separate multiple owners with semicolons." />
                     <TextBlock Grid.Row="3" Grid.Column="2" Text="Approver / role" Style="{StaticResource Muted}" VerticalAlignment="Center" />
                     <StackPanel Grid.Row="3" Grid.Column="3" Orientation="Horizontal">
-                        <TextBox Width="120" Text="{Binding ProvisionApprover}" Margin="0,4,6,4" />
-                        <ComboBox Width="150" ItemsSource="{Binding ApproverRoles}" SelectedItem="{Binding ProvisionApproverRole}" Margin="0,4" />
+                        <TextBox AutomationProperties.Name="Provisioning approver" Width="120" Text="{Binding ProvisionApprover}" Margin="0,4,6,4" />
+                        <ComboBox AutomationProperties.Name="Provisioning approver role" Width="150" ItemsSource="{Binding ApproverRoles}" SelectedItem="{Binding ProvisionApproverRole}" Margin="0,4" />
                     </StackPanel>
 
                     <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,8,0,0">
@@ -120,7 +120,7 @@
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <TextBlock Text="Warn before expiry" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <TextBox Width="56" Text="{Binding CertificateExpiryWarningDays, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox AutomationProperties.Name="Warn before expiry" Width="56" Text="{Binding CertificateExpiryWarningDays, UpdateSourceTrigger=PropertyChanged}"
                                  ToolTip="Days before certificate expiry to include in the warning; 0 reports only already-expired certificates." />
                         <TextBlock Text="days" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="6,0,10,0" />
                         <Button Content="Save settings" Command="{Binding SaveCommand}" />
@@ -128,9 +128,9 @@
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <TextBlock Text="Subject" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <TextBox Width="240" Text="{Binding CertificateSubject}" Margin="0,0,8,0" />
+                        <TextBox AutomationProperties.Name="Subject" Width="240" Text="{Binding CertificateSubject}" Margin="0,0,8,0" />
                         <TextBlock Text="Months" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <TextBox Width="46" Text="{Binding CertificateMonths}" />
+                        <TextBox AutomationProperties.Name="Certificate months" Width="46" Text="{Binding CertificateMonths}" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
@@ -141,7 +141,7 @@
                         <Button Content="Remove" Command="{Binding RemoveCertificateCommand}" />
                     </StackPanel>
 
-                    <TextBox Text="{Binding PfxPassword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"
+                    <TextBox AutomationProperties.Name="PFX password" Text="{Binding PfxPassword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"
                              ToolTip="Optional PFX password used for import and export" />
 
                     <ItemsControl ItemsSource="{Binding Certificates}">
@@ -171,7 +171,7 @@
                         <TextBlock Text="AI privacy guardrail" Style="{StaticResource SectionHeader}" />
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                             <TextBlock Text="Mode" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <ComboBox Width="180" ItemsSource="{Binding RedactionModes}" SelectedItem="{Binding RedactionMode}" />
+                            <ComboBox AutomationProperties.Name="Redaction mode" Width="180" ItemsSource="{Binding RedactionModes}" SelectedItem="{Binding RedactionMode}" />
                         </StackPanel>
                         <CheckBox Content="Allow cloud AI providers" IsChecked="{Binding CloudAiEnabled}" />
                         <CheckBox Content="Offline mode (local providers only)" IsChecked="{Binding OfflineMode}" />
@@ -186,11 +186,11 @@
                                    Text="Distinct approvers required at each stage (1-9). The requester can never approve their own change, and one person cannot satisfy a stage twice." />
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Security" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBox Width="40" Text="{Binding SecurityApprovals}" Margin="0,0,14,0" />
+                            <TextBox AutomationProperties.Name="Security approvals" Width="40" Text="{Binding SecurityApprovals}" Margin="0,0,14,0" />
                             <TextBlock Text="Compliance" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBox Width="40" Text="{Binding ComplianceApprovals}" Margin="0,0,14,0" />
+                            <TextBox AutomationProperties.Name="Compliance approvals" Width="40" Text="{Binding ComplianceApprovals}" Margin="0,0,14,0" />
                             <TextBlock Text="CAB" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <TextBox Width="40" Text="{Binding CabApprovals}" />
+                            <TextBox AutomationProperties.Name="CAB approvals" Width="40" Text="{Binding CabApprovals}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -201,9 +201,9 @@
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
                                    Text="Store the app certificate PFX as a vault secret for portability and central rotation. Uses the connection credentials above and the PFX password field; the app needs Key Vault secret get/set permission." />
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                            <TextBox Width="280" Text="{Binding KeyVaultUri}" Margin="0,0,8,0"
+                            <TextBox AutomationProperties.Name="Key Vault URI" Width="280" Text="{Binding KeyVaultUri}" Margin="0,0,8,0"
                                      ToolTip="https://name.vault.azure.net" />
-                            <TextBox Width="220" Text="{Binding KeyVaultSecretName}"
+                            <TextBox AutomationProperties.Name="Key Vault secret name" Width="220" Text="{Binding KeyVaultSecretName}"
                                      ToolTip="Secret name, e.g. purview-copilot-cert" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -241,11 +241,11 @@
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding PriorityText}" Style="{StaticResource Muted}"
                                                            VerticalAlignment="Center" Margin="0,0,8,0" />
-                                                <Button Content="↑" Width="28" Padding="0" Margin="0,0,4,0"
+                                                <Button Content="↑" AutomationProperties.Name="Move provider up" Width="28" Padding="0" Margin="0,0,4,0"
                                                         ToolTip="Move earlier in the auto-switch sequence"
                                                         Command="{Binding DataContext.MoveProviderUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}" />
-                                                <Button Content="↓" Width="28" Padding="0"
+                                                <Button Content="↓" AutomationProperties.Name="Move provider down" Width="28" Padding="0"
                                                         ToolTip="Move later in the auto-switch sequence"
                                                         Command="{Binding DataContext.MoveProviderDownCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                         CommandParameter="{Binding}" />
@@ -267,13 +267,13 @@
                            Text="Save the current connection as a customer tenant, then activate a tenant to point the next assessment at it. Credentials and evidence stay scoped to that tenant; switching clears the in-session assessment." />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Display name" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Width="240" Text="{Binding TenantDisplayName}" Margin="0,0,10,0" />
+                    <TextBox AutomationProperties.Name="Customer tenant display name" Width="240" Text="{Binding TenantDisplayName}" Margin="0,0,10,0" />
                     <Button Content="Save current connection" Command="{Binding SaveTenantCommand}" Margin="0,0,8,0" />
                     <Button Content="Activate selected" Style="{StaticResource PrimaryButton}" Command="{Binding ActivateTenantCommand}" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Access" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Width="560" Text="{Binding TenantAccessText}"
+                    <TextBox AutomationProperties.Name="Tenant access" Width="560" Text="{Binding TenantAccessText}"
                              ToolTip="user=Role; ... — Viewer, Operator, Approver or Administrator. The signed-in user is always retained as Administrator." />
                 </StackPanel>
                 <ListBox ItemsSource="{Binding TenantProfiles}" SelectedItem="{Binding SelectedTenant}" MaxHeight="180"
@@ -301,7 +301,7 @@
                 <TextBlock Text="Licence price list (optional)" Style="{StaticResource SectionHeader}" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"
                            Text="Monthly price per seat, keyed by SKU part number, so unused and over-assigned seats show a monetary opportunity. Leave empty to keep amounts at zero." />
-                <TextBox Text="{Binding LicensePricesText}" Height="52" AcceptsReturn="True" TextWrapping="Wrap"
+                <TextBox AutomationProperties.Name="Licence price list (optional)" Text="{Binding LicensePricesText}" Height="52" AcceptsReturn="True" TextWrapping="Wrap"
                          ToolTip="SPE_E5=57; SPE_E3=36" />
             </StackPanel>
         </Border>
@@ -310,11 +310,11 @@
             <StackPanel>
                 <TextBlock Text="Production use — disclaimer and environment" Style="{StaticResource SectionHeader}" />
                 <TextBlock Text="{Binding DisclaimerVersion}" Style="{StaticResource Muted}" Margin="0,0,0,8" />
-                <TextBox Text="{Binding DisclaimerText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                <TextBox AutomationProperties.Name="Production use — disclaimer and environment" Text="{Binding DisclaimerText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
                          Height="150" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                     <TextBlock Text="Tenant environment" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox Width="150" ItemsSource="{Binding Environments}" SelectedItem="{Binding SelectedEnvironment}" Margin="0,0,16,0" />
+                    <ComboBox AutomationProperties.Name="Tenant environment" Width="150" ItemsSource="{Binding Environments}" SelectedItem="{Binding SelectedEnvironment}" Margin="0,0,16,0" />
                     <CheckBox Content="Sandbox validation completed" IsChecked="{Binding SandboxValidated}" Margin="0,0,14,0" VerticalAlignment="Center" />
                     <CheckBox Content="Exception documented" IsChecked="{Binding ExceptionDocumented}" Margin="0,0,14,0" VerticalAlignment="Center" />
                     <CheckBox Content="Production change confirmed (this run only)" IsChecked="{Binding ProductionConfirmed}" VerticalAlignment="Center"

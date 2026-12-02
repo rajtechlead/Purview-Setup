@@ -7,9 +7,9 @@
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
                     <TextBlock Text="Mode" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox Width="190" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Margin="0,0,14,0" />
+                    <ComboBox AutomationProperties.Name="Mode" Width="190" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Margin="0,0,14,0" />
                     <TextBlock Text="Operator" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Width="150" Text="{Binding Actor}" Margin="0,0,14,0" />
+                    <TextBox AutomationProperties.Name="Operator" Width="150" Text="{Binding Actor}" Margin="0,0,14,0" />
                     <Button Content="Build change plan" Style="{StaticResource PrimaryButton}"
                             Command="{Binding BuildPlanCommand}" />
                 </StackPanel>
@@ -64,9 +64,10 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
-                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalContentAlignment="Top">
+                                    <CheckBox IsChecked="{Binding IsSelected}" VerticalContentAlignment="Top"
+                                                  AutomationProperties.LabeledBy="{Binding ElementName=CandidateTitle}">
                                         <StackPanel Margin="4,0,0,0">
-                                            <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
+                                            <TextBlock x:Name="CandidateTitle" Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
                                             <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0">
                                                 <Run Text="{Binding Id}" />
                                                 <Run Text=" · " />
@@ -90,14 +91,14 @@
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
                                    Text="One phase at a time: simulate, back up, approve with separation of duties, execute, then validate before the next phase. Live execution is disabled unless the host enables an approved executor profile." />
                         <WrapPanel Margin="0,0,0,6">
-                            <ComboBox Width="240" ItemsSource="{Binding PhaseDefinitions}" DisplayMemberPath="Name"
+                            <ComboBox AutomationProperties.Name="Phase" Width="240" ItemsSource="{Binding PhaseDefinitions}" DisplayMemberPath="Name"
                                       SelectedItem="{Binding SelectedPhase}" Margin="0,0,8,6" />
                             <Button Content="Simulate + backup phase" Command="{Binding PreparePhaseCommand}" Margin="0,0,8,6" />
                             <Button Content="Back up tenant objects" Command="{Binding BackupObjectsCommand}" Margin="0,0,8,6" />
                         </WrapPanel>
                         <WrapPanel Margin="0,0,0,6">
-                            <TextBox Width="140" Text="{Binding PhaseApprover}" ToolTip="Approver (must differ from the operator)" Margin="0,0,6,6" />
-                            <ComboBox Width="160" ItemsSource="{Binding ApproverRoles}" SelectedItem="{Binding PhaseApproverRole}" Margin="0,0,8,6" />
+                            <TextBox AutomationProperties.Name="Phase approver" Width="140" Text="{Binding PhaseApprover}" ToolTip="Approver (must differ from the operator)" Margin="0,0,6,6" />
+                            <ComboBox AutomationProperties.Name="Phase approver role" Width="160" ItemsSource="{Binding ApproverRoles}" SelectedItem="{Binding PhaseApproverRole}" Margin="0,0,8,6" />
                             <Button Content="Approve phase" Style="{StaticResource PrimaryButton}" Command="{Binding ApprovePhaseCommand}" Margin="0,0,8,6" />
                         </WrapPanel>
                         <WrapPanel Margin="0,0,0,6">
@@ -130,7 +131,7 @@
                             <Button Content="Import plan" Command="{Binding ImportPackageCommand}" Margin="0,0,8,0" />
                             <Button Content="Apply (gated)" Command="{Binding ApplyCommand}" />
                         </StackPanel>
-                        <TextBox Text="{Binding ApproverComment, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox AutomationProperties.Name="Approver comment" Text="{Binding ApproverComment, UpdateSourceTrigger=PropertyChanged}"
                                  Height="30" Margin="0,0,0,10" ToolTip="Approval comment" />
                         <TextBlock Text="{Binding ApprovalState}" FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8" />
                         <TextBlock Text="Change-management pack" Style="{StaticResource SectionHeader}" />
