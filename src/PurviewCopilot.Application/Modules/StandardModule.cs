@@ -54,49 +54,34 @@ public sealed class StandardModule : IModule
             var rule = Rules.FirstOrDefault(r => r.Id == finding.Id);
             if (rule is null) continue;
 
-            // Legal hold, disposition, deletion and encryption are called out by the requirement as
-            // non-restorable: a rollback package cannot recreate deleted content, release a hold or
-            // undo a key/label change, so the gate must demand a risk exception for them.
-            var effect = rule.Effect;
-            var irreversible = effect is ChangeEffect.LegalHold or ChangeEffect.Disposition
-                or ChangeEffect.Deletion or ChangeEffect.Encryption;
-
-            var action = irreversible
-                ? effect == ChangeEffect.Deletion ? OperationAction.Delete : OperationAction.Update
-                : finding.Status == FindingStatus.Fail ? OperationAction.Create : OperationAction.Update;
-
-            var target = effect switch
-            {
-                ChangeEffect.LegalHold => $"Purview/Compliance/legal-hold/{finding.Id}",
-                ChangeEffect.Disposition => $"Purview/RecordsManagement/disposition/{finding.Id}",
-                ChangeEffect.Deletion => $"Purview/DataLifecycle/retention-deletion/{finding.Id}",
-                ChangeEffect.Encryption => $"Purview/InformationProtection/encryption/{finding.Id}",
-                _ => $"Purview/{finding.Module}/{finding.Id}"
-            };
+            // Catalog recommendations are configuration: they create or update a policy, label or
+            // review stage. None deletes content, releases a hold or encrypts existing content as a
+            // side effect, so none is flagged destructive or irreversible. The gate still blocks any
+            // operation that a future rule or another producer marks Irreversible.
+            var action = finding.Status == FindingStatus.Fail
+                ? OperationAction.Create
+                : OperationAction.Update;
 
             var operation = new ChangeOperation(
                 Id: $"OP-{finding.Id}",
                 Module: finding.Module,
                 Action: action,
-                Target: target,
+                Target: $"Purview/{finding.Module}/{finding.Id}",
                 PayloadJson: JsonSerializer.Serialize(new
                 {
                     module = finding.Module.ToString(),
                     control = finding.Id,
-                    effect = effect.ToString(),
                     baseline = "recommended",
                     currentStatus = finding.Status.ToString(),
                     tenant = snapshot.TenantId
                 }),
-                IsDestructive: irreversible,
+                IsDestructive: false,
                 RequiresSimulation: true,
                 // A new policy can be removed again; an update overwrites existing configuration and
                 // relies on the pre-phase backup to be restored.
-                Reversibility: irreversible
-                    ? Reversibility.Irreversible
-                    : finding.Status == FindingStatus.Fail
-                        ? Reversibility.Reversible
-                        : Reversibility.Restorable);
+                Reversibility: finding.Status == FindingStatus.Fail
+                    ? Reversibility.Reversible
+                    : Reversibility.Restorable);
 
             recommendations.Add(new Recommendation(
                 Id: $"REC-{finding.Id}",

@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (98 Tested, 18 Implemented, 27 Simulated, 7 Partial,
-  8 Unsupported, 1 Blocked); 537 tests / 530 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (97 Tested, 18 Implemented, 27 Simulated, 8 Partial,
+  8 Unsupported, 1 Blocked); 534 tests / 527 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -188,8 +188,8 @@
 - **Document-only evidence was demoted (SEC-01, SEC-03, SEC-09, PLT-04).** These rows were Tested
   on guards that only prove documents, citations or catalogue metadata agree with each other: the SDL
   record, the CIS reference mapping, the threat-model table and the guidance provenance table. Each is
-  back to Implemented with the guard and the missing proof named, and the counts are now 98 Tested
-  and 18 Implemented. `TrackerIntegrityTests.PassingEvidenceCannotHideBehindAnImplementedStatus`
+  back to Implemented with the guard and the missing proof named; each later demotion moved one
+  more row out of Tested, and CHG-05 is the most recent (see the reconciled counts above). `TrackerIntegrityTests.PassingEvidenceCannotHideBehindAnImplementedStatus`
   keeps passing evidence from hiding behind the new status.
 
 - **Clean-architecture layering is now enforced (ARC-09).** `ArchitectureTests` (3) pin the exact
@@ -197,13 +197,14 @@
   `SqliteStore` to remain the single local adapter behind all nine persistence ports. SOLID and DRY
   inside methods stay a review concern. TE-148.
 
-- **Irreversible effects are now modelled and gated (CHG-05).** The catalog gained the four effects
-  the requirement names: label encryption (`IPT-03`), disposition review (`REC-02`), legal hold
-  (`REC-04`, with a new read-only `Get-CaseHoldPolicy` collection into `LegalHoldPolicyCount`) and
-  retention deletion (`DLM-01`). Recommendations for them produce destructive, non-restorable
-  operations, so the deployment gate blocks the plan until risk acceptance and names each operation.
-  `IrreversibilityGateTests` (10) cover classification, generated operations, gate block/allow and
-  that configuration rules stay reversible; TE-147.
+- **The irreversible-change gate is tested, but its catalog classification was reverted (CHG-05).**
+  The gate still labels every operation reversible, restorable or irreversible, names irreversible
+  ones and blocks a plan until risk acceptance; `IrreversibilityGateTests` (7) cover that.
+  Classifying `IPT-03`, `REC-02`, `REC-04` and `DLM-01` as irreversible was wrong: their
+  remediation is protective configuration (enable encryption, add a review stage, create a hold or a
+  retention policy), and `DLM-01` was even emitted as a `Delete`. `REC-04` stays a normal control.
+  The catalog now produces only reversible/restorable, non-destructive operations (TE-147); a real
+  destructive operation needs a live tenant, so CHG-05 is Partial again.
 
 - **Accessibility reviewed and guarded (UX-07).** All 61 text boxes and combo boxes now carry
   accessible names, template buttons are labelled by their own text, and the danger red meets WCAG

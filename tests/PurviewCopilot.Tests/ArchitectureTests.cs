@@ -37,7 +37,7 @@ public class ArchitectureTests
     public void ProjectReferencesFollowTheLayering()
     {
         var projects = Directory.EnumerateFiles(Path.Combine(Root, "src"), "*.csproj", SearchOption.AllDirectories)
-            .ToDictionary(Path.GetFileNameWithoutExtension, path => path, StringComparer.Ordinal);
+            .ToDictionary(path => Path.GetFileNameWithoutExtension(path)!, path => path, StringComparer.Ordinal);
 
         Assert.Equal(
             AllowedReferences.Keys.OrderBy(name => name, StringComparer.Ordinal),
@@ -53,9 +53,9 @@ public class ArchitectureTests
                 .ToHashSet(StringComparer.Ordinal);
 
             Assert.True(
-                references.SetEquals(AllowedReferences[name]),
+                references.SetEquals(AllowedReferences[name!]),
                 $"{name} references [{string.Join(", ", references.OrderBy(r => r, StringComparer.Ordinal))}]; " +
-                $"the layering allows [{string.Join(", ", AllowedReferences[name])}].");
+                $"the layering allows [{string.Join(", ", AllowedReferences[name!])}].");
         }
     }
 

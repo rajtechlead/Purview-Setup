@@ -50,10 +50,9 @@ public static class ModuleCatalog
             Func<TenantSnapshot, RuleOutcome> evaluate,
             string remediation,
             string[] frameworks,
-            string[] licenses,
-            ChangeEffect effect = ChangeEffect.Configuration)
+            string[] licenses)
         {
-            rules.Add(new ControlRule(id, module, title, severity, evaluate, remediation, frameworks, licenses, effect));
+            rules.Add(new ControlRule(id, module, title, severity, evaluate, remediation, frameworks, licenses));
         }
 
         // ---------------- Audit ----------------
@@ -87,7 +86,7 @@ public static class ModuleCatalog
         Add("IPT-03", ModuleKey.InformationProtection, "Labels protect content with encryption", Severity.Medium,
             s => s.LabelEncryptionInUse ? Pass("At least one label applies encryption or content marking.") : Warn("Labels exist but none apply encryption or content marking."),
             "Add encryption and content marking to the Confidential and Highly Confidential labels.",
-            Iso.Concat(Pci).ToArray(), new[] { "E3", "Azure Information Protection P2" }, ChangeEffect.Encryption);
+            Iso.Concat(Pci).ToArray(), new[] { "E3", "Azure Information Protection P2" });
 
         Add("IPT-04", ModuleKey.InformationProtection, "Sensitive content is prioritised for protection", Severity.High,
             s => s.CustomSensitiveInfoTypeCount > 0 || s.TrainableClassifierCount > 0
@@ -183,14 +182,14 @@ public static class ModuleCatalog
         Add("REC-02", ModuleKey.RecordsManagement, "Disposition review is enabled", Severity.High,
             s => s.DispositionReviewEnabled ? Pass("Disposition review is configured.") : Fail("No disposition review stage is configured."),
             "Add a disposition review stage with named reviewers before any label deletes content permanently.",
-            new[] { "ISO 27001 A.5.33", "SOC 2 CC7.5" }, new[] { "E5" }, ChangeEffect.Disposition);
+            new[] { "ISO 27001 A.5.33", "SOC 2 CC7.5" }, new[] { "E5" });
 
         Add("REC-04", ModuleKey.RecordsManagement, "Legal hold preserves content under investigation", Severity.High,
             s => s.LegalHoldPolicyCount > 0
                 ? Pass($"{s.LegalHoldPolicyCount} legal hold policy(ies) configured.")
                 : Warn("No legal hold policy was found; preservation for investigations is unproven."),
             "Create a case hold policy for the legal team before an investigation needs it.",
-            new[] { "ISO 27001 A.5.33", "SOC 2 CC7.3" }, new[] { "E5", "eDiscovery" }, ChangeEffect.LegalHold);
+            new[] { "ISO 27001 A.5.33", "SOC 2 CC7.3" }, new[] { "E5", "eDiscovery" });
 
         Add("REC-03", ModuleKey.RecordsManagement, "Regulatory records are locked", Severity.Medium,
             s => s.RegulatoryRecordsEnabled ? Pass("Regulatory record labels prevent editing and deletion.") : Warn("No regulatory record labels are configured."),
@@ -201,7 +200,7 @@ public static class ModuleCatalog
         Add("DLM-01", ModuleKey.DataLifecycle, "A retention policy exists", Severity.High,
             s => s.RetentionPolicyCount > 0 ? Pass($"{s.RetentionPolicyCount} retention policy(ies) configured.") : Fail("No retention policy is configured."),
             "Create a baseline retention policy for Exchange, SharePoint, OneDrive and Teams.",
-            new[] { "ISO 27001 A.5.33", "GDPR Art. 5(1)(e)" }, new[] { "E3" }, ChangeEffect.Deletion);
+            new[] { "ISO 27001 A.5.33", "GDPR Art. 5(1)(e)" }, new[] { "E3" });
 
         Add("DLM-02", ModuleKey.DataLifecycle, "Retention covers all workloads", Severity.Medium,
             s => s.RetentionCoversAllLocations ? Pass("Retention covers Exchange, SharePoint, OneDrive and Teams.") : Warn("Retention does not cover every in-scope workload."),

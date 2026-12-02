@@ -72,19 +72,6 @@ public enum Reversibility
     Irreversible
 }
 
-/// <summary>
-/// The tenant effect an operation has, independent of its module. Legal hold, disposition, deletion
-/// and encryption cannot be undone from the tool, so they are classified irreversible.
-/// </summary>
-public enum ChangeEffect
-{
-    Configuration = 0,
-    LegalHold,
-    Disposition,
-    Deletion,
-    Encryption
-}
-
 public enum OperationAction
 {
     NoOp = 0,

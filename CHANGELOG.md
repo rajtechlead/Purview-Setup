@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Changed (CHG-05 catalog effects reverted to configuration)
+
+- **Four protective controls were misclassified as irreversible, and `DLM-01` was emitted as a `Delete`.** `IPT-03` (enable label encryption), `REC-02` (add disposition review), `REC-04` (create a legal hold) and `DLM-01` (create a retention policy) do not delete content, release a hold or apply encryption; they configure the control that prevents loss. `ChangeEffect`, `ControlRule.Effect` and the effect branches/targets in `StandardModule` are removed, so every catalog recommendation is reversible or restorable and non-destructive. `DeploymentGate` is unchanged and still blocks hand-built irreversible plans until risk acceptance. `IrreversibilityGateTests` now has 7 tests (three classification tests removed, one configuration-only test added; the three `ArchitectureTests` nullability annotations were also tightened), and CHG-05 is Partial again with TE-147 recording the correction.
+
 ### Changed (document-only evidence demoted from Tested)
 
 - **Four Tested rows rested on guards, not behaviour.** `SEC-01` (SDL record and `SECURITY.md`), `SEC-09` (threat-model table and cited symbols), `SEC-03` (CIS reference mapping) and `PLT-04` (guidance provenance table) were Tested on tests that only prove documents, citations or catalogue metadata agree with each other. All four are back to Implemented with the specific guard named, the missing proof stated, and passing evidence retained under `TrackerIntegrityTests.PassingEvidenceCannotHideBehindAnImplementedStatus`. Counts move to 98 Tested and 18 Implemented of 159; architecture guards such as ARC-04 and ARC-09 stay Tested because there the structure itself is the requirement.
