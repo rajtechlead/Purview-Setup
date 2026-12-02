@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Tested (the release scans the published payload, SEC-08)
+
+- **The vulnerability gate only looked at the solution, not at what ships.** A self-contained publish bundles the runtime and every package into the executable the setup installs. The release job now publishes the same win-x64 payload unbundled into `artifacts/release-scan`, copies the compiled setup beside it, and runs Trivy with `--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`, failing the build on a fixable finding. The scan was executed here against the 259-file payload with Trivy 0.77.0 and the current database: 0 findings, exit 0 (TE-151). The setup artifact remains CI-only; its payload is the scanned tree. SEC-08 moves to Tested.
+
 ### Fixed (the audit-import store test left a locked database on Windows)
 
 - **The test deleted its temp directory while its SQLite store was still open and pooled.** On Windows that threw `IOException: purviewcopilot.db in use`, failing the Test step and skipping the WPF smoke job that runs after it. The store is now disposed (which clears the connection pool) before deletion, and the delete retries a transient handle for up to two seconds before failing. The test still runs only on Windows where DPAPI is available; on Linux it compiles and is skipped.

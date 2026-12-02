@@ -83,6 +83,29 @@ jobs:
         shell: pwsh
         run: ./installer/build.ps1 -Version 1.0.0
 
+      # A dependency gate on the solution is not a scan of what ships: a self-contained publish
+      # bundles the runtime and every package into the executable the setup installs. Publish the
+      # same payload unbundled so its dependency manifest and files are visible, put the compiled
+      # setup beside it, and fail the build on a fixable HIGH/CRITICAL finding.
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.2.3
+        with:
+          version: v0.77.0
+          cache: true
+
+      - name: Release payload vulnerability scan
+        shell: pwsh
+        run: |
+          $scan = 'artifacts/release-scan'
+          dotnet publish src/PurviewCopilot.UI/PurviewCopilot.UI.csproj `
+            -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false `
+            -p:DebugType=None -p:DebugSymbols=false -o $scan
+          if ($LASTEXITCODE -ne 0) { throw "Payload publish for scanning failed ($LASTEXITCODE)." }
+          Copy-Item dist/Purview-Deployment-Governance-Assistant-Setup.exe $scan
+          trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress $scan
+          if ($LASTEXITCODE -ne 0) { throw "Release payload scan found fixable HIGH/CRITICAL vulnerabilities ($LASTEXITCODE)." }
+          Get-ChildItem $scan -Filter '*.exe' | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 } | Format-Table -AutoSize
+
       - name: SBOM and release provenance
         shell: pwsh
         run: |
