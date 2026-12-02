@@ -120,7 +120,7 @@ Out of scope: physical access, compromised administrator account, malicious Micr
 | Threat modelling | This document, §5 |
 | Least privilege | Read-only discovery; per-user install; no elevation; minimum scopes |
 | Secure defaults | Certificate auth; review-before-send; cloud AI optional; live apply off |
-| Dependency management | Two NuGet dependencies, pinned; `dotnet list package --vulnerable` in CI |
+| Dependency management | 13 direct NuGet references, all pinned to exact versions; `dotnet list package --vulnerable --include-transitive` gates CI |
 | Static analysis | .NET analyzers enabled (`AnalysisLevel=latest`); warnings surfaced in build |
 | Secrets management | Environment variables (providers), Windows store (cert), no secrets in git; `.gitignore` blocks `.env`/PFX |
 | Code signing | **Not configured** — CI has a placeholder step; production releases must be signed |

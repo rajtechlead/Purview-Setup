@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Ten disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (101 Tested, 13 Implemented, 26 Simulated, 8 Partial,
-  10 Unsupported, 1 Blocked); 519 tests / 512 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 159 requirements (102 Tested, 12 Implemented, 26 Simulated, 8 Partial,
+  10 Unsupported, 1 Blocked); 523 tests / 516 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -35,7 +35,7 @@
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
   cloud, compiled setup or real collector remain Simulated or Implemented; WPF rendering and DPAPI
   verification remain external gaps.
-- Verified: zero-warning Release build; 462 desktop passed, 7 skipped; 50 service passed.
+- Verified: zero-warning Release build; 466 desktop passed, 7 skipped; 50 service passed.
 
 - **GOV-01 and MON-05 returned to Simulated.** Their onboarding wizard and Audit Insights pages
   have state-machine and workspace tests, but the WPF pages were never rendered on Windows, so the
@@ -68,11 +68,17 @@
   vault URIs before a credential is used. Tests: `RestClientTests` (3), TE-132. No tenant or vault
   was contacted.
 
+- **Dependency scanning verified (SEC-07).** The CI gate command was executed here and reported no
+  vulnerable packages across nine projects; `DependencyScanTests` (4) checks exact pinning, the
+  failing gate, no audit suppression and that the review lists the eight runtime packages it
+  claims. A stale "two runtime dependencies" sentence was corrected. TE-144.
+
 - **ARC-10 repository/factory/strategy patterns** now have direct proof: a single `SqliteStore`
   adapter implements all ten persistence ports, `AiProviderFactory` returns an `IAiProvider`
   strategy for every provider kind, all 16 modules are assessed through `IModule`, and the ports
   stay in Application while adapters live in Infrastructure with no reverse reference. Tests:
-  `PatternTests` (4), TE-131. No tenant or Windows host is required.
+  `PatternTests` (3); the kind-to-strategy mapping lives in `AiProviderCatalogTests`. TE-131. No
+  tenant or Windows host is required.
 
 - **PLT-04 design guidance** now has direct proof: every `ModuleCatalog` control evaluates on the demo
   snapshot and carries at least one framework reference from the reviewed set, all seven required

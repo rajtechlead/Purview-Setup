@@ -9,7 +9,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | Training | Security and privacy awareness | Security expectations, the bug bar and the disclosure route are in `SECURITY.md`; the privacy guardrail has its own test suite (`PrivacyTests`). |
 | Requirements | Security and privacy requirements | `docs/03-security-architecture.md` defines certificate-first authentication, DPAPI at rest, the fail-closed live-execution gate and the AI privacy guard. `docs/project/trackers/01-requirements.csv` tracks each with a status and proof. |
 | Design | Threat modelling and attack-surface review | `docs/03-security-architecture.md` §Trust boundaries and `docs/01-solution-architecture.md` record the local store, token provider, Graph/PowerShell collectors, AI providers, plugins and the update channel. |
-| Implementation | Approved patterns, no secrets in code | Two runtime NuGet dependencies (`Azure.Identity`, `Microsoft.Data.Sqlite`); Graph over REST; secrets arrive through process environment, DPAPI or Key Vault. `ScrubForLog` and the privacy detector cover log/prompt egress. |
+| Implementation | Approved patterns, no secrets in code | Eight runtime NuGet packages, all pinned (`Azure.Identity`, `Microsoft.Data.Sqlite`, `SQLitePCLRaw.bundle_e_sqlite3`, `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Sqlite`, `Microsoft.EntityFrameworkCore.SqlServer`, `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.Extensions.Hosting.WindowsServices`); Graph over REST; secrets arrive through process environment, DPAPI or Key Vault. `ScrubForLog` and the privacy detector cover log/prompt egress. |
 | Verification | Static analysis, dependency and secret checks | `.github/workflows/codeql.yml` runs CodeQL for C#; `.github/workflows/ci.yml` builds, runs the desktop and service test suites, scans NuGet packages for known vulnerabilities, publishes without symbols and generates the SBOM plus release manifest. |
 | Release | Signing, packaging and rollback | Per-user Inno Setup EXE with SHA-256, data-preserving upgrade and uninstall registration; optional Authenticode signing. No certificate exists here (SEC-11 deferred). |
 | Response | Vulnerability handling | `SECURITY.md` bug bar with severity, fix targets and disclosure contact. |
@@ -33,7 +33,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | PW.5 — Secure coding | Fail-closed gates, read-only discovery, parameterised SQL, HTML escaping in reports | `ChangeExecutor`, collectors, `SqliteStore`, report exporters |
 | PW.6 — Build configuration | Release build, no debug symbols in publish, generated files excluded | `.github/workflows/ci.yml`, `.gitignore` |
 | PW.7 — Review code | Multi-axis review before merge; tests accompany behaviour changes | Test suite, PR history |
-| PW.8 — Test code | 519 automated tests including privacy, audit chain, rollback, RBAC and packaging writers | `tests/PurviewCopilot.Tests` |
+| PW.8 — Test code | 523 automated tests including privacy, audit chain, rollback, RBAC and packaging writers | `tests/PurviewCopilot.Tests` |
 | PW.9 — Secure defaults | Live execution off, cloud AI optional, privacy review on, least-privilege Graph scopes | Settings defaults, `ChangeExecutor`, `CopilotService` |
 | RV.1 — Identify vulnerabilities | CodeQL, dependency scan, disclosure channel | `.github/workflows/codeql.yml`, `.github/workflows/ci.yml`, `SECURITY.md` |
 | RV.2 — Assess and remediate | Bug bar with fix targets; fixes at the cause | `SECURITY.md` |
@@ -61,7 +61,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 519 tests (512 pass, 7 Windows-only skipped; 2 WPF smoke tests run in Windows CI) |
+| Full test suite | Pass — 523 tests (516 pass, 7 Windows-only skipped; 2 WPF smoke tests run in Windows CI) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Configured (`.github/workflows/codeql.yml`); first run happens on push to GitHub |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |

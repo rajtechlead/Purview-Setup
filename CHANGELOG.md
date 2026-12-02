@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Tested (dependency scanning, SEC-07)
+
+- **The scan was run, not just documented.** `dotnet list PurviewGovernanceCopilot.sln package --vulnerable --include-transitive` reported no vulnerable packages across the nine projects on 1 December 2026, and CI runs the same command before the SBOM step, throwing on any advisory. `DependencyScanTests` (4) requires exact pinned versions on all 13 direct references, the failing gate, no audit suppression, and that `docs/10` names the runtime packages it counts — which caught and corrected a stale "two runtime NuGet dependencies" claim (the real figure is eight). `SEC-07` is Tested with TE-144; no source or binary scanner exists.
+
 ### Changed (one home for the factory claim)
 
 - **The duplicate factory assertion is gone.** `PatternTests` looped every provider kind to prove the factory returned a strategy, which `AiProviderCatalogTests` already covers by exact type for all eleven kinds (native Anthropic/Gemini, OpenAI-compatible for the rest). The loop and its helpers were removed; `PatternTests` (3) keeps the repository-port, module-port and layering claims, and `ARC-10`/TE-131 now name where the factory mapping is proved.
