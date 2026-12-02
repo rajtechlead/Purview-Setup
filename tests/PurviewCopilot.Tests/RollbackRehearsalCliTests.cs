@@ -88,7 +88,7 @@ public class RollbackRehearsalCliTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TempDirectory.Delete(directory);
         }
     }
 }

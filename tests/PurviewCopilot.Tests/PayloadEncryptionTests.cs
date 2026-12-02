@@ -28,7 +28,7 @@ public class PayloadEncryptionTests
 
             await store.SaveAsync(result);
 
-            using var connection = new SqliteConnection($"Data Source={store.DatabasePath}");
+            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False");
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT payload FROM assessments WHERE tenant_id='tenant-enc'";
@@ -46,7 +46,7 @@ public class PayloadEncryptionTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 
@@ -59,7 +59,7 @@ public class PayloadEncryptionTests
         {
             using var store = new SqliteStore(directory);
 
-            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath}"))
+            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False"))
             {
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
@@ -99,7 +99,7 @@ public class PayloadEncryptionTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 

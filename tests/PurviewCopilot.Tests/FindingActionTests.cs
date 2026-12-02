@@ -39,7 +39,7 @@ public class FindingActionTests
 
             Assert.Equal("bob", Assert.Single(tenantB).Owner);
 
-            using var connection = new SqliteConnection($"Data Source={store.DatabasePath}");
+            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False");
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT notes FROM finding_actions WHERE tenant_id='tenant-a'";
@@ -50,7 +50,7 @@ public class FindingActionTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 
@@ -75,7 +75,7 @@ public class FindingActionTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 }

@@ -96,7 +96,7 @@ public class SecureCodingTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 

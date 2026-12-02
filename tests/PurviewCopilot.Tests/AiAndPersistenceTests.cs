@@ -358,7 +358,7 @@ public class AiAndPersistenceTests
         finally
         {
             store.Dispose();
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 

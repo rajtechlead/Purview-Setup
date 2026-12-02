@@ -108,7 +108,7 @@ public class AuditChainAndHealthTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 
@@ -128,7 +128,7 @@ public class AuditChainAndHealthTests
                     "tester", "assess", "tenant", $"detail {i}", null));
             }
 
-            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath}"))
+            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False"))
             {
                 connection.Open();
                 using var command = connection.CreateCommand();
@@ -144,7 +144,7 @@ public class AuditChainAndHealthTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 
@@ -168,7 +168,7 @@ public class AuditChainAndHealthTests
 
             await store.SaveAsync(settings);
 
-            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath}"))
+            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False"))
             {
                 connection.Open();
                 using var command = connection.CreateCommand();
@@ -184,7 +184,7 @@ public class AuditChainAndHealthTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 

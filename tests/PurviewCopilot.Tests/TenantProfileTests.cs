@@ -56,7 +56,7 @@ public class TenantProfileTests
             Assert.Equal("tenant-a", profiles[0].Auth.TenantId);
             Assert.Equal("tenant-a-secret", profiles[0].Auth.ClientSecret);
 
-            using var connection = new SqliteConnection($"Data Source={store.DatabasePath}");
+            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False");
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT payload FROM tenant_profiles WHERE tenant_id='tenant-a'";
@@ -67,7 +67,7 @@ public class TenantProfileTests
         }
         finally
         {
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 

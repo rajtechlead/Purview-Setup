@@ -75,14 +75,5 @@ public class ReleaseManifestTests : IDisposable
         Assert.Equal(ReleaseManifest.HashFile(first).Sha256, ReleaseManifest.HashFile(second).Sha256);
     }
 
-    public void Dispose()
-    {
-        try
-        {
-            Directory.Delete(_directory, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
-    }
+    public void Dispose() => TempDirectory.Delete(_directory);
 }

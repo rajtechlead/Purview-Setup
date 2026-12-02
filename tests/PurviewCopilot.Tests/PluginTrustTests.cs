@@ -130,7 +130,7 @@ public class PluginTrustTests
         }
         finally
         {
-            Directory.Delete(directory, recursive: true);
+            TempDirectory.Delete(directory);
         }
     }
 }

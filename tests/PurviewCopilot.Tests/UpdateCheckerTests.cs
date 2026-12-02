@@ -169,7 +169,7 @@ public class UpdateCheckerTests
         }
         finally
         {
-            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+            TempDirectory.Delete(directory);
         }
     }
 
@@ -189,7 +189,7 @@ public class UpdateCheckerTests
         }
         finally
         {
-            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+            TempDirectory.Delete(directory);
         }
     }
 }

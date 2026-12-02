@@ -70,7 +70,7 @@ public class CertificateLifecyclePolicyTests
         }
         finally
         {
-            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+            TempDirectory.Delete(directory);
         }
     }
 

@@ -47,10 +47,9 @@ public class AuditImportStoreTests
         finally
         {
             // The store opens private, unpooled connections, so disposing it releases the database
-            // handle. ClearAllPools covers a connection opened elsewhere, and the retry absorbs an
-            // antivirus or indexer handle that outlives the close on Windows.
+            // handle; the retry absorbs an antivirus or indexer handle that outlives the close.
             store.Dispose();
-            TempSqliteDirectory.Delete(directory);
+            TempDirectory.Delete(directory);
         }
     }
 }

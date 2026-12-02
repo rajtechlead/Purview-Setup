@@ -30,6 +30,7 @@ public sealed class SqliteStore :
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly string _connectionString;
     private readonly object _auditGate = new();
+    private bool _disposed;
 
     public SqliteStore(string dataDirectory)
     {
@@ -57,10 +58,10 @@ public sealed class SqliteStore :
     public string DatabasePath => new SqliteConnectionStringBuilder(_connectionString).DataSource;
 
     /// <summary>
-    /// Releases any remaining pooled handles (for example a connection opened with the default
-    /// pooling) so the database file can be moved or deleted.
+    /// Ends this store's lifetime. Every connection is private and unpooled, so disposing closes
+    /// its file handle without clearing SQLite's process-wide pools for other connections.
     /// </summary>
-    public void Dispose() => SqliteConnection.ClearAllPools();
+    public void Dispose() => _disposed = true;
 
     private void Initialize()
     {
@@ -252,6 +253,7 @@ public sealed class SqliteStore :
 
     private SqliteConnection Open()
     {
+        ObjectDisposedException.ThrowIf(_disposed, this);
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
         return connection;
