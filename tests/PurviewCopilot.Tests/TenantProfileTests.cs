@@ -67,8 +67,7 @@ public class TenantProfileTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
-            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+            TempSqliteDirectory.Delete(directory);
         }
     }
 

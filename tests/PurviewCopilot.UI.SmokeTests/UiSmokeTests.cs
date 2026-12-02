@@ -175,7 +175,7 @@ public class UiSmokeTests
         }
         finally
         {
-            TryDelete(directory);
+            DeleteWithRetry(directory);
         }
     }
 
@@ -225,7 +225,7 @@ public class UiSmokeTests
         }
         finally
         {
-            TryDelete(directory);
+            DeleteWithRetry(directory);
         }
     }
 
@@ -280,9 +280,15 @@ public class UiSmokeTests
 
         public void Dispose()
         {
-            Store.Dispose();
-            _http.Dispose();
-            TryDelete(Directory);
+            try
+            {
+                Store.Dispose();
+                _http.Dispose();
+            }
+            finally
+            {
+                DeleteWithRetry(Directory);
+            }
         }
     }
 
@@ -629,14 +635,23 @@ public class UiSmokeTests
         });
     }
 
-    private static void TryDelete(string directory)
+    /// <summary>
+    /// The store is disposed before this runs; retry because a virus scanner or indexer can hold a
+    /// freshly written database on Windows. The last attempt throws rather than leaking silently.
+    /// </summary>
+    private static void DeleteWithRetry(string directory, int attempts = 100)
     {
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
-        }
-        catch (IOException)
-        {
+            try
+            {
+                if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+                return;
+            }
+            catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < attempts)
+            {
+                Thread.Sleep(100);
+            }
         }
     }
 }

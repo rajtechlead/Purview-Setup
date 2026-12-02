@@ -323,37 +323,43 @@ public class AiAndPersistenceTests
         var store = new SqliteStore(directory);
         var clock = new FixedClock();
 
-        var findings = new[]
+        try
         {
-            new Finding("AUD-01", ModuleKey.Audit, "Audit enabled", FindingStatus.Pass, Severity.Critical, "on", "none", Array.Empty<string>())
-        };
-        var assessment = new AssessmentResult(
-            Guid.NewGuid(), "tenant-1", clock.UtcNow, "AssessmentOnly",
-            ScoringEngine.Compute(findings), findings, Array.Empty<Recommendation>(), 48);
+            var findings = new[]
+            {
+                new Finding("AUD-01", ModuleKey.Audit, "Audit enabled", FindingStatus.Pass, Severity.Critical, "on", "none", Array.Empty<string>())
+            };
+            var assessment = new AssessmentResult(
+                Guid.NewGuid(), "tenant-1", clock.UtcNow, "AssessmentOnly",
+                ScoringEngine.Compute(findings), findings, Array.Empty<Recommendation>(), 48);
 
-        store.SaveAsync(assessment).GetAwaiter().GetResult();
-        var loaded = ((IAssessmentStore)store).GetLatestAsync("tenant-1").GetAwaiter().GetResult();
+            store.SaveAsync(assessment).GetAwaiter().GetResult();
+            var loaded = ((IAssessmentStore)store).GetLatestAsync("tenant-1").GetAwaiter().GetResult();
 
-        Assert.NotNull(loaded);
-        Assert.Equal(assessment.Id, loaded!.Id);
-        Assert.Single(loaded.Findings);
+            Assert.NotNull(loaded);
+            Assert.Equal(assessment.Id, loaded!.Id);
+            Assert.Single(loaded.Findings);
 
-        var approval = new ApprovalRequest(Guid.NewGuid(), Guid.NewGuid(), ApprovalState.PendingCab, 2,
-            Array.Empty<ApprovalEvent>(), clock.UtcNow, clock.UtcNow);
-        store.SaveAsync(approval).GetAwaiter().GetResult();
-        Assert.Equal(ApprovalState.PendingCab, store.GetByPlanAsync(approval.PlanId).GetAwaiter().GetResult()!.State);
+            var approval = new ApprovalRequest(Guid.NewGuid(), Guid.NewGuid(), ApprovalState.PendingCab, 2,
+                Array.Empty<ApprovalEvent>(), clock.UtcNow, clock.UtcNow);
+            store.SaveAsync(approval).GetAwaiter().GetResult();
+            Assert.Equal(ApprovalState.PendingCab, store.GetByPlanAsync(approval.PlanId).GetAwaiter().GetResult()!.State);
 
-        var settings = AppSettings.CreateDefault();
-        settings.OfflineMode = true;
-        store.SaveAsync(settings).GetAwaiter().GetResult();
-        Assert.True(store.LoadAsync().GetAwaiter().GetResult().OfflineMode);
+            var settings = AppSettings.CreateDefault();
+            settings.OfflineMode = true;
+            store.SaveAsync(settings).GetAwaiter().GetResult();
+            Assert.True(store.LoadAsync().GetAwaiter().GetResult().OfflineMode);
 
-        store.WriteAsync(new AuditEntry(Guid.NewGuid(), clock.UtcNow, "tester", "UnitTest", "db", "ok", null))
-            .GetAwaiter().GetResult();
-        Assert.Contains(store.ReadAsync().GetAwaiter().GetResult(), e => e.Action == "UnitTest");
+            store.WriteAsync(new AuditEntry(Guid.NewGuid(), clock.UtcNow, "tester", "UnitTest", "db", "ok", null))
+                .GetAwaiter().GetResult();
+            Assert.Contains(store.ReadAsync().GetAwaiter().GetResult(), e => e.Action == "UnitTest");
 
-        store.Dispose();
-        Directory.Delete(directory, recursive: true);
+        }
+        finally
+        {
+            store.Dispose();
+            TempSqliteDirectory.Delete(directory);
+        }
     }
 
     [Fact]

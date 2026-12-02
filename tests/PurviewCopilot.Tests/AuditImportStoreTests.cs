@@ -50,30 +50,7 @@ public class AuditImportStoreTests
             // handle. ClearAllPools covers a connection opened elsewhere, and the retry absorbs an
             // antivirus or indexer handle that outlives the close on Windows.
             store.Dispose();
-            DeleteWithRetry(directory);
-        }
-    }
-
-    private static void DeleteWithRetry(string directory)
-    {
-        // Windows Defender and the search indexer can hold a freshly written database for seconds.
-        const int attempts = 100;
-
-        for (var attempt = 1; ; attempt++)
-        {
-            try
-            {
-                if (Directory.Exists(directory))
-                {
-                    Directory.Delete(directory, recursive: true);
-                }
-
-                return;
-            }
-            catch (Exception ex) when ((ex is IOException or UnauthorizedAccessException) && attempt < attempts)
-            {
-                Thread.Sleep(100);
-            }
+            TempSqliteDirectory.Delete(directory);
         }
     }
 }
