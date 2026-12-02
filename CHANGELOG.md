@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Added (WPF smoke coverage for every page)
+
+- **The Windows smoke suite now renders every page, not just two.** `tests/PurviewCopilot.UI.SmokeTests` builds the service graph the shell builds over a temporary SQLite store, lays out Dashboard, Assessment, Deployment, Monitoring, Reports, AI Assistant, Settings, Help and About at 1280x900 with their real view models, and requires each page's own headings, labels and buttons in the visual tree before exercising one command: refresh loads the empty portfolio, the sample assessment completes with findings, Build change plan explains that no recommendation is selected, Refresh signals reports no drift, Export HTML refuses without an assessment, Prepare sanitized prompt fills the preview, Save settings persists, and Help's filter narrows the catalog. About has no commands, so its identity and support content is required instead. The project stays outside the solution because `Microsoft.WindowsDesktop.App` aborts a Linux solution run; the Windows CI step now runs all 11 smoke tests.
+
 ### Corrected (documentation guards are not behaviour tests)
 
 - **SEC-02 and SEC-04 overstated their proof as Tested.** `OwaspAsvsTests` checks that `docs/03` §6 lists each OWASP Top 10 risk once, gives every ASVS entry a status and cites symbols that exist; `SsdfMappingTests` checks that `docs/10` §2 maps each SSDF v1.1 practice once and that every cited file exists. Neither exercises redaction, authentication, request handling or any SSDF activity, so both rows are back to Implemented with no Tested-level claim. The tests and evidence rows (TE-139, TE-136) keep their place and now say "documentation guard only". Counts are 100 Tested, 14 Implemented, 26 Simulated, 8 Partial, 10 Unsupported, 1 Blocked of 159.

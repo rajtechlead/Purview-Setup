@@ -48,10 +48,10 @@ jobs:
       - name: Collaboration service tests
         run: dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.csproj -c Release --logger "trx;LogFileName=service-test-results.trx"
 
-      # WPF smoke tests for the onboarding (GOV-01) and audit-insights (MON-05) pages. The project
-      # is deliberately outside the solution: Microsoft.WindowsDesktop.App does not exist on Linux,
-      # so a solution-wide run there would abort before the Windows-only skip could apply.
-      - name: UI smoke tests (onboarding and audit insights)
+      # WPF smoke tests for every page in the shell. The project is deliberately outside the
+      # solution: Microsoft.WindowsDesktop.App does not exist on Linux, so a solution-wide run there
+      # would abort before the Windows-only skip could apply.
+      - name: UI smoke tests (every page)
         run: >
           dotnet test tests/PurviewCopilot.UI.SmokeTests/PurviewCopilot.UI.SmokeTests.csproj
           -c Release --logger "trx;LogFileName=ui-smoke-results.trx"

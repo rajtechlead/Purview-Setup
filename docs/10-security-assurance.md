@@ -61,7 +61,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 524 tests (517 pass, 7 Windows-only skipped; 2 WPF smoke tests run in Windows CI) |
+| Full test suite | Pass — 524 tests (517 pass, 7 Windows-only skipped; 11 WPF smoke tests run in Windows CI) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Configured (`.github/workflows/codeql.yml`); first run happens on push to GitHub |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |

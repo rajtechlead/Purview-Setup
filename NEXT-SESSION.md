@@ -185,18 +185,25 @@
   rather than pretending it is active. Cited workflow files use full paths. Tests:
   `SsdfMappingTests` (4), TE-136. The guard checks mappings and citations, not the practices; SEC-04 is back to Implemented. Self-attestation only.
 
-- **Windows WPF smoke suite added.** `tests/PurviewCopilot.UI.SmokeTests` lays out the onboarding
-  (`GOV-01`) and audit-insights (`MON-05`) pages off-screen with their real view models, requires
-  text and buttons in the visual tree, then exercises the walkthrough and filter commands. It is
-  deliberately outside the solution because `Microsoft.WindowsDesktop.App` is Windows-only; CI runs
-  it in its own Windows step and uploads `ui-smoke-results.trx`. Both rows stay Simulated until that
-  step is green on a real Windows run.
+- **Windows WPF smoke suite now covers every page.** `tests/PurviewCopilot.UI.SmokeTests` lays out
+  the onboarding (`GOV-01`) and audit-insights (`MON-05`) pages off-screen with their real view
+  models, requires text and buttons in the visual tree, then exercises the walkthrough and filter
+  commands. It now does the same for Dashboard, Assessment, Deployment, Monitoring, Reports, AI
+  Assistant, Settings, Help and About: each view is measured at 1280x900 with the service graph the
+  shell builds, its own heading, labels and action buttons must appear in the visual tree, and then
+  one command runs on it (refresh, sample assessment, plan build, signal refresh, guarded export,
+  prompt preparation, settings save, topic filter; About has no commands, so its identity and
+  support content is required instead). It is deliberately outside the solution because
+  `Microsoft.WindowsDesktop.App` is Windows-only; CI runs it in its own Windows step and uploads
+  `ui-smoke-results.trx`. GOV-01 and MON-05 stay Simulated until that step is green on a real
+  Windows run; the other pages have no own status row, so this is rendering evidence only.
 
 ## First incomplete task
 
 **Run the Windows UI smoke step and then re-evaluate GOV-01 and MON-05.** Dispatch the `ci`
-workflow on `windows-latest`, confirm `UI smoke tests (onboarding and audit insights)` passes, and
-record the result. If both pages render and respond, promote `GOV-01` and `MON-05` to Tested with
+workflow on `windows-latest`, confirm `UI smoke tests (every page)` passes, and
+record the result. If every page renders its own content and its command runs, promote `GOV-01`
+and `MON-05` to Tested with
 the smoke evidence; if they fail, keep them Simulated and record the failure. Do not claim this
 from Linux.
 

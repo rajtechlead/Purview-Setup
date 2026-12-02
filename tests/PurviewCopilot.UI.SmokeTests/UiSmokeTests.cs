@@ -1,15 +1,23 @@
 using System.ComponentModel;
 using System.IO;
+using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using PurviewCopilot.Application.Abstractions;
+using PurviewCopilot.Application.Ai;
 using PurviewCopilot.Application.Analytics;
 using PurviewCopilot.Application.Assessment;
+using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Modules;
+using PurviewCopilot.Application.Monitoring;
+using PurviewCopilot.Application.Updates;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
+using PurviewCopilot.Infrastructure.Ai;
+using PurviewCopilot.Infrastructure.Auth;
 using PurviewCopilot.Infrastructure.Data;
 using PurviewCopilot.Infrastructure.Deployment;
 using PurviewCopilot.UI.ViewModels;
@@ -22,7 +30,8 @@ namespace PurviewCopilot.UI.SmokeTests;
 /// GOV-01 (onboarding) and MON-05 (audit insights) cannot be marked Tested from a Linux host
 /// because their pages were never rendered. These smoke tests run on Windows CI: they lay out the
 /// real view with its real view model, require visible content, and then exercise the commands the
-/// operator would use.
+/// operator would use. Every other page is rendered the same way so a blank or unwired page fails
+/// the Windows build instead of being taken on trust.
 /// </summary>
 [Collection(WpfUiCollection.Name)]
 public class UiSmokeTests
@@ -221,6 +230,356 @@ public class UiSmokeTests
         {
             TryDelete(directory);
         }
+    }
+
+    /// <summary>The service graph the shell builds, over a temporary SQLite store and no tenant access.</summary>
+    private sealed class Services : IDisposable
+    {
+        private readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(30) };
+
+        public Services()
+        {
+            Directory = NewDataDirectory();
+            Store = new SqliteStore(Directory);
+            Workspace = BuildWorkspace(Store, Clock);
+            Backups = new BackupService(Store, Clock);
+            Phased = new PhasedDeploymentService(new ChangeExecutor(allowLiveExecution: false), Backups, Store, Clock);
+
+            var runner = new PowerShellRunner();
+            LiveExecutor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: false);
+            ObjectBackups = new ObjectBackupService(runner, Backups, Clock);
+
+            var tokens = new EntraTokenProvider(Certificates);
+            Verifier = new ConnectionVerifier(tokens, _http);
+            AuthProvisioning = new AuthenticationProvisioningService(
+                new GraphAuthenticationProvisioner(tokens, Verifier, _http), Certificates, Store, Clock);
+
+            var orchestrator = new AiFailoverOrchestrator(
+                new AiProviderFactory(_http, new EnvironmentSecretResolver()), Store, Clock);
+            Copilot = new CopilotService(orchestrator, Store, Store, Clock);
+
+            Notifier = new AlertNotifier(_http);
+            Updates = new UpdateChecker(_http);
+        }
+
+        public string Directory { get; }
+        public SystemClock Clock { get; } = new();
+        public SqliteStore Store { get; }
+        public GovernanceWorkspace Workspace { get; }
+        public BackupService Backups { get; }
+        public PhasedDeploymentService Phased { get; }
+        public PowerShellDeploymentExecutor LiveExecutor { get; }
+        public ObjectBackupService ObjectBackups { get; }
+        public WindowsCertificateService Certificates { get; } = new();
+        public ConnectionVerifier Verifier { get; }
+        public AuthenticationProvisioningService AuthProvisioning { get; }
+        public CopilotService Copilot { get; }
+        public AlertNotifier Notifier { get; }
+        public UpdateChecker Updates { get; }
+
+        /// <summary>Never called: the Settings page only stores the factory.</summary>
+        public Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory =>
+            (_, _) => throw new NotSupportedException("The smoke test never touches Key Vault.");
+
+        public void Dispose()
+        {
+            Store.Dispose();
+            _http.Dispose();
+            TryDelete(Directory);
+        }
+    }
+
+    private void WithServices(Action<Services> body)
+    {
+        _ui.Run(() =>
+        {
+            using var services = new Services();
+            body(services);
+        });
+    }
+
+    /// <summary>Runs the dispatcher until an asynchronous command has settled.</summary>
+    private static void PumpUntil(Func<bool> condition, string failure)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(25) };
+        var frame = new DispatcherFrame();
+        timer.Tick += (_, _) =>
+        {
+            if (condition() || DateTime.UtcNow >= deadline) frame.Continue = false;
+        };
+        timer.Start();
+        try
+        {
+            Dispatcher.PushFrame(frame);
+        }
+        finally
+        {
+            timer.Stop();
+        }
+
+        Assert.True(condition(), failure);
+    }
+
+    [WindowsUiFact]
+    public void DashboardPageRendersAndRefreshes()
+    {
+        WithServices(services =>
+        {
+            var viewModel = new DashboardViewModel(services.Workspace, services.Store, services.Store);
+            var view = new DashboardView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The dashboard laid out at zero size.");
+            var texts = Texts(view);
+            Assert.Contains("No assessment in this session", texts);
+            Assert.Contains(texts, text => text.Contains("Assessments are read-only", StringComparison.Ordinal));
+            Assert.Contains("Security posture", texts);
+            Assert.Contains("Governance posture", texts);
+            Assert.Contains("Risk heatmap — open findings by module and severity", texts);
+            Assert.Contains("Export portfolio (CSV)", Buttons(view));
+
+            viewModel.RefreshCommand.Execute(null);
+            PumpUntil(() => !string.IsNullOrWhiteSpace(viewModel.TenantName), "Refresh never loaded the portfolio.");
+
+            Assert.False(viewModel.HasData);
+            Assert.Equal("No tenant connected", viewModel.TenantName);
+            Render(view);
+            Assert.Contains("No tenant connected", Texts(view));
+        });
+    }
+
+    [WindowsUiFact]
+    public void AssessmentPageRendersAndRunsTheSampleTenant()
+    {
+        WithServices(services =>
+        {
+            var viewModel = new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock);
+            var view = new AssessmentView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The assessment page laid out at zero size.");
+            var texts = Texts(view);
+            var buttons = Buttons(view);
+            Assert.Contains("Findings", texts);
+            Assert.Contains("Top recommendations", texts);
+            Assert.Contains("Action centre", texts);
+            Assert.Contains("Discover tenant", buttons);
+            Assert.Contains("Load sample tenant", buttons);
+            Assert.Contains("Save action", buttons);
+
+            viewModel.RunSampleCommand.Execute(null);
+            PumpUntil(() => viewModel.Findings.Count > 0, "The sample assessment produced no findings.");
+
+            Assert.True(viewModel.Status.StartsWith("Completed ", StringComparison.Ordinal), viewModel.Status);
+            Render(view);
+            Assert.Contains(viewModel.Status, Texts(view));
+            Assert.NotEmpty(viewModel.Recommendations);
+        });
+    }
+
+    [WindowsUiFact]
+    public void DeploymentPageRendersAndBuildsAPlan()
+    {
+        WithServices(services =>
+        {
+            var viewModel = new DeploymentViewModel(
+                services.Workspace, services.Store, services.Clock, new ModuleRegistry(),
+                services.Phased, services.LiveExecutor, services.ObjectBackups, services.Verifier);
+            var view = new DeploymentView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The deployment page laid out at zero size.");
+            var texts = Texts(view);
+            var buttons = Buttons(view);
+            Assert.Contains("Phased production deployment", texts);
+            Assert.Contains("Brownfield debt", texts);
+            Assert.Contains(texts, text => text.Contains("High and critical items are preselected", StringComparison.Ordinal));
+            Assert.Contains("Build change plan", buttons);
+            Assert.Contains("Simulate (what-if)", buttons);
+
+            Assert.True(viewModel.BuildPlanCommand.CanExecute(null));
+            viewModel.BuildPlanCommand.Execute(null);
+            PumpUntil(() => !string.IsNullOrWhiteSpace(viewModel.Status), "Build change plan left no status.");
+
+            Assert.Equal("Select at least one recommendation.", viewModel.Status);
+            Assert.Null(viewModel.Plan);
+            Assert.False(viewModel.SimulateCommand.CanExecute(null));
+        });
+    }
+
+    [WindowsUiFact]
+    public void MonitoringPageRendersAndRefreshesSignals()
+    {
+        WithServices(services =>
+        {
+            var viewModel = new MonitoringViewModel(services.Workspace, services.Store, services.Store, services.Notifier);
+            var view = new MonitoringView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The monitoring page laid out at zero size.");
+            var texts = Texts(view);
+            var buttons = Buttons(view);
+            Assert.Contains("Continuous monitoring", texts);
+            Assert.Contains("Drift since previous collection", texts);
+            Assert.Contains("Licence utilisation", texts);
+            Assert.Contains("Check every (minutes, 0 = off)", texts);
+            Assert.Contains("Alert webhook (https)", texts);
+            Assert.Contains("Refresh signals", buttons);
+            Assert.Contains("Save schedule", buttons);
+
+            viewModel.RefreshCommand.Execute(null);
+            PumpUntil(() => !string.IsNullOrWhiteSpace(viewModel.Status), "Refresh signals left no status.");
+
+            Assert.Contains("No drift detected", viewModel.Status);
+            Assert.Empty(viewModel.Alerts);
+            Render(view);
+            Assert.Contains(viewModel.Status, Texts(view));
+        });
+    }
+
+    [WindowsUiFact]
+    public void ReportsPageRendersAndExplainsWhyItCannotExport()
+    {
+        WithServices(services =>
+        {
+            var viewModel = new ReportsViewModel(services.Workspace);
+            var view = new ReportsView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The reports page laid out at zero size.");
+            var texts = Texts(view);
+            var buttons = Buttons(view);
+            Assert.Contains("Executive framework readiness", texts);
+            Assert.Contains("Report type", texts);
+            Assert.Contains("Organisation", texts);
+            Assert.Contains(texts, text => text.Contains("Coverage is the share of assessed controls", StringComparison.Ordinal));
+            Assert.Contains("Export HTML", buttons);
+            Assert.Contains("Export PDF", buttons);
+            Assert.Contains("Export XLSX", buttons);
+
+            // No assessment exists, so the export must stop before any file dialog opens.
+            viewModel.ExportHtmlCommand.Execute(null);
+            PumpUntil(() => !string.IsNullOrWhiteSpace(viewModel.Status), "Export HTML left no status.");
+
+            Assert.Equal("Run an assessment before exporting.", viewModel.Status);
+            Render(view);
+            Assert.Contains(viewModel.Status, Texts(view));
+        });
+    }
+
+    [WindowsUiFact]
+    public void AiAssistantPageRendersAndPreparesASanitizedPrompt()
+    {
+        WithServices(services =>
+        {
+            var viewModel = new AiAssistantViewModel(services.Copilot, services.Workspace, services.Store, services.Store);
+            var view = new AiAssistantView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The AI assistant page laid out at zero size.");
+            var texts = Texts(view);
+            var buttons = Buttons(view);
+            Assert.Contains("Ask for guidance", texts);
+            Assert.Contains("Privacy guard", texts);
+            Assert.Contains("Conversation", texts);
+            Assert.Contains("Sanitized prompt (exactly what will be transmitted)", texts);
+            Assert.Contains("Prepare sanitized prompt", buttons);
+            Assert.Contains("Send", buttons);
+            Assert.Contains("Prepare and send", buttons);
+
+            viewModel.Question = "Which Purview labels should I start with?";
+            viewModel.PrepareCommand.Execute(null);
+            PumpUntil(() => !string.IsNullOrWhiteSpace(viewModel.PromptPreview), "Prepare never produced a prompt preview.");
+
+            Assert.Contains("Which Purview labels", viewModel.PromptPreview);
+            Assert.False(string.IsNullOrWhiteSpace(viewModel.RedactionSummary));
+            Render(view);
+            Assert.Contains(viewModel.RedactionSummary, Texts(view));
+        });
+    }
+
+    [WindowsUiFact]
+    public void SettingsPageRendersAndSavesTheCurrentSettings()
+    {
+        WithServices(services =>
+        {
+            var viewModel = new SettingsViewModel(
+                services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store,
+                services.Updates, services.KeyVaultFactory, services.AuthProvisioning);
+            var view = new SettingsView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The settings page laid out at zero size.");
+            var texts = Texts(view);
+            var buttons = Buttons(view);
+            Assert.Contains("Connection", texts);
+            Assert.Contains("Certificate lifecycle", texts);
+            Assert.Contains("AI providers", texts);
+            Assert.Contains("Authentication Provisioning Center", texts);
+            Assert.Contains("Tenant ID", texts);
+            Assert.Contains("Test connection", buttons);
+            Assert.Contains("Save settings", buttons);
+            Assert.Contains("Verify audit log integrity", buttons);
+
+            viewModel.SaveCommand.Execute(null);
+            PumpUntil(() => viewModel.Status.StartsWith("Settings saved", StringComparison.Ordinal), viewModel.Status);
+
+            Assert.Contains("Windows DPAPI", viewModel.Status);
+            Render(view);
+            Assert.Contains(viewModel.Status, Texts(view));
+        });
+    }
+
+    [WindowsUiFact]
+    public void HelpPageRendersAndFiltersTopics()
+    {
+        WithServices(_ =>
+        {
+            var viewModel = new HelpViewModel();
+            viewModel.RefreshAsync().GetAwaiter().GetResult();
+            var all = viewModel.Filtered.Count;
+
+            var view = new HelpView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The help page laid out at zero size.");
+            Assert.True(all > 0, "The help catalog is empty.");
+            Assert.Contains("Topics", Texts(view));
+            Assert.Contains("Tip: every recommendation generated by this tool maps to one of these topics. Use the control ID from a finding to search the relevant technology in the Help Center.", Texts(view));
+            Assert.NotNull(viewModel.Selected);
+
+            viewModel.Search = "dlp";
+
+            Assert.True(viewModel.Filtered.Count > 0, "Searching for DLP returned nothing.");
+            Assert.True(viewModel.Filtered.Count < all, "Searching for DLP did not narrow the catalog.");
+            Assert.NotNull(viewModel.Selected);
+            Render(view);
+            Assert.Contains(viewModel.Selected!.Title, Texts(view));
+        });
+    }
+
+    [WindowsUiFact]
+    public void AboutPageRendersTheProductIdentityAndLegalNotice()
+    {
+        WithServices(_ =>
+        {
+            // About has no commands; its content is the whole page, so render and require all of it.
+            var viewModel = new AboutViewModel();
+            var view = new AboutView { DataContext = viewModel };
+            Render(view);
+
+            Assert.True(view.ActualWidth > 0 && view.ActualHeight > 0, "The about page laid out at zero size.");
+            var texts = Texts(view);
+            Assert.Contains("Designed and built by", texts);
+            Assert.Contains("Operating principles", texts);
+            Assert.Contains("Supported platforms", texts);
+            Assert.Contains(texts, text => text.Contains("Windows Server 2025", StringComparison.Ordinal));
+            Assert.Contains(viewModel.Product, texts);
+            Assert.Contains(viewModel.DesignedBy, texts);
+            Assert.Contains(viewModel.Contact, texts);
+            Assert.Contains(viewModel.SupportNote, texts);
+        });
     }
 
     private static void TryDelete(string directory)
