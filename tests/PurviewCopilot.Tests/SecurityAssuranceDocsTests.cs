@@ -212,6 +212,18 @@ public class SecurityAssuranceDocsTests
         Assert.Contains("tests/PurviewCopilot.Tests/PurviewCopilot.Tests.csproj", ci);
         Assert.Contains("tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.csproj", ci);
         Assert.Contains("languages: csharp", codeql);
+
+        // Owner decision: workflows are manual only, and third-party actions are pinned by SHA.
+        var cleanup = RepositoryFacts.Read(Path.Combine(".github", "workflows", "cleanup-actions-runs.yml"));
+        foreach (var workflow in new[] { ci, codeql, cleanup })
+        {
+            Assert.Contains("workflow_dispatch:", workflow);
+            Assert.DoesNotContain("pull_request:", workflow);
+            Assert.DoesNotContain("schedule:", workflow);
+            Assert.DoesNotContain("\n  push:\n", workflow);
+        }
+
+        Assert.Matches(@"aquasecurity/setup-trivy@[0-9a-f]{40}", ci);
     }
 
     [Fact]

@@ -40,6 +40,14 @@
   credential or permission was contacted, so `AUT-04` stays Simulated; the exact blocker is a real
   Key Vault with a certificate secret and a credential holding get/set secret permission. TE-155.
 
+- **Workflows are manual only and the first CI defects are fixed.** `ci`, `codeql` and
+  `cleanup-actions-runs` no longer run on push, pull request, tag or schedule; a release publishes
+  only when the owner dispatches `ci` on a `v*` tag with `publish_release`. The invalid
+  `aquasecurity/setup-trivy@v0.2.3` reference is replaced with commit
+  `81e514348e19b6112ce2a7e3ecbafe19c1e1f567` (v0.3.1), test-result artifacts are opt-in with
+  seven-day retention, and `AppServices.Create` now shares its single `SqliteStore` with Settings
+  instead of opening a second handle on the same database.
+
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign

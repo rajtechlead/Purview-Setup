@@ -37,7 +37,7 @@ public class WindowsSmokeSuiteTests
     }
 
     [Fact]
-    public void WindowsCiRunsTheSmokeProjectOnItsOwnStep()
+    public void WindowsWorkflowDefinesTheSmokeProjectOnItsOwnStep()
     {
         var workflow = File.ReadAllText(Path.Combine(Root, ".github", "workflows", "ci.yml"));
 

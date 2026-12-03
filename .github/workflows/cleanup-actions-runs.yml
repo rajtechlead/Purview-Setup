@@ -1,8 +1,7 @@
 name: Cleanup Actions runs
 
+# Manual only: historical runs and their evidence are never deleted on a schedule.
 on:
-  schedule:
-    - cron: "0 */3 * * *"
   workflow_dispatch: {}
 
 permissions:

@@ -121,17 +121,18 @@ public sealed class AppServices
             new XlsxReportExporter()
         };
 
-        var settings = new SqliteStore(dataDirectory);
+        // One store owns the database file; Settings and every workspace port share it so no
+        // second connection pool or handle competes with the first.
         var orchestrator = new AiFailoverOrchestrator(
             new AiProviderFactory(http, new EnvironmentSecretResolver()),
             store,
             clock);
 
-        var copilot = new CopilotService(orchestrator, settings, store, clock);
+        var copilot = new CopilotService(orchestrator, store, store, clock);
 
         var workspace = new GovernanceWorkspace(
             collector, assessment, planBuilder, backups, store, store, store, store,
-            exporters, settings, executor, store, clock);
+            exporters, store, executor, store, clock);
 
         var verifier = new ConnectionVerifier(tokens, http);
         var provisioner = new GraphAuthenticationProvisioner(tokens, verifier, http);

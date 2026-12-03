@@ -87,7 +87,7 @@ here; no requirement count or status is duplicated elsewhere. Last verified **3 
   pre-execution drift recheck and a per-stage quorum of distinct approvers are enforced and tested
   (`CHG-03`, `CHG-04`). The desktop and the service host both enforce the configured quorum.
 - **Release engineering.** `ReleaseManifestTests` hash the CycloneDX SBOM and provenance manifest;
-  the tag-gated release job that would publish them has never run (`SEC-17`), and plugins load only
+  the manually dispatched release job that would publish them has never run (`SEC-17`), and plugins load only
   from a signed, hash-matching manifest with an assessment-read-only allowlist (`SEC-18`).
   Authenticode signing and attested provenance remain open (`SEC-11`); installers in `dist/` are
   unsigned and framework-dependent.

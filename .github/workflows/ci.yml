@@ -1,11 +1,18 @@
 name: ci
 
+# Manual only: nothing runs on push, pull request or tag. A release is published only when the
+# owner dispatches this workflow on a v* tag with publish_release set.
 on:
-  push:
-    branches: [main, master]
-    tags: ['v*']
-  pull_request:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish a GitHub release from the selected v* tag
+        type: boolean
+        default: false
+      upload_test_results:
+        description: Keep the .trx test results as an artifact
+        type: boolean
+        default: false
 
 env:
   DOTNET_NOLOGO: true
@@ -67,10 +74,11 @@ jobs:
           -o artifacts/publish
 
       - name: Upload test results
-        if: always()
+        if: always() && inputs.upload_test_results
         uses: actions/upload-artifact@v4
         with:
           name: test-results
+          retention-days: 7
           path: |
             tests/PurviewCopilot.Tests/TestResults/*.trx
             tests/PurviewCopilot.Service.Tests/TestResults/*.trx
@@ -89,7 +97,8 @@ jobs:
       # same payload unbundled so its dependency manifest and files are visible, put the compiled
       # setup beside it, and fail the build on a fixable HIGH/CRITICAL finding.
       - name: Install Trivy
-        uses: aquasecurity/setup-trivy@v0.2.3
+        # Pinned by commit SHA: v0.2.3 never existed and movable tags are unsafe for this action.
+        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
         with:
           version: v0.77.0
           cache: true
@@ -127,7 +136,7 @@ jobs:
           path: |
             artifacts/sbom/bom.json
             artifacts/release-manifest.json
-          retention-days: 90
+          retention-days: 30
 
       - name: Upload EXE setup
         uses: actions/upload-artifact@v4
@@ -144,7 +153,9 @@ jobs:
 
   release:
     name: Publish release assets with hashes and provenance
-    if: startsWith(github.ref, 'refs/tags/v')
+    # Never automatic: a tag or branch push cannot publish. The owner must dispatch on the tag
+    # and set publish_release.
+    if: inputs.publish_release && startsWith(github.ref, 'refs/tags/v')
     needs: build-test-publish
     runs-on: ubuntu-latest
     permissions:

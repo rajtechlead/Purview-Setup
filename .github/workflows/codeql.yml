@@ -1,11 +1,7 @@
 name: codeql
 
+# Manual only: no push, pull-request or scheduled analysis runs automatically.
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-  schedule:
-    - cron: '23 4 * * 1'
   workflow_dispatch:
 
 permissions:
