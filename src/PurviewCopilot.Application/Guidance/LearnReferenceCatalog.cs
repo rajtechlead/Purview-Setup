@@ -113,6 +113,23 @@ public static class LearnReferenceCatalog
 
     public static IReadOnlyList<LearnReference> ForModule(string? module) => Filter(null, module);
 
+    /// <summary>
+    /// The references shown for a Help topic: the catalogue narrowed to the topic's category, or the
+    /// whole (search/module filtered) catalogue when neither the category nor the search matches
+    /// anything in it, so the panel is never empty for a valid page state.
+    /// </summary>
+    public static IReadOnlyList<LearnReference> ForTopic(string? category, string? search = null, string? module = null)
+    {
+        var matches = Filter(search, module);
+        if (string.IsNullOrWhiteSpace(category)) return matches;
+
+        var scoped = matches
+            .Where(reference => string.Equals(reference.Category, category, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+
+        return scoped.Length > 0 ? scoped : matches;
+    }
+
     public static IReadOnlyList<LearnReference> ForCategory(string? category) =>
         string.IsNullOrWhiteSpace(category)
             ? Array.Empty<LearnReference>()

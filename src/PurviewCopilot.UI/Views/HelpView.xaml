@@ -35,7 +35,7 @@
                            Foreground="{StaticResource MutedBrush}" />
                 <TextBlock Text="Microsoft Learn references" Style="{StaticResource SectionHeader}" Margin="0,18,0,0" />
                 <TextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8"
-                           Text="Curated, hand-checked Learn articles with the date each link was last verified. Filtered by the Topics search box." />
+                           Text="Curated, hand-checked Learn articles with the date each link was last verified. Scoped to the selected topic's category and filtered by the Topics search box." />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Module" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <ComboBox AutomationProperties.Name="Reference module" Width="260"

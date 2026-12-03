@@ -67,7 +67,10 @@ public sealed class HelpViewModel : PageViewModel
     public HelpTopic? Selected
     {
         get => _selected;
-        set => SetProperty(ref _selected, value);
+        set
+        {
+            if (SetProperty(ref _selected, value)) ApplyReferences();
+        }
     }
 
     public void ApplyFilter()
@@ -79,12 +82,7 @@ public sealed class HelpViewModel : PageViewModel
             Filtered.Add(topic);
         }
 
-        References.Clear();
-        var module = SelectedModule == AllModules ? null : SelectedModule;
-        foreach (var reference in LearnReferenceCatalog.Filter(Search, module))
-        {
-            References.Add(reference);
-        }
+        ApplyReferences();
 
         if (Selected is null || !Filtered.Contains(Selected))
         {
@@ -96,5 +94,21 @@ public sealed class HelpViewModel : PageViewModel
     {
         ApplyFilter();
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Shows the references for the selected topic's category, falling back to the whole catalogue
+    /// when that category has no match. The Topics search still spans every field before the
+    /// category is applied, so a search can surface a reference from another category.
+    /// </summary>
+    private void ApplyReferences()
+    {
+        var module = SelectedModule == AllModules ? null : SelectedModule;
+
+        References.Clear();
+        foreach (var reference in LearnReferenceCatalog.ForTopic(Selected?.Category, Search, module))
+        {
+            References.Add(reference);
+        }
     }
 }

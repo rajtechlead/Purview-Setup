@@ -307,21 +307,20 @@ public class UiSmokeTests
             var view = new HelpView { DataContext = viewModel };
             Render(view);
 
-            // The catalogue itself: every entry references a Learn URL and carries its metadata.
+            // The list starts scoped to the selected topic's category, not the whole catalogue.
+            var topicCategory = viewModel.Selected!.Category;
             Assert.NotEmpty(viewModel.References);
             Assert.All(viewModel.References, reference =>
+                Assert.Equal(topicCategory, reference.Category, ignoreCase: true));
+            Assert.All(viewModel.References, reference =>
                 Assert.StartsWith("https://learn.microsoft.com/", reference.Url, StringComparison.Ordinal));
-            Assert.Contains(viewModel.References, reference => reference.Category == "Graph");
-            Assert.Contains(viewModel.References, reference => reference.Type == "Licensing");
 
             // The rendered page: heading, a reference title, its category/type/status line and the
             // verified date, all inside blocks whose text is assembled from Run inlines.
             var texts = Texts(view);
             Assert.Contains("Microsoft Learn references", texts);
-            Assert.Contains(
-                texts,
-                text => text.Contains("Microsoft Graph permissions reference", StringComparison.Ordinal));
-            Assert.Contains(texts, text => text.Contains("Graph · Platform · Reference · Current · verified ", StringComparison.Ordinal));
+            Assert.Contains(texts, text => text.Contains("Microsoft Purview overview", StringComparison.Ordinal));
+            Assert.Contains(texts, text => text.Contains($"{topicCategory} · Platform · Overview · Current · verified ", StringComparison.Ordinal));
             Assert.Contains(texts, text => text.Contains(viewModel.References[0].VerifiedText, StringComparison.Ordinal));
 
             // Clickable: one Hyperlink per reference, wired to a command and the reference URL.
@@ -335,11 +334,24 @@ public class UiSmokeTests
                 Assert.StartsWith("https://learn.microsoft.com/", link.CommandParameter as string, StringComparison.Ordinal);
             });
 
-            // Search narrows both the catalogue and the rendered links.
+            // Selecting another topic re-scopes the list to that category.
+            viewModel.Selected = viewModel.Filtered.First(topic => topic.Category == "Compliance");
+            Render(view);
+            Assert.All(viewModel.References, reference =>
+                Assert.Equal("Compliance", reference.Category, ignoreCase: true));
+            Assert.Contains(viewModel.References, reference => reference.Url.EndsWith("/audit-search", StringComparison.Ordinal));
+
+            // A topic with no matching category falls back to the whole catalogue.
+            viewModel.Selected = viewModel.Filtered.First(topic => topic.Category == "Glossary");
+            Render(view);
+            Assert.Equal(LearnReferenceCatalog.All.Count, viewModel.References.Count);
+
+            // Search spans every field, and wins over the category scope when the category has no match.
             viewModel.Search = "graph/permissions-reference";
             Render(view);
             Assert.Single(viewModel.References);
             Assert.Equal("Reference", viewModel.References[0].Type);
+            Assert.Equal("Graph", viewModel.References[0].Category);
             texts = Texts(view);
             Assert.Contains(texts, text => text.Contains("Microsoft Graph permissions reference", StringComparison.Ordinal));
             Assert.DoesNotContain(texts, text => text.Contains("Learn about insider risk management", StringComparison.Ordinal));

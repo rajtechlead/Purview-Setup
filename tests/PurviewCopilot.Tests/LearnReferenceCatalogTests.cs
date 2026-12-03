@@ -110,6 +110,40 @@ public class LearnReferenceCatalogTests
     }
 
     [Fact]
+    public void ForTopicScopesToTheTopicCategory()
+    {
+        var compliance = LearnReferenceCatalog.ForTopic("Compliance");
+        Assert.NotEmpty(compliance);
+        Assert.All(compliance, reference => Assert.Equal("Compliance", reference.Category));
+
+        // Search and module still apply inside the category.
+        var audit = LearnReferenceCatalog.ForTopic("Compliance", "audit");
+        Assert.All(audit, reference => Assert.Equal("Compliance", reference.Category));
+        Assert.Contains(audit, reference => reference.Url.EndsWith("/audit-search", StringComparison.Ordinal));
+
+        var graphOnly = LearnReferenceCatalog.ForTopic("Graph", module: "Platform");
+        Assert.All(graphOnly, reference => Assert.Equal("Graph", reference.Category));
+    }
+
+    [Fact]
+    public void ForTopicFallsBackToEverythingWhenNothingMatches()
+    {
+        Assert.Equal(
+            LearnReferenceCatalog.All.Count,
+            LearnReferenceCatalog.ForTopic("Using this tool").Count);
+        Assert.Equal(
+            LearnReferenceCatalog.All.Count,
+            LearnReferenceCatalog.ForTopic(null).Count);
+
+        // A search from another category still surfaces that reference despite the topic scope.
+        var graph = LearnReferenceCatalog.ForTopic("Compliance", "graph/permissions-reference");
+        Assert.Single(graph);
+        Assert.Equal("Graph", graph[0].Category);
+
+        Assert.Empty(LearnReferenceCatalog.ForTopic("Compliance", "no-such-reference-xyz"));
+    }
+
+    [Fact]
     public void NoReferenceUrlOrTitleIsDuplicated()
     {
         Assert.Equal(
