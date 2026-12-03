@@ -1,4 +1,5 @@
 using PurviewCopilot.Application.Guidance;
+using PurviewCopilot.Domain;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
@@ -24,7 +25,7 @@ public class LearnReferenceCatalogTests
 
         Assert.NotNull(stream);
         Assert.True(stream!.Length > 0);
-        Assert.True(LearnReferenceCatalog.All.Count >= 25, $"Only {LearnReferenceCatalog.All.Count} references loaded.");
+        Assert.True(LearnReferenceCatalog.All.Count >= 27, $"Only {LearnReferenceCatalog.All.Count} references loaded.");
 
         // Data-driven: the code file holds no links, only the host used to validate them, so a
         // reference cannot be added without editing the data file.
@@ -74,6 +75,38 @@ public class LearnReferenceCatalogTests
         {
             Assert.NotEmpty(LearnReferenceCatalog.Filter(module));
         }
+    }
+
+    [Fact]
+    public void EveryAssessableModuleHasAtLeastOneReference()
+    {
+        var assessable = Enum.GetNames<ModuleKey>().Where(name => name != nameof(ModuleKey.Custom)).ToArray();
+
+        foreach (var module in assessable)
+        {
+            Assert.NotEmpty(LearnReferenceCatalog.ForModule(module));
+            Assert.Contains(module, LearnReferenceCatalog.ModulesWithReferences);
+        }
+
+        Assert.Contains("Platform", LearnReferenceCatalog.ModulesWithReferences);
+        Assert.Contains("Licensing", LearnReferenceCatalog.ModulesWithReferences);
+    }
+
+    [Fact]
+    public void FilterCombinesSearchAndModule()
+    {
+        var retention = LearnReferenceCatalog.Filter("retention", "DataLifecycle");
+        Assert.Single(retention);
+        Assert.Equal("DataLifecycle", retention[0].Module);
+
+        var audit = LearnReferenceCatalog.ForModule("Audit");
+        Assert.Equal(2, audit.Count);
+        Assert.All(audit, reference => Assert.Equal("Audit", reference.Module));
+
+        Assert.Empty(LearnReferenceCatalog.Filter("retention", "InsiderRisk"));
+        Assert.Equal(
+            LearnReferenceCatalog.All.Count,
+            LearnReferenceCatalog.Filter(null, null).Count);
     }
 
     [Fact]

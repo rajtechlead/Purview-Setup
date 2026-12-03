@@ -52,6 +52,26 @@
       "lastVerified": "2026-12-03"
     },
     {
+      "title": "Apply a sensitivity label automatically",
+      "url": "https://learn.microsoft.com/purview/apply-sensitivity-label-automatically",
+      "summary": "Auto-labelling policies, simulation and the conditions that trigger a label.",
+      "category": "Information protection",
+      "module": "AutoLabeling",
+      "type": "How-to",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about data classification",
+      "url": "https://learn.microsoft.com/purview/data-classification-overview",
+      "summary": "Trainable classifiers, sensitive information types and content explorer.",
+      "category": "Information protection",
+      "module": "DataClassification",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
       "title": "Learn about records management",
       "url": "https://learn.microsoft.com/purview/records-management",
       "summary": "File plan, retention labels and disposition review for records.",

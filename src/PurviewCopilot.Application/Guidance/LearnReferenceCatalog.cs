@@ -39,6 +39,11 @@ public static class LearnReferenceCatalog
 
     private static readonly Lazy<Catalogue> Loaded = new(Load);
 
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     /// <summary>The day the whole catalogue was last reviewed against learn.microsoft.com.</summary>
     public static DateOnly LastReviewed => Loaded.Value.LastReviewed;
 
@@ -75,12 +80,27 @@ public static class LearnReferenceCatalog
         "Current", "Moved", "Retired"
     };
 
-    /// <summary>Case-insensitive search across title, summary, category, module, type, status and URL.</summary>
-    public static IReadOnlyList<LearnReference> Filter(string? search)
-    {
-        if (string.IsNullOrWhiteSpace(search)) return All;
+    /// <summary>Modules that actually have at least one reference, in display order.</summary>
+    public static IReadOnlyList<string> ModulesWithReferences => Modules
+        .Where(module => All.Any(reference => string.Equals(reference.Module, module, StringComparison.Ordinal)))
+        .ToArray();
 
-        return All
+    /// <summary>
+    /// Case-insensitive search across title, summary, category, module, type, status and URL,
+    /// optionally narrowed to one module so every module page has its own links.
+    /// </summary>
+    public static IReadOnlyList<LearnReference> Filter(string? search, string? module = null)
+    {
+        IEnumerable<LearnReference> matches = All;
+
+        if (!string.IsNullOrWhiteSpace(module))
+        {
+            matches = matches.Where(reference => string.Equals(reference.Module, module, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (string.IsNullOrWhiteSpace(search)) return matches.ToArray();
+
+        return matches
             .Where(reference => Contains(reference.Title, search)
                                 || Contains(reference.Summary, search)
                                 || Contains(reference.Category, search)
@@ -90,6 +110,8 @@ public static class LearnReferenceCatalog
                                 || Contains(reference.Url, search))
             .ToArray();
     }
+
+    public static IReadOnlyList<LearnReference> ForModule(string? module) => Filter(null, module);
 
     public static IReadOnlyList<LearnReference> ForCategory(string? category) =>
         string.IsNullOrWhiteSpace(category)
@@ -224,8 +246,4 @@ public static class LearnReferenceCatalog
         public string? LastVerified { get; set; }
     }
 
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
 }

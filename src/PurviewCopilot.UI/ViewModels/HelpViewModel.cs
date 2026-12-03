@@ -9,12 +9,17 @@ namespace PurviewCopilot.UI.ViewModels;
 public sealed class HelpViewModel : PageViewModel
 {
     private string _search = string.Empty;
+    private string _selectedModule = AllModules;
     private HelpTopic? _selected;
+
+    public const string AllModules = "All modules";
 
     public HelpViewModel()
     {
         _selected = HelpCatalog.Topics.FirstOrDefault();
         OpenReferenceCommand = new RelayCommand(OpenReference);
+        Modules.Add(AllModules);
+        foreach (var module in LearnReferenceCatalog.ModulesWithReferences) Modules.Add(module);
     }
 
     public override string Title => "Help Center";
@@ -26,6 +31,16 @@ public sealed class HelpViewModel : PageViewModel
     public ObservableCollection<LearnReference> References { get; } = new();
 
     public ICommand OpenReferenceCommand { get; }
+
+    /// <summary>Every assessed module that has Learn links, plus the unfiltered option.</summary>
+    public ObservableCollection<string> Modules { get; } = new();
+
+    /// <summary>Narrows the catalogue to one module's official links.</summary>
+    public string SelectedModule
+    {
+        get => _selectedModule;
+        set { if (SetProperty(ref _selectedModule, value)) ApplyFilter(); }
+    }
 
     /// <summary>Opens a curated reference in the default browser; only catalogue https URLs are accepted.</summary>
     private static void OpenReference(object? parameter)
@@ -65,7 +80,8 @@ public sealed class HelpViewModel : PageViewModel
         }
 
         References.Clear();
-        foreach (var reference in LearnReferenceCatalog.Filter(Search))
+        var module = SelectedModule == AllModules ? null : SelectedModule;
+        foreach (var reference in LearnReferenceCatalog.Filter(Search, module))
         {
             References.Add(reference);
         }
