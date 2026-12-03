@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Windows.Input;
 using PurviewCopilot.Application.Guidance;
 using PurviewCopilot.UI.Mvvm;
 
@@ -12,12 +14,34 @@ public sealed class HelpViewModel : PageViewModel
     public HelpViewModel()
     {
         _selected = HelpCatalog.Topics.FirstOrDefault();
+        OpenReferenceCommand = new RelayCommand(OpenReference);
     }
 
     public override string Title => "Help Center";
     public override string Subtitle => "Plain-language explanations of every capability this tool assesses.";
 
     public ObservableCollection<HelpTopic> Filtered { get; } = new();
+
+    /// <summary>The maintained Microsoft Learn catalogue, filtered by the same search box.</summary>
+    public ObservableCollection<LearnReference> References { get; } = new();
+
+    public ICommand OpenReferenceCommand { get; }
+
+    /// <summary>Opens a curated reference in the default browser; only catalogue https URLs are accepted.</summary>
+    private static void OpenReference(object? parameter)
+    {
+        if (parameter is not string url) return;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return;
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            // A missing or blocked browser must not take the Help page down.
+        }
+    }
 
     public string Search
     {
@@ -38,6 +62,12 @@ public sealed class HelpViewModel : PageViewModel
         foreach (var topic in HelpCatalog.Filter(Search))
         {
             Filtered.Add(topic);
+        }
+
+        References.Clear();
+        foreach (var reference in LearnReferenceCatalog.Filter(Search))
+        {
+            References.Add(reference);
         }
 
         if (Selected is null || !Filtered.Contains(Selected))

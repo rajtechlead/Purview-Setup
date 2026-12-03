@@ -173,11 +173,25 @@ public class DesignGuidanceTests
     [Fact]
     public void NoLiveGuidanceRetrievalIsBuiltIn()
     {
-        // The requirement is that guidance is reviewed and attached statically, not fetched at run time.
+        // The requirement is that guidance is reviewed and attached statically, not fetched at run
+        // time. A curated catalogue may therefore carry static Learn URLs, but only in one place,
+        // and that place must contain no way to fetch them.
+        const string catalogue = "src/PurviewCopilot.Application/Guidance/LearnReferenceCatalog.cs";
+
         foreach (var file in Directory.GetFiles(Path.Combine(Root, "src"), "*.cs", SearchOption.AllDirectories))
         {
+            var relative = Path.GetRelativePath(Root, file).Replace('\\', '/');
+            if (string.Equals(relative, catalogue, StringComparison.Ordinal)) continue;
+
             var text = File.ReadAllText(file);
             Assert.DoesNotContain("learn.microsoft.com", text, StringComparison.OrdinalIgnoreCase);
         }
+
+        var catalogueText = File.ReadAllText(Path.Combine(Root, catalogue));
+        foreach (var retrieval in new[] { "HttpClient", "WebRequest", "WebClient", "HttpMessageHandler", "Socket", "Dns." })
+        {
+            Assert.DoesNotContain(retrieval, catalogueText, StringComparison.Ordinal);
+        }
+        Assert.DoesNotContain("http://", catalogueText, StringComparison.OrdinalIgnoreCase);
     }
 }

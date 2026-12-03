@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Thirteen disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 159 requirements (102 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 574 tests / 570 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 160 requirements (103 Tested, 15 Implemented, 25 Simulated, 8 Partial,
+  8 Unsupported, 1 Blocked); 579 tests / 575 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -89,6 +89,13 @@
   requires the generated plan summary and the first checklist row to render; it also asserts the
   run set the first-run flag. It compiles here but has not executed on this host (TE-161), so the
   suite still reports 12 WPF smoke tests defined and unrun.
+
+- **Maintained Microsoft Learn catalogue in Help.** `LearnReferenceCatalog` holds 20 hand-checked
+  articles in eight categories, each with a locale-neutral `learn.microsoft.com` URL and a
+  per-entry `LastVerified` date. The Help page lists them as clickable links with category and
+  verified date, filtered by the Topics search. All 20 URLs answered HTTP 200 when checked with
+  `curl -L` on 2026-12-03; `LearnReferenceCatalogTests` (5) enforce host, duplicates, category and
+  date rules offline. Requirement HLP-03 and evidence TE-162.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from

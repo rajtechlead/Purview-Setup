@@ -104,7 +104,7 @@ public class TrackerIntegrityTests
     public void RequirementIdsAreUniqueAndStatusesAreKnown()
     {
         var rows = Requirements();
-        Assert.Equal(159, rows.Count);
+        Assert.Equal(160, rows.Count);
         Assert.Equal(rows.Count, rows.Select(r => r["id"]).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         var known = new[] { "Tested", "Implemented", "Simulated", "Partial", "Unsupported", "Blocked" };

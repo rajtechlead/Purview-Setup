@@ -1,7 +1,7 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 2 December 2026: 102 Tested, 15 Implemented, 25 Simulated, **8 Partial**,
-**8 Unsupported**, **1 Blocked** (159 total). The product-owner decision of 28 November moved
+Status counts on 3 December 2026: 103 Tested, 15 Implemented, 25 Simulated, **8 Partial**,
+**8 Unsupported**, **1 Blocked** (160 total). The product-owner decision of 28 November moved
 Legacy packages and automatic updates out of scope, deferred Authenticode signing, added the EXE setup and
 the disclaimer gate, and left the compiled setup artifact blocked on Windows CI.
 
