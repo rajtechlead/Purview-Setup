@@ -14,7 +14,6 @@ using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Guidance;
 using PurviewCopilot.Application.Modules;
 using PurviewCopilot.Application.Monitoring;
-using PurviewCopilot.Application.Updates;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Ai;
@@ -256,7 +255,6 @@ public class UiSmokeTests
             Copilot = new CopilotService(orchestrator, Store, Store, Clock);
 
             Notifier = new AlertNotifier(_http);
-            Updates = new UpdateChecker(_http);
         }
 
         public string Directory { get; }
@@ -272,7 +270,6 @@ public class UiSmokeTests
         public AuthenticationProvisioningService AuthProvisioning { get; }
         public CopilotService Copilot { get; }
         public AlertNotifier Notifier { get; }
-        public UpdateChecker Updates { get; }
 
         /// <summary>Never called: the Settings page only stores the factory.</summary>
         public Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory =>
@@ -513,7 +510,7 @@ public class UiSmokeTests
         {
             var viewModel = new SettingsViewModel(
                 services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store,
-                services.Updates, services.KeyVaultFactory, services.AuthProvisioning);
+                services.KeyVaultFactory, services.AuthProvisioning);
             var view = new SettingsView { DataContext = viewModel };
             Render(view);
 

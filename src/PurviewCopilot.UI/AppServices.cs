@@ -8,7 +8,6 @@ using PurviewCopilot.Application.Monitoring;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Modules;
 using PurviewCopilot.Application.Reporting;
-using PurviewCopilot.Application.Updates;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Ai;
@@ -37,7 +36,6 @@ public sealed class AppServices
         PhasedDeploymentService phasedDeployment,
         ILiveDeploymentExecutor liveExecutor,
         ObjectBackupService objectBackups,
-        UpdateChecker updates,
         Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVaultFactory,
         AlertNotifier alerts,
         IClock clock)
@@ -53,7 +51,6 @@ public sealed class AppServices
         PhasedDeployment = phasedDeployment;
         LiveExecutor = liveExecutor;
         ObjectBackups = objectBackups;
-        Updates = updates;
         KeyVaultFactory = keyVaultFactory;
         Alerts = alerts;
         Clock = clock;
@@ -70,7 +67,6 @@ public sealed class AppServices
     public PhasedDeploymentService PhasedDeployment { get; }
     public ILiveDeploymentExecutor LiveExecutor { get; }
     public ObjectBackupService ObjectBackups { get; }
-    public UpdateChecker Updates { get; }
     public Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory { get; }
     public AlertNotifier Alerts { get; }
     public IClock Clock { get; }
@@ -88,7 +84,6 @@ public sealed class AppServices
         var certificates = new WindowsCertificateService();
         var tokens = new EntraTokenProvider(certificates);
         var http = new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
-        var updates = new UpdateChecker(http);
         var alerts = new AlertNotifier(http);
         Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVault = (uri, auth) =>
             new KeyVaultCertificateStore(uri, http, tokens.CreateCredential(auth));
@@ -139,6 +134,6 @@ public sealed class AppServices
         var authProvisioning = new AuthenticationProvisioningService(provisioner, certificates, store, clock);
 
         return new AppServices(workspace, store, certificates, copilot, store, verifier, authProvisioning, registry,
-            phasedDeployment, liveExecutor, objectBackups, updates, keyVault, alerts, clock);
+            phasedDeployment, liveExecutor, objectBackups, keyVault, alerts, clock);
     }
 }

@@ -9,7 +9,6 @@ using PurviewCopilot.Application.Approvals;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Application.Settings;
-using PurviewCopilot.Application.Updates;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Auth;
@@ -55,7 +54,6 @@ public sealed class SettingsViewModel : PageViewModel
     private readonly ICertificateService _certificates;
     private readonly ConnectionVerifier _verifier;
     private readonly IAuditLog _auditLog;
-    private readonly UpdateChecker _updates;
     private readonly Func<string, AuthConfiguration, IKeyVaultCertificateStore> _keyVaultFactory;
     private readonly AuthenticationProvisioningService _authProvisioning;
     private string _provisionRollback = string.Empty;
@@ -63,7 +61,6 @@ public sealed class SettingsViewModel : PageViewModel
     private readonly CertificateExpiryWarningWindow _certificateWarningWindow = new();
     private readonly ApprovalQuorumEditor _quorumEditor = new();
     private readonly AiProviderListEditor _providerEditor = new();
-    private UpdateManifest? _updateManifest;
 
     private string _tenantId = string.Empty;
     private string _clientId = string.Empty;
@@ -87,8 +84,6 @@ public sealed class SettingsViewModel : PageViewModel
     private string _tenantDisplayName = string.Empty;
     private string _tenantAccessText = $"{Environment.UserName}=Administrator";
     private string _licensePricesText = string.Empty;
-    private string _updateManifestUrl = string.Empty;
-    private string _updateStatus = "No update check has run.";
     private string _keyVaultUri = string.Empty;
     private string _keyVaultSecretName = "purview-copilot-cert";
     private string _keyVaultStatus = "Key Vault is optional; the Windows store remains the default.";
@@ -119,7 +114,6 @@ public sealed class SettingsViewModel : PageViewModel
         ICertificateService certificates,
         ConnectionVerifier verifier,
         IAuditLog auditLog,
-        UpdateChecker updates,
         Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVaultFactory,
         AuthenticationProvisioningService authProvisioning)
     {
@@ -128,7 +122,6 @@ public sealed class SettingsViewModel : PageViewModel
         _certificates = certificates;
         _verifier = verifier;
         _auditLog = auditLog;
-        _updates = updates;
         _keyVaultFactory = keyVaultFactory;
         _authProvisioning = authProvisioning;
 
@@ -147,8 +140,6 @@ public sealed class SettingsViewModel : PageViewModel
         ActivateTenantCommand = new AsyncRelayCommand(ActivateTenantAsync, () => !Busy && SelectedTenant is not null);
         MoveProviderUpCommand = new RelayCommand(p => MoveProvider(p as AiProviderRow, -1));
         MoveProviderDownCommand = new RelayCommand(p => MoveProvider(p as AiProviderRow, 1));
-        CheckUpdatesCommand = new AsyncRelayCommand(CheckUpdatesAsync, () => !Busy);
-        DownloadUpdateCommand = new AsyncRelayCommand(DownloadUpdateAsync, () => !Busy && _updateManifest is not null);
         UploadKeyVaultCommand = new AsyncRelayCommand(UploadKeyVaultAsync, () => !Busy);
         DownloadKeyVaultCommand = new AsyncRelayCommand(DownloadKeyVaultAsync, () => !Busy);
         AcknowledgeDisclaimerCommand = new AsyncRelayCommand(AcknowledgeDisclaimerAsync, () => !Busy && DisclaimerChecked);
@@ -202,8 +193,6 @@ public sealed class SettingsViewModel : PageViewModel
     public string TenantDisplayName { get => _tenantDisplayName; set => SetProperty(ref _tenantDisplayName, value); }
     public string TenantAccessText { get => _tenantAccessText; set => SetProperty(ref _tenantAccessText, value); }
     public string LicensePricesText { get => _licensePricesText; set => SetProperty(ref _licensePricesText, value); }
-    public string UpdateManifestUrl { get => _updateManifestUrl; set => SetProperty(ref _updateManifestUrl, value); }
-    public string UpdateStatus { get => _updateStatus; private set => SetProperty(ref _updateStatus, value); }
     public string KeyVaultUri { get => _keyVaultUri; set => SetProperty(ref _keyVaultUri, value); }
     public string KeyVaultSecretName { get => _keyVaultSecretName; set => SetProperty(ref _keyVaultSecretName, value); }
     public string KeyVaultStatus { get => _keyVaultStatus; private set => SetProperty(ref _keyVaultStatus, value); }
@@ -290,8 +279,6 @@ public sealed class SettingsViewModel : PageViewModel
     public ICommand ActivateTenantCommand { get; }
     public ICommand MoveProviderUpCommand { get; }
     public ICommand MoveProviderDownCommand { get; }
-    public ICommand CheckUpdatesCommand { get; }
-    public ICommand DownloadUpdateCommand { get; }
     public ICommand UploadKeyVaultCommand { get; }
     public ICommand DownloadKeyVaultCommand { get; }
 
@@ -319,7 +306,6 @@ public sealed class SettingsViewModel : PageViewModel
         DisclaimerStatus = _settings.Disclaimer is { } acknowledgement
             ? $"Accepted by {acknowledgement.AcceptedBy} at {acknowledgement.AcceptedUtc:u} for {acknowledgement.Version}."
             : "The disclaimer has not been acknowledged.";
-        UpdateManifestUrl = _settings.UpdateManifestUrl ?? string.Empty;
         LicensePricesText = string.Join("; ", _settings.LicensePrices.Select(p => $"{p.Key}={p.Value.ToString(CultureInfo.InvariantCulture)}"));
         KeyVaultUri = _settings.KeyVaultUri ?? string.Empty;
         KeyVaultSecretName = string.IsNullOrWhiteSpace(_settings.KeyVaultSecretName) ? "purview-copilot-cert" : _settings.KeyVaultSecretName;
@@ -409,7 +395,6 @@ public sealed class SettingsViewModel : PageViewModel
             _settings.Environment = SelectedEnvironment;
             _settings.SandboxValidated = SandboxValidated;
             _settings.ExceptionDocumented = ExceptionDocumented;
-            _settings.UpdateManifestUrl = string.IsNullOrWhiteSpace(UpdateManifestUrl) ? null : UpdateManifestUrl.Trim();
             _settings.LicensePrices = ParseLicensePrices(LicensePricesText);
             _settings.KeyVaultUri = string.IsNullOrWhiteSpace(KeyVaultUri) ? null : KeyVaultUri.Trim();
             _settings.KeyVaultSecretName = string.IsNullOrWhiteSpace(KeyVaultSecretName) ? null : KeyVaultSecretName.Trim();
@@ -691,56 +676,6 @@ public sealed class SettingsViewModel : PageViewModel
         finally
         {
             if (File.Exists(temp)) File.Delete(temp);
-            Busy = false;
-        }
-    }
-
-    private async Task CheckUpdatesAsync()
-    {
-        Busy = true;
-        try
-        {
-            var current = typeof(SettingsViewModel).Assembly.GetName().Version ?? new Version(1, 0, 0);
-            var result = await _updates.CheckAsync(UpdateManifestUrl, current).ConfigureAwait(true);
-
-            _updateManifest = result.UpdateAvailable ? result.Manifest : null;
-            UpdateStatus = result.UpdateAvailable
-                ? $"{result.Message} Download it, verify the hash shown by your distribution channel, then run the setup."
-                : result.Message;
-        }
-        catch (Exception ex)
-        {
-            _updateManifest = null;
-            UpdateStatus = $"Update check failed: {ex.Message}";
-        }
-        finally
-        {
-            (DownloadUpdateCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
-            Busy = false;
-        }
-    }
-
-    private async Task DownloadUpdateAsync()
-    {
-        if (_updateManifest is null) return;
-
-        Busy = true;
-        try
-        {
-            var directory = Path.Combine(
-                System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),
-                "PurviewGovernanceCopilot",
-                "updates");
-
-            var path = await _updates.DownloadAsync(_updateManifest, directory).ConfigureAwait(true);
-            UpdateStatus = $"Update verified (SHA-256) and saved to {path}. Run the setup to upgrade; code signing is still recommended before enterprise rollout.";
-        }
-        catch (Exception ex)
-        {
-            UpdateStatus = $"Update download failed: {ex.Message}";
-        }
-        finally
-        {
             Busy = false;
         }
     }
