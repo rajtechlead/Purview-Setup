@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using PurviewCopilot.Application.Abstractions;
@@ -100,10 +101,20 @@ public class UiSmokeTests
     /// <summary>Every non-empty TextBlock text in the rendered visual tree, trimmed.</summary>
     private static List<string> Texts(DependencyObject root) =>
         Descendants<TextBlock>(root)
-            .Select(block => block.Text)
+            .Select(InlineText)
             .Where(text => !string.IsNullOrWhiteSpace(text))
             .Select(text => text.Trim())
             .ToList();
+
+    /// <summary>
+    /// The visible text of a TextBlock. A block built from Run inlines does not reliably expose its
+    /// content through <see cref="TextBlock.Text"/>, so join the inline runs when there are any.
+    /// </summary>
+    private static string InlineText(TextBlock block)
+    {
+        var inline = string.Concat(block.Inlines.OfType<Run>().Select(run => run.Text));
+        return string.IsNullOrEmpty(inline) ? block.Text : inline;
+    }
 
     /// <summary>Every button's string content, so a page must show the actions it owns.</summary>
     private static List<string> Buttons(DependencyObject root) =>
@@ -263,6 +274,8 @@ public class UiSmokeTests
                 var texts = Texts(view);
                 Assert.Contains("Generated plan and checklist (synthetic)", texts);
                 Assert.Contains(viewModel.OfflinePlanSummary, texts);
+                // The row heading is assembled from Run inlines, so match it through the inline text
+                // (Texts joins the runs) rather than assuming TextBlock.Text exposes them.
                 Assert.Contains(
                     texts,
                     text => text.Contains(viewModel.Checklist[0].Phase, StringComparison.Ordinal) &&
