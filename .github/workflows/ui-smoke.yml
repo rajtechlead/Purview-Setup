@@ -1,0 +1,56 @@
+name: ui-smoke
+
+# Manual only: the WPF smoke suite needs a Windows desktop session, so it runs only when the
+# owner dispatches this workflow. Nothing here builds, signs or publishes a release.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+
+concurrency:
+  group: ui-smoke
+  cancel-in-progress: false
+
+jobs:
+  windows-smoke:
+    name: Build and run the WPF smoke suite
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore PurviewGovernanceCopilot.sln
+
+      - name: Build (Release)
+        run: dotnet build PurviewGovernanceCopilot.sln -c Release --no-restore
+
+      # The smoke project is deliberately outside the solution: Microsoft.WindowsDesktop.App does
+      # not exist on Linux, so a solution-wide test run there would abort before the Windows-only
+      # skips could apply. On Windows this is the step that actually executes every fact.
+      - name: UI smoke tests (every page)
+        run: >
+          dotnet test tests/PurviewCopilot.UI.SmokeTests/PurviewCopilot.UI.SmokeTests.csproj
+          -c Release --no-build --logger "trx;LogFileName=ui-smoke-results.trx"
+
+      - name: Upload smoke results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-smoke-results
+          retention-days: 14
+          path: tests/PurviewCopilot.UI.SmokeTests/TestResults/*.trx
+          if-no-files-found: ignore

@@ -335,8 +335,9 @@
   prompt preparation, settings save, and Help filter plus list-selection behaviour; About has no
   commands, so its identity and support content is required instead). It is deliberately outside the solution because
   `Microsoft.WindowsDesktop.App` is Windows-only. The `ci` workflow defines a Windows step that
-  uploads `ui-smoke-results.trx`, but that workflow is manual-only and has never run, so all 11
-  smoke tests remain unexecuted. GOV-01 stays Simulated until that step is green on a real Windows run;
+  uploads `ui-smoke-results.trx`, and the dedicated manual-only `ui-smoke` workflow builds the
+  solution and runs the smoke project on `windows-latest`, but neither workflow has been dispatched,
+  so all 16 smoke tests remain unexecuted. GOV-01 stays Simulated until that step is green on a real Windows run;
   MON-05 is now Tested on its offline-analysis criterion, with the unrendered page recorded as the
   external UI gap (see the first incomplete task). The other pages have no own status row, so this is
   rendering evidence only.
