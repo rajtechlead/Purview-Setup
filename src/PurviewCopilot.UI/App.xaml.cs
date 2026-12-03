@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Threading;
 using PurviewCopilot.Domain;
+using PurviewCopilot.UI.Mvvm;
 using PurviewCopilot.UI.ViewModels;
 
 namespace PurviewCopilot.UI;
@@ -39,10 +40,11 @@ public partial class App : System.Windows.Application
         {
             var services = AppServices.Create();
             var settings = await services.Store.LoadAsync().ConfigureAwait(true);
+            var navigation = new NavigationService();
 
             var pages = new PageViewModel[]
             {
-                new DashboardViewModel(services.Workspace, services.Store, services.Store),
+                new DashboardViewModel(services.Workspace, services.Store, services.Store, navigation),
                 new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock),
                 new DeploymentViewModel(services.Workspace, services.Store, services.Clock, services.Registry, services.PhasedDeployment, services.LiveExecutor, services.ObjectBackups, services.Verifier),
                 new MonitoringViewModel(services.Workspace, services.Store, services.Store, services.Alerts),
@@ -55,7 +57,7 @@ public partial class App : System.Windows.Application
                 new AboutViewModel()
             };
 
-            var shell = new ShellViewModel(services.Workspace, pages, settings.OnboardingCompleted);
+            var shell = new ShellViewModel(services.Workspace, pages, settings.OnboardingCompleted, navigation);
             var window = new MainWindow { DataContext = shell };
             MainWindow = window;
             window.Show();

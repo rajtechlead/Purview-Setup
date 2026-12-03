@@ -112,6 +112,11 @@
   `DataLossPrevention` re-filters the list and links, and returns to All modules. It compiles here
   but has not run (TE-167), so 15 WPF smoke tests remain defined and unexecuted.
 
+- **Module rows open Help preselected.** `NavigationService` lets a dashboard module row ask the
+  shell to show Help with that module already chosen in the Learn picker; `HelpViewModel.ShowModule`
+  falls back to All modules when the module has no references. `ModuleListOpensHelpWithThatModuleSelected`
+  covers the wiring on Windows (TE-168, defined and unrun), so 16 WPF smoke tests remain.
+
 - **Learn URL re-checks are repeatable.** `scripts/Test-LearnReferences.sh` extracts every URL from
   `learn-references.json`, follows redirects with curl, reports failures, moved paths and expected
   locale redirects, and exits non-zero on a failure. It is a maintainer tool only: the product and

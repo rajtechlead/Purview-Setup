@@ -40,6 +40,7 @@ public sealed class DashboardViewModel : PageViewModel
     private readonly GovernanceWorkspace _workspace;
     private readonly IAssessmentStore _store;
     private readonly ISettingsStore _settings;
+    private readonly NavigationService? _navigation;
     private string _tenantName = "No tenant connected";
     private string _collected = "Run a discovery to populate the dashboard.";
     private string _band = "Not assessed";
@@ -53,13 +54,25 @@ public sealed class DashboardViewModel : PageViewModel
     private string _portfolioExportStatus = string.Empty;
     private bool _hasData;
 
-    public DashboardViewModel(GovernanceWorkspace workspace, IAssessmentStore store, ISettingsStore settings)
+    public DashboardViewModel(
+        GovernanceWorkspace workspace,
+        IAssessmentStore store,
+        ISettingsStore settings,
+        NavigationService? navigation = null)
     {
         _workspace = workspace;
         _store = store;
         _settings = settings;
+        _navigation = navigation;
         RefreshCommand = new AsyncRelayCommand(RefreshAsync);
         ExportPortfolioCommand = new RelayCommand(ExportPortfolio);
+        OpenModuleHelpCommand = new RelayCommand(OpenModuleHelp);
+    }
+
+    /// <summary>Opens the Help Center with one module's Learn references selected.</summary>
+    private void OpenModuleHelp(object? parameter)
+    {
+        if (parameter is ModuleKey module) _navigation?.OpenModuleHelp(module.ToString());
     }
 
     public override string Title => "Executive Dashboard";
@@ -95,6 +108,7 @@ public sealed class DashboardViewModel : PageViewModel
 
     public ICommand RefreshCommand { get; }
     public ICommand ExportPortfolioCommand { get; }
+    public ICommand OpenModuleHelpCommand { get; }
 
     public override async Task RefreshAsync()
     {

@@ -42,6 +42,22 @@ public sealed class HelpViewModel : PageViewModel
         set { if (SetProperty(ref _selectedModule, value)) ApplyFilter(); }
     }
 
+    /// <summary>
+    /// Selects a module's links when the catalogue offers it, otherwise falls back to all modules.
+    /// Returns whether the requested module had references.
+    /// </summary>
+    public bool ShowModule(string? module)
+    {
+        if (!string.IsNullOrWhiteSpace(module) && Modules.Contains(module, StringComparer.Ordinal))
+        {
+            SelectedModule = module;
+            return true;
+        }
+
+        SelectedModule = AllModules;
+        return false;
+    }
+
     /// <summary>Opens a curated reference in the default browser; only catalogue https URLs are accepted.</summary>
     private static void OpenReference(object? parameter)
     {

@@ -9,11 +9,17 @@
                     <ColumnDefinition Width="170" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="54" />
+                    <ColumnDefinition Width="72" />
                 </Grid.ColumnDefinitions>
                 <TextBlock Grid.Column="0" Text="{Binding Module}" FontSize="12" TextTrimming="CharacterEllipsis" />
                 <ProgressBar Grid.Column="1" VerticalAlignment="Center" Value="{Binding Score}" Maximum="100" />
                 <TextBlock Grid.Column="2" Text="{Binding Score, StringFormat={}{0:0.#}}"
                            HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                <Button Grid.Column="3" Content="Learn" Padding="6,1" FontSize="11" Margin="8,0,0,0"
+                        ToolTip="Open this module's Microsoft Learn references in Help"
+                        AutomationProperties.Name="Learn about this module"
+                        Command="{Binding DataContext.OpenModuleHelpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                        CommandParameter="{Binding Module}" />
             </Grid>
         </DataTemplate>
 

@@ -11,7 +11,11 @@ public sealed class ShellViewModel : ObservableObject
     private PageViewModel _currentPage;
     private string _statusMessage = "Ready. No tenant connected.";
 
-    public ShellViewModel(GovernanceWorkspace workspace, IEnumerable<PageViewModel> pages, bool onboardingCompleted = false)
+    public ShellViewModel(
+        GovernanceWorkspace workspace,
+        IEnumerable<PageViewModel> pages,
+        bool onboardingCompleted = false,
+        NavigationService? navigation = null)
     {
         _workspace = workspace;
         var list = pages.ToList();
@@ -29,6 +33,25 @@ public sealed class ShellViewModel : ObservableObject
                 await NavigateAsync(item.Page).ConfigureAwait(true);
             }
         });
+
+        if (navigation is not null)
+        {
+            navigation.PageRequested += page => _ = NavigateAsync(page);
+            navigation.ModuleHelpRequested += module => _ = ShowModuleHelpAsync(module);
+        }
+    }
+
+    /// <summary>
+    /// Opens the Help Center with the requested module already selected in the Learn reference
+    /// picker, so a module's links are one click away from the module itself.
+    /// </summary>
+    public async Task ShowModuleHelpAsync(string? module)
+    {
+        var help = Navigation.Select(item => item.Page).OfType<HelpViewModel>().FirstOrDefault();
+        if (help is null) return;
+
+        help.ShowModule(module);
+        await NavigateAsync(help).ConfigureAwait(true);
     }
 
     public ObservableCollection<NavigationItem> Navigation { get; }

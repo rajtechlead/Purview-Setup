@@ -21,6 +21,7 @@ using PurviewCopilot.Infrastructure.Ai;
 using PurviewCopilot.Infrastructure.Auth;
 using PurviewCopilot.Infrastructure.Data;
 using PurviewCopilot.Infrastructure.Deployment;
+using PurviewCopilot.UI.Mvvm;
 using PurviewCopilot.UI.ViewModels;
 using PurviewCopilot.UI.Views;
 using Xunit;
@@ -410,6 +411,49 @@ public class UiSmokeTests
             Assert.All(viewModel.References, reference =>
                 Assert.Equal(viewModel.Selected!.Category, reference.Category, ignoreCase: true));
         });
+    }
+
+    [WindowsUiFact]
+    public void ModuleListOpensHelpWithThatModuleSelected()
+    {
+        var directory = NewDataDirectory();
+        try
+        {
+            _ui.Run(() =>
+            {
+                var clock = new SystemClock();
+                using var store = new SqliteStore(directory);
+                var backups = new BackupService(store, clock);
+                var workspace = BuildWorkspace(store, clock, backups);
+
+                var navigation = new NavigationService();
+                var help = new HelpViewModel();
+                var dashboard = new DashboardViewModel(workspace, store, store, navigation);
+                var pages = new PageViewModel[] { dashboard, help, new OnboardingViewModel(workspace) };
+                var shell = new ShellViewModel(workspace, pages, onboardingCompleted: true, navigation);
+
+                Assert.Same(dashboard, shell.CurrentPage);
+
+                // The module row's Learn command opens Help with that module already selected.
+                dashboard.OpenModuleHelpCommand.Execute(ModuleKey.DataLossPrevention);
+                PumpUntil(
+                    () => ReferenceEquals(shell.CurrentPage, help),
+                    "The module link did not open the Help Center.");
+                Assert.Equal("DataLossPrevention", help.SelectedModule);
+                Assert.NotEmpty(help.References);
+                Assert.All(help.References, reference => Assert.Equal("DataLossPrevention", reference.Module));
+
+                // A module without references resets the picker instead of leaving it stuck.
+                navigation.OpenModuleHelp(nameof(ModuleKey.Custom));
+                PumpUntil(
+                    () => help.SelectedModule == HelpViewModel.AllModules,
+                    "A module without references did not reset the picker.");
+            });
+        }
+        finally
+        {
+            DeleteWithRetry(directory);
+        }
     }
 
     [WindowsUiFact]
