@@ -365,6 +365,54 @@ public class UiSmokeTests
     }
 
     [WindowsUiFact]
+    public void HelpModulePickerFiltersTheLearnReferences()
+    {
+        _ui.Run(() =>
+        {
+            var viewModel = new HelpViewModel();
+            viewModel.RefreshAsync().GetAwaiter().GetResult();
+
+            var view = new HelpView { DataContext = viewModel };
+            Render(view);
+
+            // The catalogue rows and the module picker are both on the rendered page.
+            Assert.Contains(HelpViewModel.AllModules, viewModel.Modules);
+            Assert.Contains("DataLossPrevention", viewModel.Modules);
+            Assert.NotEmpty(viewModel.References);
+
+            var picker = Descendants<ComboBox>(view).FirstOrDefault(combo =>
+                System.Windows.Automation.AutomationProperties.GetName(combo) == "Reference module");
+            Assert.NotNull(picker);
+            Assert.Equal(HelpViewModel.AllModules, picker!.SelectedItem as string);
+
+            var scopedToTopic = viewModel.References.Select(reference => reference.Url).ToList();
+            Assert.All(viewModel.References, reference =>
+                Assert.Equal(viewModel.Selected!.Category, reference.Category, ignoreCase: true));
+
+            // Selecting a module re-filters the list to that module's official links.
+            viewModel.SelectedModule = "DataLossPrevention";
+            Render(view);
+            Assert.NotEmpty(viewModel.References);
+            Assert.All(viewModel.References, reference => Assert.Equal("DataLossPrevention", reference.Module));
+            Assert.NotEqual(scopedToTopic, viewModel.References.Select(reference => reference.Url).ToList());
+            Assert.Equal("DataLossPrevention", picker.SelectedItem as string);
+
+            var texts = Texts(view);
+            Assert.Contains(texts, text => text.Contains("Learn about data loss prevention", StringComparison.Ordinal));
+            Assert.DoesNotContain(texts, text => text.Contains("Microsoft Purview data map", StringComparison.Ordinal));
+            Assert.Equal(
+                viewModel.References.Count,
+                Descendants<TextBlock>(view).SelectMany(block => block.Inlines.OfType<Hyperlink>()).Count());
+
+            // Returning to "All modules" restores the topic category scope.
+            viewModel.SelectedModule = HelpViewModel.AllModules;
+            Render(view);
+            Assert.All(viewModel.References, reference =>
+                Assert.Equal(viewModel.Selected!.Category, reference.Category, ignoreCase: true));
+        });
+    }
+
+    [WindowsUiFact]
     public void AuditInsightsPageRendersAndRespondsToFilters()
     {
         var directory = NewDataDirectory();

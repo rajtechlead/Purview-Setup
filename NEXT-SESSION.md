@@ -107,6 +107,11 @@
   both the list and the rendered links. It compiles here but has not run (TE-166), so 14 WPF smoke
   tests remain defined and unexecuted.
 
+- **Help module picker has its own Windows smoke case.** `HelpModulePickerFiltersTheLearnReferences`
+  renders the page, requires the catalogue rows and the module ComboBox, asserts selecting
+  `DataLossPrevention` re-filters the list and links, and returns to All modules. It compiles here
+  but has not run (TE-167), so 15 WPF smoke tests remain defined and unexecuted.
+
 - **Learn URL re-checks are repeatable.** `scripts/Test-LearnReferences.sh` extracts every URL from
   `learn-references.json`, follows redirects with curl, reports failures, moved paths and expected
   locale redirects, and exits non-zero on a failure. It is a maintainer tool only: the product and
