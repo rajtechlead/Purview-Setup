@@ -1,8 +1,10 @@
+using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Data;
+using PurviewCopilot.Infrastructure.Security;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
@@ -34,6 +36,68 @@ public class TenantProfileTests
             new ScoreSet(overall, overall - 5, overall - 10, overall - 12, MaturityLevel.Managed, 20, overall, overall, overall,
                 Array.Empty<ModuleScore>()),
             Array.Empty<Finding>(), Array.Empty<Recommendation>(), 49);
+
+    [Fact]
+    public async Task LegacyNumericAdministratorRole_ReloadsAsApplicationAdministrator()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "pgc-legacy-role-" + Guid.NewGuid().ToString("N"));
+
+        try
+        {
+            // The exact payload an older build wrote: UserRole.Administrator was serialized as the
+            // number 3 and is now ApplicationAdministrator. Written raw so the round trip does not
+            // depend on the current serializer producing that number.
+            var payload = JsonSerializer.Serialize(new
+            {
+                tenantId = "legacy-tenant",
+                displayName = "Legacy tenant",
+                auth = new
+                {
+                    mode = (int)AuthMode.Interactive,
+                    tenantId = "legacy-tenant",
+                    clientId = "legacy-client",
+                    certificateThumbprint = (string?)null,
+                    clientSecret = (string?)null,
+                    managedIdentityClientId = (string?)null,
+                    cloud = (int)CloudEnvironment.Commercial
+                },
+                updatedUtc = "2026-11-01T10:00:00+00:00",
+                owner = "alex",
+                access = new[]
+                {
+                    new { identity = "alex", role = 3 },
+                    new { identity = "sam", role = (int)UserRole.Viewer }
+                }
+            }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+            using (var store = new SqliteStore(directory, InMemorySecretProtector.Default))
+            {
+                using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False");
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    "INSERT INTO tenant_profiles(tenant_id, display_name, updated_utc, payload) " +
+                    "VALUES ('legacy-tenant','Legacy tenant','2026-11-01T10:00:00.0000000+00:00',$payload)";
+                command.Parameters.AddWithValue("$payload", payload);
+                Assert.Equal(1, command.ExecuteNonQuery());
+            }
+
+            using var reopened = new SqliteStore(directory, InMemorySecretProtector.Default);
+            var profile = Assert.Single(await reopened.ListAsync());
+
+            var administrator = Assert.Single(profile.Access!, access => access.Identity == "alex");
+            Assert.Equal(UserRole.ApplicationAdministrator, administrator.Role);
+            Assert.True(TenantAccessPolicy.CanManage(profile, "alex"));
+
+            var viewer = Assert.Single(profile.Access!, access => access.Identity == "sam");
+            Assert.Equal(UserRole.Viewer, viewer.Role);
+            Assert.False(TenantAccessPolicy.CanManage(profile, "sam"));
+        }
+        finally
+        {
+            TempDirectory.Delete(directory);
+        }
+    }
 
     [WindowsFact]
     public async Task TenantProfiles_RoundTrip_WithProtectedSecrets()
