@@ -86,10 +86,11 @@ here; no requirement count or status is duplicated elsewhere. Last verified **2 
 - **Approval hardening.** Plan-hash binding, a 7-day expiry, self-approval refusal, a
   pre-execution drift recheck and a per-stage quorum of distinct approvers are enforced and tested
   (`CHG-03`, `CHG-04`). The desktop and the service host both enforce the configured quorum.
-- **Release engineering.** CycloneDX SBOM and a hash/commit provenance manifest are generated
-  and published by CI   (`SEC-17`), and plugins load only from a signed, hash-matching manifest with an
-  assessment-read-only allowlist (`SEC-18`). Authenticode signing and attested provenance remain
-  open (`SEC-11`); installers in `dist/` are unsigned and framework-dependent.
+- **Release engineering.** `ReleaseManifestTests` hash the CycloneDX SBOM and provenance manifest;
+  the tag-gated release job that would publish them has never run (`SEC-17`), and plugins load only
+  from a signed, hash-matching manifest with an assessment-read-only allowlist (`SEC-18`).
+  Authenticode signing and attested provenance remain open (`SEC-11`); installers in `dist/` are
+  unsigned and framework-dependent.
 - **Documentation drift corrected.** README claimed Windows 10/11 blanket support and .NET 9; the
   permission list did not match the provisioner; three trackers restated status independently.
 
