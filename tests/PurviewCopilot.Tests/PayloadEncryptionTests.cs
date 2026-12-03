@@ -2,20 +2,21 @@ using Microsoft.Data.Sqlite;
 using PurviewCopilot.Application.Ai;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Data;
+using PurviewCopilot.Infrastructure.Security;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
 
 public class PayloadEncryptionTests
 {
-    [WindowsFact]
+    [Fact]
     public async Task AssessmentEvidence_IsEncryptedAtRest_AndStillLoads()
     {
         var directory = Path.Combine(Path.GetTempPath(), "pgc-enc-" + Guid.NewGuid().ToString("N"));
 
         try
         {
-            using var store = new SqliteStore(directory);
+            using var store = new SqliteStore(directory, InMemorySecretProtector.Default);
 
             const string marker = "Contoso-Secret-Evidence-Marker";
             var finding = new Finding("DLP-01", ModuleKey.DataLossPrevention, marker, FindingStatus.Fail, Severity.High,
@@ -35,7 +36,7 @@ public class PayloadEncryptionTests
             var raw = (string)command.ExecuteScalar()!;
 
             Assert.DoesNotContain(marker, raw, StringComparison.Ordinal);
-            Assert.StartsWith("dpapi:v1:", raw, StringComparison.Ordinal);
+            Assert.StartsWith(InMemorySecretProtector.Prefix, raw, StringComparison.Ordinal);
 
             var loaded = await ((PurviewCopilot.Application.Abstractions.IAssessmentStore)store)
                 .GetLatestAsync("tenant-enc");

@@ -30,12 +30,20 @@ public sealed class SqliteStore :
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly string _connectionString;
     private readonly object _auditGate = new();
+    private readonly ISecretProtector _protector;
     private bool _disposed;
 
-    public SqliteStore(string dataDirectory)
+    /// <param name="protector">
+    /// Defaults to Windows DPAPI, the production protector. Tests and offline demos pass
+    /// <see cref="PurviewCopilot.Infrastructure.Security.InMemorySecretProtector"/> so the
+    /// encryption path runs without a Windows profile.
+    /// </param>
+    public SqliteStore(string dataDirectory, ISecretProtector? protector = null)
     {
         if (string.IsNullOrWhiteSpace(dataDirectory))
             throw new ArgumentException("A data directory is required.", nameof(dataDirectory));
+
+        _protector = protector ?? PurviewCopilot.Infrastructure.Security.DpapiSecretProtector.Default;
 
         Directory.CreateDirectory(dataDirectory);
         var databasePath = Path.Combine(dataDirectory, "purviewcopilot.db");
@@ -521,7 +529,7 @@ public sealed class SqliteStore :
             ("$owner", action.Owner),
             ("$due", action.DueUtc is null ? null : Iso(action.DueUtc.Value)),
             ("$status", action.Status.ToString()),
-            ("$notes", string.IsNullOrEmpty(action.Notes) ? string.Empty : DpapiSecretProtector.Protect(action.Notes)),
+            ("$notes", string.IsNullOrEmpty(action.Notes) ? string.Empty : _protector.Protect(action.Notes)),
             ("$updated", Iso(action.UpdatedUtc)));
 
         return Task.CompletedTask;
@@ -544,7 +552,7 @@ public sealed class SqliteStore :
                 reader.GetString(2),
                 reader.IsDBNull(3) ? null : DateTimeOffset.Parse(reader.GetString(3), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind),
                 Enum.TryParse<ActionStatus>(reader.GetString(4), out var status) ? status : ActionStatus.Open,
-                DpapiSecretProtector.UnprotectIfNeeded(reader.GetString(5)) ?? string.Empty,
+                _protector.Unprotect(reader.GetString(5)) ?? string.Empty,
                 DateTimeOffset.Parse(reader.GetString(6), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind)));
         }
 
@@ -712,11 +720,11 @@ public sealed class SqliteStore :
             settings.Providers = AppSettings.CreateDefault().Providers;
         }
 
-        if (DpapiSecretProtector.IsProtected(settings.Auth.ClientSecret))
+        if (_protector.IsProtected(settings.Auth.ClientSecret))
         {
             settings.Auth = settings.Auth with
             {
-                ClientSecret = DpapiSecretProtector.UnprotectIfNeeded(settings.Auth.ClientSecret)
+                ClientSecret = _protector.Unprotect(settings.Auth.ClientSecret)
             };
         }
 
@@ -727,12 +735,12 @@ public sealed class SqliteStore :
     {
         // The lab client secret never reaches the settings JSON in clear text. Provider keys are
         // not persisted at all; they resolve from environment variables at call time.
-        var persisted = DpapiSecretProtector.IsProtected(settings.Auth.ClientSecret) ||
+        var persisted = _protector.IsProtected(settings.Auth.ClientSecret) ||
                         string.IsNullOrEmpty(settings.Auth.ClientSecret)
             ? settings
             : settings with
             {
-                Auth = settings.Auth with { ClientSecret = DpapiSecretProtector.Protect(settings.Auth.ClientSecret!) }
+                Auth = settings.Auth with { ClientSecret = _protector.Protect(settings.Auth.ClientSecret!) }
             };
 
         Execute(
@@ -746,12 +754,12 @@ public sealed class SqliteStore :
 
     public Task SaveAsync(TenantProfile profile, CancellationToken cancellationToken = default)
     {
-        var persisted = DpapiSecretProtector.IsProtected(profile.Auth.ClientSecret) ||
+        var persisted = _protector.IsProtected(profile.Auth.ClientSecret) ||
                         string.IsNullOrEmpty(profile.Auth.ClientSecret)
             ? profile
             : profile with
             {
-                Auth = profile.Auth with { ClientSecret = DpapiSecretProtector.Protect(profile.Auth.ClientSecret!) }
+                Auth = profile.Auth with { ClientSecret = _protector.Protect(profile.Auth.ClientSecret!) }
             };
 
         Execute(
@@ -778,13 +786,13 @@ public sealed class SqliteStore :
             var profile = Deserialize<TenantProfile>(reader.GetString(0));
             if (profile is null) continue;
 
-            if (DpapiSecretProtector.IsProtected(profile.Auth.ClientSecret))
+            if (_protector.IsProtected(profile.Auth.ClientSecret))
             {
                 profile = profile with
                 {
                     Auth = profile.Auth with
                     {
-                        ClientSecret = DpapiSecretProtector.UnprotectIfNeeded(profile.Auth.ClientSecret)
+                        ClientSecret = _protector.Unprotect(profile.Auth.ClientSecret)
                     }
                 };
             }
@@ -859,11 +867,11 @@ public sealed class SqliteStore :
     /// Rows written by earlier versions have no prefix and are read unchanged; the next save
     /// encrypts them. Tenant ids, timestamps and scores stay in columns for indexed queries.
     /// </summary>
-    private static string ProtectPayload(string json) =>
-        DpapiSecretProtector.IsProtected(json) ? json : DpapiSecretProtector.Protect(json);
+    private string ProtectPayload(string json) =>
+        _protector.IsProtected(json) ? json : _protector.Protect(json);
 
-    private static string? UnprotectPayload(string? value) =>
-        DpapiSecretProtector.UnprotectIfNeeded(value);
+    private string? UnprotectPayload(string? value) =>
+        _protector.Unprotect(value);
 
     private static T? Deserialize<T>(string? payload) where T : class =>
         string.IsNullOrWhiteSpace(payload) ? null : JsonSerializer.Deserialize<T>(payload, Json);

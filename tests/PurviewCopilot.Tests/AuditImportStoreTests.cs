@@ -1,17 +1,18 @@
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Analytics;
 using PurviewCopilot.Infrastructure.Data;
+using PurviewCopilot.Infrastructure.Security;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
 
 public class AuditImportStoreTests
 {
-    [WindowsFact]
+    [Fact]
     public async Task SqliteStore_RoundTripsAndDeletesEncryptedAuditImports()
     {
         var directory = Path.Combine(Path.GetTempPath(), "pgc-audit-store-" + Guid.NewGuid().ToString("N"));
-        var store = new SqliteStore(directory);
+        var store = new SqliteStore(directory, InMemorySecretProtector.Default);
 
         try
         {

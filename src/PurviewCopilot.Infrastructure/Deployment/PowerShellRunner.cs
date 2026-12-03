@@ -1,15 +1,20 @@
+using System.ComponentModel;
 using System.Diagnostics;
-using System.Text;
 using PurviewCopilot.Application.Abstractions;
 
 namespace PurviewCopilot.Infrastructure.Deployment;
 
 /// <summary>
 /// Runs a script through Windows PowerShell with a fixed, explicit environment. No shell
-/// interpolation is used: the script is piped on stdin and arguments are never concatenated.
+/// interpolation is used: each switch is a separate <see cref="ProcessStartInfo.ArgumentList"/>
+/// entry, the script is piped on stdin, and output is bounded. A timeout or caller cancellation
+/// kills the whole process tree so no child cmdlet keeps running unwatched.
 /// </summary>
 public sealed class PowerShellRunner : IPowerShellRunner
 {
+    /// <summary>Per-stream cap; anything beyond it is drained and replaced by a truncation marker.</summary>
+    public const int MaxOutputCharacters = 1_048_576;
+
     private readonly TimeSpan _timeout;
 
     public PowerShellRunner(TimeSpan? timeout = null) =>
@@ -29,10 +34,11 @@ public sealed class PowerShellRunner : IPowerShellRunner
             CreateNoWindow = true
         };
 
+        startInfo.ArgumentList.Add("-NoLogo");
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-NonInteractive");
-        startInfo.ArgumentList.Add("-ExecutionPolicy");
-        startInfo.ArgumentList.Add("Bypass");
+        // The script arrives on stdin as commands, so it must obey the machine's execution policy.
+        // An explicit Bypass is unnecessary and would let a policy-locked host run arbitrary text.
         startInfo.ArgumentList.Add("-Command");
         startInfo.ArgumentList.Add("-");
 
@@ -42,30 +48,80 @@ public sealed class PowerShellRunner : IPowerShellRunner
         }
 
         using var process = new Process { StartInfo = startInfo };
-        process.Start();
+        if (!process.Start())
+        {
+            throw new InvalidOperationException("Windows PowerShell could not be started.");
+        }
 
-        await process.StandardInput.WriteAsync(script.AsMemory(), cancellationToken).ConfigureAwait(false);
-        process.StandardInput.Close();
-
-        var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(_timeout);
+        // Start draining before writing so a script that produces output while still reading
+        // stdin cannot fill both pipes and deadlock.
+        var outputTask = BoundedText.ReadAsync(
+            process.StandardOutput, MaxOutputCharacters, CancellationToken.None);
+        var errorTask = BoundedText.ReadAsync(
+            process.StandardError, MaxOutputCharacters, CancellationToken.None);
 
         try
         {
-            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-            return new PowerShellResult(-1, await outputTask.ConfigureAwait(false), $"Timed out after {_timeout.TotalMinutes:0} minutes.");
-        }
+            try
+            {
+                await process.StandardInput.WriteAsync(script.AsMemory(), cancellationToken).ConfigureAwait(false);
+                process.StandardInput.Close();
+            }
+            catch (IOException) when (process.HasExited)
+            {
+                // The child exited before consuming the script; its stderr and exit code below
+                // explain why, so this is not a separate failure.
+            }
 
-        return new PowerShellResult(
-            process.ExitCode,
-            await outputTask.ConfigureAwait(false),
-            await errorTask.ConfigureAwait(false));
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(_timeout);
+
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                KillTree(process);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+
+                return new PowerShellResult(
+                    -1,
+                    await outputTask.ConfigureAwait(false),
+                    $"Timed out after {_timeout.TotalMinutes:0} minutes.");
+            }
+
+            return new PowerShellResult(
+                process.ExitCode,
+                await outputTask.ConfigureAwait(false),
+                await errorTask.ConfigureAwait(false));
+        }
+        finally
+        {
+            KillTree(process);
+        }
+    }
+
+    /// <summary>Kills the child and every descendant; safe when it has already exited.</summary>
+    private static void KillTree(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Exited between the check and the kill.
+        }
+        catch (Win32Exception)
+        {
+            // Already reaped or access denied; nothing further can be done safely.
+        }
     }
 }

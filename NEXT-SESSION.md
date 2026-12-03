@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (102 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 563 tests / 556 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 572 tests / 568 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -47,6 +47,15 @@
   `81e514348e19b6112ce2a7e3ecbafe19c1e1f567` (v0.3.1), test-result artifacts are opt-in with
   seven-day retention, and `AppServices.Create` now shares its single `SqliteStore` with Settings
   instead of opening a second handle on the same database.
+
+- **Secret protection and process execution have testable seams.** `ISecretProtector` now owns
+  encryption at rest: production uses `DpapiSecretProtector`, while the deterministic authenticated
+  `InMemorySecretProtector` runs the store's encryption, note, settings and audit-import paths on
+  Linux, including tamper rejection. Four former Windows-only store tests now execute here, and one
+  supplemental `[WindowsFact]` still exercises real DPAPI. `PowerShellRunner` and
+  `CompliancePowerShellCollector` pass arguments through `ArgumentList`, validate tenant values,
+  cap and drain both output streams with `BoundedText`, enforce timeouts and kill the process tree
+  on timeout or cancellation; neither bypasses execution policy. Evidence TE-156/TE-157.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from

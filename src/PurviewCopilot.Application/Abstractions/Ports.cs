@@ -15,6 +15,19 @@ public sealed class SystemClock : IClock
     public DateTimeOffset UtcNow => DateTimeOffset.UtcNow;
 }
 
+/// <summary>
+/// Protects secrets before they reach disk. Production on Windows uses DPAPI scoped to the current
+/// user; tests and demos can inject a deterministic protector so the encryption path runs on any
+/// host. <see cref="Unprotect"/> returns the value unchanged when it was never protected and null
+/// when it cannot be decrypted by this protector.
+/// </summary>
+public interface ISecretProtector
+{
+    bool IsProtected(string? value);
+    string Protect(string plaintext);
+    string? Unprotect(string? value);
+}
+
 /// <summary>Collects tenant facts. Implementations must be read-only.</summary>
 public interface ITenantCollector
 {

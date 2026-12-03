@@ -2,20 +2,21 @@ using Microsoft.Data.Sqlite;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Data;
+using PurviewCopilot.Infrastructure.Security;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
 
 public class FindingActionTests
 {
-    [WindowsFact]
+    [Fact]
     public async Task Actions_RoundTripPerTenant_AndEncryptNotes()
     {
         var directory = Path.Combine(Path.GetTempPath(), "pgc-actions-" + Guid.NewGuid().ToString("N"));
 
         try
         {
-            using var store = new SqliteStore(directory);
+            using var store = new SqliteStore(directory, InMemorySecretProtector.Default);
             var actions = (IFindingActionStore)store;
             var due = new DateTimeOffset(2026, 12, 31, 0, 0, 0, TimeSpan.Zero);
             var at = new DateTimeOffset(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
@@ -46,7 +47,7 @@ public class FindingActionTests
             var raw = (string)command.ExecuteScalar()!;
 
             Assert.DoesNotContain("Contoso-Secret-Action-Note", raw, StringComparison.Ordinal);
-            Assert.StartsWith("dpapi:v1:", raw, StringComparison.Ordinal);
+            Assert.StartsWith(InMemorySecretProtector.Prefix, raw, StringComparison.Ordinal);
         }
         finally
         {
@@ -54,14 +55,14 @@ public class FindingActionTests
         }
     }
 
-    [WindowsFact]
+    [Fact]
     public async Task SavingTheSameFindingTwice_UpdatesInsteadOfDuplicating()
     {
         var directory = Path.Combine(Path.GetTempPath(), "pgc-actions-" + Guid.NewGuid().ToString("N"));
 
         try
         {
-            using var store = new SqliteStore(directory);
+            using var store = new SqliteStore(directory, InMemorySecretProtector.Default);
             var actions = (IFindingActionStore)store;
             var at = new DateTimeOffset(2026, 11, 25, 10, 0, 0, TimeSpan.Zero);
 

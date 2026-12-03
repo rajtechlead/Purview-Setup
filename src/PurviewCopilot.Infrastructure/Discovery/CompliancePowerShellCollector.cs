@@ -1,9 +1,12 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Domain;
+using PurviewCopilot.Infrastructure.Deployment;
 
 namespace PurviewCopilot.Infrastructure.Discovery;
 
@@ -14,11 +17,15 @@ namespace PurviewCopilot.Infrastructure.Discovery;
 /// </summary>
 public sealed class CompliancePowerShellCollector
 {
-    private readonly string _scriptDirectory;
+    private const int MaxOutputCharacters = 64 * 1024;
 
-    public CompliancePowerShellCollector(string scriptDirectory)
+    private readonly string _scriptDirectory;
+    private readonly TimeSpan _timeout;
+
+    public CompliancePowerShellCollector(string scriptDirectory, TimeSpan? timeout = null)
     {
         _scriptDirectory = scriptDirectory;
+        _timeout = timeout ?? TimeSpan.FromMinutes(5);
         Directory.CreateDirectory(scriptDirectory);
     }
 
@@ -36,63 +43,145 @@ public sealed class CompliancePowerShellCollector
             return false;
         }
 
+        if (!IsSafeCollectionInput(auth, snapshot.TenantDomain))
+        {
+            AddWarning(snapshot, "Purview configuration was not collected: the client id, certificate thumbprint or tenant domain is not a valid value.");
+            return false;
+        }
+
         var scriptPath = Path.Combine(_scriptDirectory, "Get-PurviewFacts.ps1");
         var outputPath = Path.Combine(_scriptDirectory, $"purview-facts-{Guid.NewGuid():N}.json");
         await File.WriteAllTextAsync(scriptPath, Script, cancellationToken).ConfigureAwait(false);
 
         var cloud = CloudProfiles.For(auth.Cloud);
-        var cloudArguments = cloud.ComplianceConnectionUri is null
-            ? string.Empty
-            : $" -ConnectionUri \"{cloud.ComplianceConnectionUri}\" -AuthorizationUri \"{cloud.ComplianceAuthorizationUri}\"";
-
-        var arguments =
-            $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{scriptPath}\" " +
-            $"-AppId \"{auth.ClientId}\" -Thumbprint \"{auth.CertificateThumbprint}\" " +
-            $"-Organization \"{snapshot.TenantDomain}\" -OutputPath \"{outputPath}\"" + cloudArguments;
 
         var startInfo = new ProcessStartInfo
         {
             FileName = "powershell.exe",
-            Arguments = arguments,
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             CreateNoWindow = true
         };
 
-        using var process = Process.Start(startInfo);
-        if (process is null)
+        // Every value is its own ArgumentList entry, never a concatenated command line, so a tenant
+        // value cannot become script syntax. The script path is fixed by this class, and no
+        // execution policy is bypassed.
+        startInfo.ArgumentList.Add("-NoLogo");
+        startInfo.ArgumentList.Add("-NoProfile");
+        startInfo.ArgumentList.Add("-NonInteractive");
+        startInfo.ArgumentList.Add("-File");
+        startInfo.ArgumentList.Add(scriptPath);
+        startInfo.ArgumentList.Add("-AppId");
+        startInfo.ArgumentList.Add(auth.ClientId);
+        startInfo.ArgumentList.Add("-Thumbprint");
+        startInfo.ArgumentList.Add(auth.CertificateThumbprint!);
+        startInfo.ArgumentList.Add("-Organization");
+        startInfo.ArgumentList.Add(snapshot.TenantDomain);
+        startInfo.ArgumentList.Add("-OutputPath");
+        startInfo.ArgumentList.Add(outputPath);
+        if (cloud.ComplianceConnectionUri is not null)
+        {
+            startInfo.ArgumentList.Add("-ConnectionUri");
+            startInfo.ArgumentList.Add(cloud.ComplianceConnectionUri);
+            startInfo.ArgumentList.Add("-AuthorizationUri");
+            startInfo.ArgumentList.Add(cloud.ComplianceAuthorizationUri ?? string.Empty);
+        }
+
+        using var process = new Process { StartInfo = startInfo };
+        if (!process.Start())
         {
             AddWarning(snapshot, "Security & Compliance PowerShell could not be started.");
             return false;
         }
 
-        var stdout = await process.StandardOutput.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-        var stderr = await process.StandardError.ReadToEndAsync(cancellationToken).ConfigureAwait(false);
-
-        await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-
-        if (process.ExitCode != 0 || !File.Exists(outputPath))
-        {
-            AddWarning(snapshot,
-                $"Security & Compliance collection failed (exit {process.ExitCode}). {Truncate(stderr.Length > 0 ? stderr : stdout)}");
-            return false;
-        }
-
         try
         {
-            using var document = JsonDocument.Parse(await File.ReadAllTextAsync(outputPath, cancellationToken).ConfigureAwait(false));
-            Apply(snapshot, document.RootElement);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            AddWarning(snapshot, $"Purview facts could not be parsed: {ex.Message}");
-            return false;
+            var stdoutTask = BoundedText.ReadAsync(
+                process.StandardOutput, MaxOutputCharacters, CancellationToken.None);
+            var stderrTask = BoundedText.ReadAsync(
+                process.StandardError, MaxOutputCharacters, CancellationToken.None);
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(_timeout);
+
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                KillTree(process);
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+
+                AddWarning(snapshot,
+                    $"Security & Compliance collection timed out after {_timeout.TotalMinutes:0} minutes.");
+                return false;
+            }
+
+            var stdout = await stdoutTask.ConfigureAwait(false);
+            var stderr = await stderrTask.ConfigureAwait(false);
+
+            if (process.ExitCode != 0 || !File.Exists(outputPath))
+            {
+                AddWarning(snapshot,
+                    $"Security & Compliance collection failed (exit {process.ExitCode}). {Truncate(stderr.Length > 0 ? stderr : stdout)}");
+                return false;
+            }
+
+            try
+            {
+                using var document = JsonDocument.Parse(await File.ReadAllTextAsync(outputPath, cancellationToken).ConfigureAwait(false));
+                Apply(snapshot, document.RootElement);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                AddWarning(snapshot, $"Purview facts could not be parsed: {ex.Message}");
+                return false;
+            }
         }
         finally
         {
-            try { File.Delete(outputPath); } catch (IOException) { /* best effort */ }
+            KillTree(process);
+            try { if (File.Exists(outputPath)) File.Delete(outputPath); }
+            catch (IOException) { /* best effort */ }
+        }
+    }
+
+    /// <summary>Arguments must be plausible identifiers; anything else could become a PowerShell parameter.</summary>
+    private static bool IsSafeCollectionInput(AuthConfiguration auth, string domain) =>
+        Guid.TryParse(auth.ClientId, out _) &&
+        IsHexThumbprint(auth.CertificateThumbprint) &&
+        domain.Length <= 253 &&
+        Regex.IsMatch(domain, @"\A[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?\z") &&
+        !domain.Contains("..", StringComparison.Ordinal);
+
+    private static bool IsHexThumbprint(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return false;
+
+        var hex = value.Replace(" ", string.Empty, StringComparison.Ordinal);
+        return (hex.Length == 40 || hex.Length == 64) && hex.All(Uri.IsHexDigit);
+    }
+
+    /// <summary>Kills the child and every descendant; safe when it has already exited.</summary>
+    private static void KillTree(Process process)
+    {
+        try
+        {
+            if (!process.HasExited) process.Kill(entireProcessTree: true);
+        }
+        catch (InvalidOperationException)
+        {
+            // Exited between the check and the kill.
+        }
+        catch (Win32Exception)
+        {
+            // Already reaped or access denied.
         }
     }
 

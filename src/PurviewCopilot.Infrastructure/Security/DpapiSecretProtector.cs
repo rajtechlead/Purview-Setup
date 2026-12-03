@@ -4,20 +4,24 @@ using System.Text;
 namespace PurviewCopilot.Infrastructure.Security;
 
 /// <summary>
-/// Protects the lab client secret in the settings document with Windows DPAPI scoped to the
-/// current user. A value protected by one user or machine cannot be decrypted by another, and
-/// no key material is stored alongside the data. Implemented with crypt32 directly so the
-/// Infrastructure project needs no additional package.
+/// Protects secrets with Windows DPAPI scoped to the current user. A value protected by one user
+/// or machine cannot be decrypted by another, and no key material is stored alongside the data.
+/// Implemented with crypt32 directly so the Infrastructure project needs no additional package.
+/// This is the production protector; <see cref="InMemorySecretProtector"/> is the deterministic
+/// test/demo fixture and never touches crypt32.
 /// </summary>
-public static class DpapiSecretProtector
+public sealed class DpapiSecretProtector : Application.Abstractions.ISecretProtector
 {
-    private const string Prefix = "dpapi:v1:";
+    public const string Prefix = "dpapi:v1:";
     private const int CryptProtectUiForbidden = 0x1;
 
-    public static bool IsProtected(string? value) =>
+    /// <summary>Process-wide instance; the protector holds no state of its own.</summary>
+    public static DpapiSecretProtector Default { get; } = new();
+
+    public bool IsProtected(string? value) =>
         value is not null && value.StartsWith(Prefix, StringComparison.Ordinal);
 
-    public static string Protect(string plaintext)
+    public string Protect(string plaintext)
     {
         if (string.IsNullOrEmpty(plaintext))
         {
@@ -57,7 +61,7 @@ public static class DpapiSecretProtector
     /// protected, or null when it cannot be decrypted by this user (for example after a profile
     /// or machine change). Callers treat null as "secret not available" and re-prompt.
     /// </summary>
-    public static string? UnprotectIfNeeded(string? value)
+    public string? Unprotect(string? value)
     {
         if (!IsProtected(value))
         {

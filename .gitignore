@@ -29,3 +29,6 @@ Thumbs.db
 *.pfx
 *.p12
 secrets.json
+
+# Local lint tools downloaded from release pages
+.tools/

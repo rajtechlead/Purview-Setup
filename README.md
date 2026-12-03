@@ -74,7 +74,7 @@ src/
   PurviewCopilot.UI/              # WPF shell, dashboards, pages (MVVM)
   PurviewCopilot.Cli/             # headless `pgc assess` / `pgc decision-pack` / `pgc verify-audit`
 tests/
-  PurviewCopilot.Tests/           # desktop tests (6 Windows-only DPAPI tests skipped elsewhere)
+  PurviewCopilot.Tests/           # desktop tests (4 Windows-only DPAPI tests skipped elsewhere)
   PurviewCopilot.Service.Tests/   # store, HTTP API and client tests
 docs/                             # architecture, design, security, guides, trackers
 installer/                        # Inno Setup EXE installer definition and build script
