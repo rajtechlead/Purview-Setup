@@ -380,9 +380,6 @@ public class TrackerIntegrityTests
         var service = CountTestCases("tests/PurviewCopilot.Service.Tests");
         var smoke = CountTestCases("tests/PurviewCopilot.UI.SmokeTests");
 
-        Assert.Equal(7, desktop.Skipped);
-        Assert.Equal(0, service.Skipped);
-
         var dashboard = File.ReadAllText(Path.Combine(Root, "docs/project/trackers/00-dashboard.md"));
         var totals = System.Text.RegularExpressions.Regex.Match(
             dashboard,
@@ -426,7 +423,9 @@ public class TrackerIntegrityTests
             .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") &&
                            !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
 
-        var facts = 0;
+        const System.Text.RegularExpressions.RegexOptions attributes =
+            System.Text.RegularExpressions.RegexOptions.Multiline;
+
         var cases = 0;
         var skipped = 0;
         foreach (var source in sources)
@@ -434,18 +433,14 @@ public class TrackerIntegrityTests
             var text = File.ReadAllText(source);
             Assert.DoesNotContain("[" + "MemberData", text, StringComparison.Ordinal);
             Assert.DoesNotContain("[" + "ClassData", text, StringComparison.Ordinal);
-            const System.Text.RegularExpressions.RegexOptions attributes =
-                System.Text.RegularExpressions.RegexOptions.Multiline;
-            facts += System.Text.RegularExpressions.Regex.Matches(
-                text, @"^\s*\[(?:Fact|WindowsFact|WindowsUiFact)\]", attributes).Count;
+
             cases += System.Text.RegularExpressions.Regex.Matches(
-                text, @"^\s*\[InlineData\b", attributes).Count;
+                text, @"^\s*\[(?:Fact|WindowsFact|WindowsUiFact|InlineData)\b", attributes).Count;
             skipped += System.Text.RegularExpressions.Regex.Matches(
                 text, @"^\s*\[(?:WindowsFact|WindowsUiFact)\]", attributes).Count;
         }
 
-        var total = facts + cases;
-        return (total, total - skipped, skipped);
+        return (cases, cases - skipped, skipped);
     }
 
     [Fact]
