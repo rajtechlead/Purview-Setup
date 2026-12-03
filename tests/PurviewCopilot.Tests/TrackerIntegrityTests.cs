@@ -358,6 +358,81 @@ public class TrackerIntegrityTests
     }
 
     [Fact]
+    public void StatedAutomatedTestTotalsMatchTheTestSources()
+    {
+        var desktop = CountTestCases("tests/PurviewCopilot.Tests");
+        var service = CountTestCases("tests/PurviewCopilot.Service.Tests");
+        var smoke = CountTestCases("tests/PurviewCopilot.UI.SmokeTests");
+
+        Assert.Equal(7, desktop.Skipped);
+        Assert.Equal(0, service.Skipped);
+
+        var dashboard = File.ReadAllText(Path.Combine(Root, "docs/project/trackers/00-dashboard.md"));
+        var totals = System.Text.RegularExpressions.Regex.Match(
+            dashboard,
+            @"(\d+) total: (\d+) pass, (\d+) Windows-only DPAPI tests skipped[^\r\n]*?\(plus (\d+) Windows-only WPF smoke tests");
+        Assert.True(totals.Success, "The dashboard no longer states its automated-test totals.");
+        Assert.Equal(desktop.Total + service.Total, int.Parse(totals.Groups[1].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(desktop.Passed + service.Passed, int.Parse(totals.Groups[2].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(desktop.Skipped, int.Parse(totals.Groups[3].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(smoke.Total, int.Parse(totals.Groups[4].Value, CultureInfo.InvariantCulture));
+
+        var gates = File.ReadAllText(Path.Combine(Root, "docs/project/trackers/07-release-gates.md"));
+        var gate = System.Text.RegularExpressions.Regex.Match(
+            gates,
+            @"(\d+) pass, (\d+) Windows-only skipped, 0 fail \((\d+) desktop \+ (\d+) service\); (\d+) WPF smoke");
+        Assert.True(gate.Success, "G2 no longer states its automated-test totals.");
+        Assert.Equal(desktop.Passed + service.Passed, int.Parse(gate.Groups[1].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(desktop.Skipped, int.Parse(gate.Groups[2].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(desktop.Passed, int.Parse(gate.Groups[3].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(service.Passed, int.Parse(gate.Groups[4].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(smoke.Total, int.Parse(gate.Groups[5].Value, CultureInfo.InvariantCulture));
+
+        var next = File.ReadAllText(Path.Combine(Root, "NEXT-SESSION.md"));
+        var session = System.Text.RegularExpressions.Regex.Match(
+            next, @"(\d+) tests / (\d+) pass / (\d+) Windows-only skipped");
+        Assert.True(session.Success, "NEXT-SESSION no longer states its automated-test totals.");
+        Assert.Equal(desktop.Total + service.Total, int.Parse(session.Groups[1].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(desktop.Passed + service.Passed, int.Parse(session.Groups[2].Value, CultureInfo.InvariantCulture));
+        Assert.Equal(desktop.Skipped, int.Parse(session.Groups[3].Value, CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// xUnit cases discovered from source: one per fact, one per InlineData row. Theory attributes
+    /// do not add a case of their own. WindowsFact/WindowsUiFact are skipped off Windows, so they
+    /// count as total but not passed. MemberData/ClassData are not used; if they appear, this
+    /// guard must be extended rather than silently undercount.
+    /// </summary>
+    private static (int Total, int Passed, int Skipped) CountTestCases(string relativeDirectory)
+    {
+        var directory = Path.Combine(Root, relativeDirectory);
+        var sources = Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}") &&
+                           !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
+
+        var facts = 0;
+        var cases = 0;
+        var skipped = 0;
+        foreach (var source in sources)
+        {
+            var text = File.ReadAllText(source);
+            Assert.DoesNotContain("[" + "MemberData", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("[" + "ClassData", text, StringComparison.Ordinal);
+            const System.Text.RegularExpressions.RegexOptions attributes =
+                System.Text.RegularExpressions.RegexOptions.Multiline;
+            facts += System.Text.RegularExpressions.Regex.Matches(
+                text, @"^\s*\[(?:Fact|WindowsFact|WindowsUiFact)\]", attributes).Count;
+            cases += System.Text.RegularExpressions.Regex.Matches(
+                text, @"^\s*\[InlineData\b", attributes).Count;
+            skipped += System.Text.RegularExpressions.Regex.Matches(
+                text, @"^\s*\[(?:WindowsFact|WindowsUiFact)\]", attributes).Count;
+        }
+
+        var total = facts + cases;
+        return (total, total - skipped, skipped);
+    }
+
+    [Fact]
     public void EveryStatedStatusCountAgreesWithTheRequirementsFile()
     {
         var expected = Requirements()

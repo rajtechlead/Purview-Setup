@@ -1,4 +1,5 @@
 using Azure.Identity;
+using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Auth;
 using Xunit;
@@ -17,6 +18,14 @@ public class AuthModeTests
         new(mode, tenantId, clientId, thumbprint, secret, managedIdentityClientId);
 
     private static EntraTokenProvider Provider() => new(null!);
+
+    [Fact]
+    public void CertificateIsTheDefaultAuthMode()
+    {
+        Assert.Equal(0, (int)AuthMode.Certificate);
+        Assert.Equal(AuthMode.Certificate, AuthConfiguration.Empty.Mode);
+        Assert.Equal(AuthMode.Certificate, new AppSettings().Auth.Mode);
+    }
 
     [Fact]
     public void ManagedIdentity_BuildsSystemAndUserAssignedCredentials_WithoutCertificateMaterial()

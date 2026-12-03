@@ -21,13 +21,16 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (102 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 551 tests / 544 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 553 tests / 546 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
   system- or user-assigned credential without certificate material, interactive sign-in builds the
   loopback browser credential, and both still reject invalid tenant/client ids while an unsupported
-  mode fails closed. Tests: `AuthModeTests` (5). No token was acquired and no tenant was contacted;
+  mode fails closed. Tests: `AuthModeTests` (6). The sixth confirms `AUT-01`'s certificate default
+  (enum value 0, `AuthConfiguration.Empty`, `AppSettings.Auth`) while provisioning creates the app in
+  certificate mode. No token was acquired and no tenant was contacted, so `AUT-01` remains Simulated:
+  the exact blocker is a live tenant, certificate and admin consent for a real Entra app registration.
   `AUT-11` (client-secret DPAPI at rest) remains Implemented because its proof is Windows-only.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
