@@ -85,8 +85,8 @@ public class AuditLogInsightsTests
         }
         finally
         {
-            File.Delete(csv);
-            File.Delete(json);
+            TempDirectory.DeleteFile(csv);
+            TempDirectory.DeleteFile(json);
         }
     }
 

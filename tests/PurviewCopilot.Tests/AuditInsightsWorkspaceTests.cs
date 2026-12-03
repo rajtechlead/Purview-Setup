@@ -45,7 +45,7 @@ public class AuditInsightsWorkspaceTests
         }
         finally
         {
-            File.Delete(path);
+            TempDirectory.DeleteFile(path);
         }
     }
 
@@ -76,7 +76,7 @@ public class AuditInsightsWorkspaceTests
         }
         finally
         {
-            File.Delete(path);
+            TempDirectory.DeleteFile(path);
         }
     }
 
@@ -109,8 +109,8 @@ public class AuditInsightsWorkspaceTests
         }
         finally
         {
-            File.Delete(arrayPath);
-            File.Delete(wrappedPath);
+            TempDirectory.DeleteFile(arrayPath);
+            TempDirectory.DeleteFile(wrappedPath);
         }
     }
 
@@ -139,7 +139,7 @@ public class AuditInsightsWorkspaceTests
         }
         finally
         {
-            File.Delete(path);
+            TempDirectory.DeleteFile(path);
         }
     }
 
