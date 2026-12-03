@@ -262,6 +262,20 @@ public class CollaborationStoreTests : IDisposable
             extension.GetType().Name.Contains("SqliteOptionsExtension", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void SqlServerModel_GeneratesItsSchemaWithoutAConnection()
+    {
+        var options = CollaborationStoreFactory.FromConfiguration(
+            "SqlServer", "Server=.;Database=pgc;Trusted_Connection=True");
+
+        using var context = new CollaborationDbContext(options);
+        var script = context.Database.GenerateCreateScript();
+
+        Assert.Contains("CREATE TABLE", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("CREATE TABLE [Assessments]", script, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("CREATE TABLE [Plans]", script, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static AssessmentSubmission Submission(string _) =>
         new(Guid.NewGuid(), DateTimeOffset.UtcNow, 72, 70, 74, 68, 30, 12, "{\"findings\":[]}");
 
