@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (102 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 572 tests / 568 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 579 tests / 575 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -56,6 +56,16 @@
   `CompliancePowerShellCollector` pass arguments through `ArgumentList`, validate tenant values,
   cap and drain both output streams with `BoundedText`, enforce timeouts and kill the process tree
   on timeout or cancellation; neither bypasses execution policy. Evidence TE-156/TE-157.
+
+- **Offline-first setup mode.** `OfflineScenarios` defines deterministic greenfield (empty),
+  brownfield (partial and mature) and module-focused scenarios with a fixed collection time, a
+  synthetic tenant name and the explicit label "Synthetic scenario data — no tenant, network,
+  certificate or credential was used." `OfflineSetupService` assesses the fixture directly (no
+  collector path), selects up to 12 recommendations, generates a plan and an ordered
+  review/simulate/approve/apply/verify/rollback checklist, and flags destructive or irreversible
+  steps as manual. Onboarding now opens with the scenario picker and renders the generated plan and
+  checklist, and the shell starts there when nothing is assessed. Evidence TE-158; the WPF page
+  itself is still unrendered on this host.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from

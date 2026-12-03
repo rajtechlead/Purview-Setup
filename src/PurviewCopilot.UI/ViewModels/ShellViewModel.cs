@@ -16,7 +16,9 @@ public sealed class ShellViewModel : ObservableObject
         _workspace = workspace;
         var list = pages.ToList();
         Navigation = new ObservableCollection<NavigationItem>(list.Select(p => new NavigationItem(p.Title, GlyphFor(p), p)));
-        _currentPage = list.First();
+        // First run: nothing is assessed and no tenant is connected, so open the offline-first
+        // onboarding page. The operator can navigate anywhere from there.
+        _currentPage = list.OfType<OnboardingViewModel>().FirstOrDefault() ?? list.First();
         NavigateCommand = new AsyncRelayCommand(async parameter =>
         {
             if (parameter is NavigationItem item)

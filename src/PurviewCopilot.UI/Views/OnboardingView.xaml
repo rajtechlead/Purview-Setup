@@ -10,6 +10,17 @@
 
         <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,12,0" VerticalAlignment="Top">
             <StackPanel>
+                <TextBlock Text="First run — offline setup" Style="{StaticResource SectionHeader}" />
+                <TextBlock Text="{Binding SyntheticDataNotice}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <ComboBox ItemsSource="{Binding Scenarios}" SelectedItem="{Binding SelectedScenario}"
+                          DisplayMemberPath="Name" AutomationProperties.Name="Synthetic scenario"
+                          Margin="0,0,0,6" />
+                <TextBlock Text="{Binding OfflineScenarioSummary}" Style="{StaticResource Muted}"
+                           TextWrapping="Wrap" Margin="0,0,0,8" />
+                <Button Content="Run offline setup" Command="{Binding RunOfflineSetupCommand}"
+                        Style="{StaticResource PrimaryButton}" Margin="0,0,0,6" />
+                <TextBlock Text="{Binding OfflineStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,14" />
+
                 <TextBlock Text="Guided onboarding" Style="{StaticResource SectionHeader}" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="Pick a finding. The wizard explains what, why, prerequisites, owner, licence, impact, risk, evidence and recovery, then asks for sandbox and recovery confirmations." />
@@ -55,6 +66,24 @@
 
                 <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,12,0,0" />
                 <TextBlock Text="{Binding Completion}" FontSize="12" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+                <StackPanel Visibility="{Binding HasOfflineRun, Converter={StaticResource BoolToVis}}" Margin="0,18,0,0">
+                    <TextBlock Text="Generated plan and checklist (synthetic)" Style="{StaticResource SectionHeader}" />
+                    <TextBlock Text="{Binding OfflinePlanSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <ListBox ItemsSource="{Binding Checklist}" MaxHeight="320">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="0,2">
+                                    <TextBlock FontSize="12">
+                                        <Run Text="{Binding Order}" /><Run Text=". " /><Run Text="{Binding Phase}" /><Run Text=" — " /><Run Text="{Binding Title}" />
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding How}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Evidence}" FontSize="11" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
             </StackPanel>
         </Border>
     </Grid>

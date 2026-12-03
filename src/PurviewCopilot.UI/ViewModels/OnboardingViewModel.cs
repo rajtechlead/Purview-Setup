@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using PurviewCopilot.Application.Guidance;
+using PurviewCopilot.Application.Offline;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.UI.Mvvm;
@@ -18,6 +19,11 @@ public sealed class OnboardingViewModel : PageViewModel
     private OnboardingWizardSession? _session;
     private string _status = "Choose a recommendation and start the walkthrough.";
     private string _completion = string.Empty;
+    private OfflineScenario _selectedScenario = OfflineScenarios.All[0];
+    private string _offlineStatus = "Pick a synthetic scenario to assess locally. No tenant is contacted.";
+    private string _offlinePlanSummary = string.Empty;
+    private bool _offlineBusy;
+    private bool _hasOfflineRun;
 
     public OnboardingViewModel(GovernanceWorkspace workspace)
     {
@@ -26,7 +32,35 @@ public sealed class OnboardingViewModel : PageViewModel
         NextCommand = new RelayCommand(Next);
         BackCommand = new RelayCommand(Back);
         FinishCommand = new RelayCommand(Finish);
+        RunOfflineSetupCommand = new AsyncRelayCommand(RunOfflineSetupAsync, () => !OfflineBusy);
     }
+
+    /// <summary>Built-in scenarios: greenfield, two brownfield tenants and module-focused setups.</summary>
+    public IReadOnlyList<OfflineScenario> Scenarios { get; } = OfflineScenarios.All;
+
+    public string SyntheticDataNotice => OfflineScenarios.SyntheticLabel;
+
+    public OfflineScenario SelectedScenario
+    {
+        get => _selectedScenario;
+        set
+        {
+            if (SetProperty(ref _selectedScenario, value))
+            {
+                Raise(nameof(OfflineScenarioSummary));
+            }
+        }
+    }
+
+    public string OfflineScenarioSummary =>
+        $"{SelectedScenario.Path} · {SelectedScenario.ModuleSummary} · {SelectedScenario.Summary}";
+
+    public string OfflineStatus { get => _offlineStatus; private set => SetProperty(ref _offlineStatus, value); }
+    public string OfflinePlanSummary { get => _offlinePlanSummary; private set => SetProperty(ref _offlinePlanSummary, value); }
+    public bool OfflineBusy { get => _offlineBusy; private set => SetProperty(ref _offlineBusy, value); }
+    public bool HasOfflineRun { get => _hasOfflineRun; private set => SetProperty(ref _hasOfflineRun, value); }
+    public ObservableCollection<OfflineChecklistItem> Checklist { get; } = new();
+    public ICommand RunOfflineSetupCommand { get; }
 
     public override string Title => "Onboarding";
     public override string Subtitle => "A nine-question walkthrough, then sandbox and recovery proof — before any approval.";
@@ -67,6 +101,47 @@ public sealed class OnboardingViewModel : PageViewModel
             ? "Run an assessment first; the walkthrough uses its findings."
             : "Choose a recommendation and start the walkthrough.";
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Runs the selected synthetic scenario through local assessment, plan generation and the
+    /// checklist builder, then offers its recommendations to the walkthrough. No network path exists
+    /// in this flow.
+    /// </summary>
+    private async Task RunOfflineSetupAsync()
+    {
+        OfflineBusy = true;
+        OfflineStatus = "Assessing the synthetic scenario locally…";
+
+        try
+        {
+            var result = await _workspace.RunOfflineSetupAsync(SelectedScenario).ConfigureAwait(true);
+
+            Checklist.Clear();
+            foreach (var item in result.Checklist) Checklist.Add(item);
+
+            Recommendations.Clear();
+            foreach (var recommendation in result.Assessment.Recommendations) Recommendations.Add(recommendation);
+            Selected = Recommendations.FirstOrDefault();
+
+            OfflinePlanSummary = result.Plan is null
+                ? "No change operations were generated for this scenario."
+                : $"Plan {result.Plan.Id}: {result.Plan.Operations.Count} operation(s), " +
+                  $"{result.Plan.DestructiveOperationCount} destructive, {result.Checklist.Count(i => i.ManualOnly)} manual step(s). It is not applied.";
+
+            HasOfflineRun = true;
+            OfflineStatus = $"Synthetic scenario assessed: {result.Assessment.Findings.Count} finding(s), " +
+                $"{result.Assessment.Recommendations.Count} recommendation(s), {result.Checklist.Count} checklist step(s). " +
+                "Saved locally; no tenant or network call was made.";
+        }
+        catch (Exception ex)
+        {
+            OfflineStatus = $"Offline setup failed: {ex.Message}";
+        }
+        finally
+        {
+            OfflineBusy = false;
+        }
     }
 
     private void Start()

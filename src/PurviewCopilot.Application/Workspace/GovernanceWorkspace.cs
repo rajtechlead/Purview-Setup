@@ -5,6 +5,7 @@ using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Demo;
 using PurviewCopilot.Application.Licensing;
 using PurviewCopilot.Application.Monitoring;
+using PurviewCopilot.Application.Offline;
 using PurviewCopilot.Application.Reporting;
 using PurviewCopilot.Domain;
 
@@ -29,6 +30,7 @@ public sealed class GovernanceWorkspace
     private readonly IChangeExecutor _executor;
     private readonly IAuditLog _audit;
     private readonly IClock _clock;
+    private readonly OfflineSetupService _offlineSetup;
 
     private TenantSnapshot? _lastCollected;
     private TenantSnapshot? _baseline;
@@ -46,7 +48,8 @@ public sealed class GovernanceWorkspace
         ISettingsStore settings,
         IChangeExecutor executor,
         IAuditLog audit,
-        IClock clock)
+        IClock clock,
+        OfflineSetupService? offlineSetup = null)
     {
         _collector = collector;
         _assessmentService = assessmentService;
@@ -61,6 +64,7 @@ public sealed class GovernanceWorkspace
         _executor = executor;
         _audit = audit;
         _clock = clock;
+        _offlineSetup = offlineSetup ?? new OfflineSetupService(assessmentService, planBuilder, clock);
     }
 
     public TenantSnapshot? Tenant => _lastCollected;
@@ -222,6 +226,32 @@ public sealed class GovernanceWorkspace
             .ConfigureAwait(false);
         await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
         return Assessment;
+    }
+
+    /// <summary>
+    /// Runs a built-in synthetic scenario entirely locally: deterministic assessment, generated
+    /// plan and checklist. No collector, network or credential is touched, and the result is marked
+    /// synthetic in the audit trail.
+    /// </summary>
+    public async Task<OfflineSetupResult> RunOfflineSetupAsync(
+        OfflineScenario scenario,
+        string actor = "offline-operator",
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _offlineSetup.RunAsync(scenario, actor, cancellationToken).ConfigureAwait(false);
+
+        _baseline = null;
+        _lastCollected = scenario.Snapshot;
+        Assessment = result.Assessment;
+        await RefreshHistoryAsync(scenario.Snapshot.TenantId, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+
+        await _audit.WriteAsync(new AuditEntry(
+            Guid.NewGuid(), _clock.UtcNow, actor, "OfflineScenarioAssessed", scenario.Id,
+            $"Synthetic=True; Path={scenario.Path}; Plan={result.Plan?.Id}; Operations={result.Plan?.Operations.Count ?? 0}",
+            null), cancellationToken).ConfigureAwait(false);
+
+        return result;
     }
 
     public async Task<ChangePlan> CreatePlanAsync(
