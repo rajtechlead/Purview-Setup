@@ -36,6 +36,7 @@ public partial class App : System.Windows.Application
         try
         {
             var services = AppServices.Create();
+            var settings = services.Store.LoadAsync().GetAwaiter().GetResult();
 
             var pages = new PageViewModel[]
             {
@@ -47,12 +48,12 @@ public partial class App : System.Windows.Application
                 new ReportsViewModel(services.Workspace),
                 new AiAssistantViewModel(services.Copilot, services.Workspace, services.Usage, services.Store),
                 new SettingsViewModel(services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store, services.KeyVaultFactory, services.AuthProvisioning),
-                new OnboardingViewModel(services.Workspace),
+                new OnboardingViewModel(services.Workspace, services.Store),
                 new HelpViewModel(),
                 new AboutViewModel()
             };
 
-            var shell = new ShellViewModel(services.Workspace, pages);
+            var shell = new ShellViewModel(services.Workspace, pages, settings.OnboardingCompleted);
             var window = new MainWindow { DataContext = shell };
             MainWindow = window;
             window.Show();

@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (102 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 572 tests / 568 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 574 tests / 570 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -78,6 +78,11 @@
   `WindowsHostInfo` declare `[SupportedOSPlatform("windows")]`, and `SqliteStore` defaults to a
   `SecretProtection` selector that uses DPAPI only behind `OperatingSystem.IsWindows()`; elsewhere
   it fails closed and never returns DPAPI ciphertext as if it were plaintext. Evidence TE-159.
+
+- **Onboarding is first-run only.** `AppSettings.OnboardingCompleted` is persisted when the
+  operator runs an offline scenario or finishes the walkthrough, and the shell opens the dashboard
+  instead of onboarding once it is set. Older settings files lack the field, so they onboard once
+  more. The scenario and walkthrough flows themselves are unchanged. Evidence TE-160.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from

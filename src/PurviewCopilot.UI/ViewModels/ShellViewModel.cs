@@ -11,14 +11,17 @@ public sealed class ShellViewModel : ObservableObject
     private PageViewModel _currentPage;
     private string _statusMessage = "Ready. No tenant connected.";
 
-    public ShellViewModel(GovernanceWorkspace workspace, IEnumerable<PageViewModel> pages)
+    public ShellViewModel(GovernanceWorkspace workspace, IEnumerable<PageViewModel> pages, bool onboardingCompleted = false)
     {
         _workspace = workspace;
         var list = pages.ToList();
         Navigation = new ObservableCollection<NavigationItem>(list.Select(p => new NavigationItem(p.Title, GlyphFor(p), p)));
-        // First run: nothing is assessed and no tenant is connected, so open the offline-first
-        // onboarding page. The operator can navigate anywhere from there.
-        _currentPage = list.OfType<OnboardingViewModel>().FirstOrDefault() ?? list.First();
+        // First run only: open the offline-first onboarding page. Once the operator has finished
+        // onboarding or run an offline scenario, the persisted flag sends later launches to the
+        // normal first page.
+        _currentPage = onboardingCompleted
+            ? list.First()
+            : list.OfType<OnboardingViewModel>().FirstOrDefault() ?? list.First();
         NavigateCommand = new AsyncRelayCommand(async parameter =>
         {
             if (parameter is NavigationItem item)

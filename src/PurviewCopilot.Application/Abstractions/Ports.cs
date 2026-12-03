@@ -265,6 +265,13 @@ public sealed record AppSettings
 
     public bool DemoDataEnabled { get; set; }
 
+    /// <summary>
+    /// Set once the operator finishes the onboarding walkthrough or runs an offline scenario, so
+    /// later launches open the dashboard instead of onboarding. Absent in older settings files and
+    /// therefore false on first run.
+    /// </summary>
+    public bool OnboardingCompleted { get; set; }
+
     /// <summary>Tenant environment classification; Unknown blocks configuration changes.</summary>
     public Safety.TenantEnvironment Environment { get; set; } = Safety.TenantEnvironment.Unknown;
 
