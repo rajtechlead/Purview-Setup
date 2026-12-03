@@ -62,7 +62,9 @@ public partial class App : System.Windows.Application
             MainWindow = window;
             window.Show();
 
-            _ = shell.InitializeAsync();
+            // Awaited so a refresh failure reaches the catch below instead of vanishing into a
+            // discarded task that DispatcherUnhandledException can never see.
+            await shell.InitializeAsync();
         }
         catch (Exception ex)
         {

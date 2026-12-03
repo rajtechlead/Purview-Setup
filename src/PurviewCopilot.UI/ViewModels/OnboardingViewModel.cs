@@ -18,7 +18,7 @@ public sealed class OnboardingViewModel : PageViewModel
 {
     private readonly GovernanceWorkspace _workspace;
     private readonly OnboardingFlagRecorder? _flagRecorder;
-    private bool _firstRunRecorded;
+    private Task<OnboardingFlagResult>? _flagWrite;
     private string _firstRunStatus = string.Empty;
     private Recommendation? _selected;
     private OnboardingWizardSession? _session;
@@ -240,11 +240,14 @@ public sealed class OnboardingViewModel : PageViewModel
     /// </summary>
     private async Task MarkOnboardingCompletedAsync()
     {
-        if (_flagRecorder is null || _firstRunRecorded) return;
+        if (_flagRecorder is null) return;
 
-        var result = await _flagRecorder.RecordAsync().ConfigureAwait(true);
-        _firstRunRecorded = result.Persisted;
+        // One write at a time: finishing the walkthrough and running an offline scenario can both
+        // try to record the flag. A failed write clears the task so the next attempt retries.
+        _flagWrite ??= _flagRecorder.RecordAsync();
+        var result = await _flagWrite.ConfigureAwait(true);
         FirstRunStatus = result.Message;
+        if (!result.Persisted) _flagWrite = null;
     }
 
     private void RaiseStep()

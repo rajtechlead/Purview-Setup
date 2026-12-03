@@ -128,16 +128,18 @@
   strictly by `LearnReferenceCatalog`. Each entry carries its module, page type, verification
   status, category and last-verified date; every assessable module has at least one link, and
   the Help page renders them as clickable links with a module picker and the Topics search.
-  `Validate()` and `LearnReferenceCatalogTests` (10) enforce host, known values, module coverage,
+  `Validate()` and `LearnReferenceCatalogTests` (12) enforce host, known values, module coverage,
   duplicates and date rules offline; all 27 URLs answered HTTP 200 when checked with `curl -L` on
   2026-12-03. Requirement HLP-03 and evidence TE-162.
 
 - **First-run flag hardened.** `OnboardingFlagRecorder` now reports a failed load or save in
   words instead of swallowing it, leaves the flag unrecorded so the next attempt retries, and is
   awaited when the walkthrough finishes (next/finish are async commands) rather than running
-  unobserved. Startup reads settings with `await` in an async `OnStartup` instead of blocking the
-  dispatcher on `GetAwaiter().GetResult()`. Evidence TE-163 (3 tests); the WPF startup path was
-  not rendered here.
+  unobserved. Concurrent attempts share one in-flight write, so finishing and an offline scenario
+  cannot both save. Startup reads settings with `await` in an async `OnStartup` instead of blocking
+  the dispatcher, and awaits `shell.InitializeAsync()` so a refresh failure reaches the fatal-error
+  handler instead of vanishing into a discarded task. Evidence TE-163 (3 tests); the WPF startup
+  path was not rendered here.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from

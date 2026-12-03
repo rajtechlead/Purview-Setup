@@ -12,11 +12,11 @@ public sealed record OnboardingFlagResult(bool Persisted, bool AlreadyRecorded, 
 /// </summary>
 public sealed class OnboardingFlagRecorder(ISettingsStore store)
 {
-    public async Task<OnboardingFlagResult> RecordAsync(CancellationToken cancellationToken = default)
+    public async Task<OnboardingFlagResult> RecordAsync()
     {
         try
         {
-            var settings = await store.LoadAsync(cancellationToken).ConfigureAwait(false);
+            var settings = await store.LoadAsync().ConfigureAwait(false);
             if (settings.OnboardingCompleted)
             {
                 return new OnboardingFlagResult(
@@ -26,7 +26,7 @@ public sealed class OnboardingFlagRecorder(ISettingsStore store)
             }
 
             settings.OnboardingCompleted = true;
-            await store.SaveAsync(settings, cancellationToken).ConfigureAwait(false);
+            await store.SaveAsync(settings).ConfigureAwait(false);
 
             return new OnboardingFlagResult(
                 true,
