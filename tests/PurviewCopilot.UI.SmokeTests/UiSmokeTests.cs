@@ -112,8 +112,10 @@ public class UiSmokeTests
     /// </summary>
     private static string InlineText(TextBlock block)
     {
-        var inline = string.Concat(block.Inlines.OfType<Run>().Select(run => run.Text));
-        return string.IsNullOrEmpty(inline) ? block.Text : inline;
+        if (block.Inlines.Count == 0) return block.Text;
+
+        // TextRange covers Runs nested in a Hyperlink as well as direct children.
+        return new TextRange(block.ContentStart, block.ContentEnd).Text;
     }
 
     /// <summary>Every button's string content, so a page must show the actions it owns.</summary>
@@ -292,6 +294,62 @@ public class UiSmokeTests
         {
             DeleteWithRetry(directory);
         }
+    }
+
+    [WindowsUiFact]
+    public void HelpPageRendersLearnReferencesAndFiltersThem()
+    {
+        _ui.Run(() =>
+        {
+            var viewModel = new HelpViewModel();
+            viewModel.RefreshAsync().GetAwaiter().GetResult();
+
+            var view = new HelpView { DataContext = viewModel };
+            Render(view);
+
+            // The catalogue itself: every entry references a Learn URL and carries its metadata.
+            Assert.NotEmpty(viewModel.References);
+            Assert.All(viewModel.References, reference =>
+                Assert.StartsWith("https://learn.microsoft.com/", reference.Url, StringComparison.Ordinal));
+            Assert.Contains(viewModel.References, reference => reference.Category == "Graph");
+            Assert.Contains(viewModel.References, reference => reference.Type == "Licensing");
+
+            // The rendered page: heading, a reference title, its category/type/status line and the
+            // verified date, all inside blocks whose text is assembled from Run inlines.
+            var texts = Texts(view);
+            Assert.Contains("Microsoft Learn references", texts);
+            Assert.Contains(
+                texts,
+                text => text.Contains("Microsoft Graph permissions reference", StringComparison.Ordinal));
+            Assert.Contains(texts, text => text.Contains("Graph · Platform · Reference · Current · verified ", StringComparison.Ordinal));
+            Assert.Contains(texts, text => text.Contains(viewModel.References[0].VerifiedText, StringComparison.Ordinal));
+
+            // Clickable: one Hyperlink per reference, wired to a command and the reference URL.
+            var links = Descendants<TextBlock>(view)
+                .SelectMany(block => block.Inlines.OfType<Hyperlink>())
+                .ToList();
+            Assert.Equal(viewModel.References.Count, links.Count);
+            Assert.All(links, link =>
+            {
+                Assert.NotNull(link.Command);
+                Assert.StartsWith("https://learn.microsoft.com/", link.CommandParameter as string, StringComparison.Ordinal);
+            });
+
+            // Search narrows both the catalogue and the rendered links.
+            viewModel.Search = "graph/permissions-reference";
+            Render(view);
+            Assert.Single(viewModel.References);
+            Assert.Equal("Reference", viewModel.References[0].Type);
+            texts = Texts(view);
+            Assert.Contains(texts, text => text.Contains("Microsoft Graph permissions reference", StringComparison.Ordinal));
+            Assert.DoesNotContain(texts, text => text.Contains("Learn about insider risk management", StringComparison.Ordinal));
+            Assert.Single(Descendants<TextBlock>(view).SelectMany(block => block.Inlines.OfType<Hyperlink>()));
+
+            viewModel.Search = "no-such-reference-xyz";
+            Render(view);
+            Assert.Empty(viewModel.References);
+            Assert.Empty(Descendants<TextBlock>(view).SelectMany(block => block.Inlines.OfType<Hyperlink>()));
+        });
     }
 
     [WindowsUiFact]

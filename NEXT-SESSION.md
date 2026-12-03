@@ -101,6 +101,12 @@
   cover it locally. It stays Partial because app-role claims still need an interactive Entra
   identity (`IDN-01`) and a live tenant to map and verify.
 
+- **Help catalogue has a Windows smoke case.** `HelpPageRendersLearnReferencesAndFiltersThem` renders
+  the Help page, requires a clickable Hyperlink per reference with its URL as the command
+  parameter, checks category/type/status and verified-date text, and asserts the search narrows
+  both the list and the rendered links. It compiles here but has not run (TE-166), so 14 WPF smoke
+  tests remain defined and unexecuted.
+
 - **Maintained Microsoft Learn catalogue in Help.** 27 hand-checked Purview, Microsoft Graph and
   licensing references live in `learn-references.json`, embedded in the application and parsed
   strictly by `LearnReferenceCatalog`. Each entry carries its module, page type, verification

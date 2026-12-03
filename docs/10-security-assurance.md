@@ -61,7 +61,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 591 tests (587 pass, 4 Windows-only skipped; 13 WPF smoke tests are defined but never executed because no workflow run has occurred) |
+| Full test suite | Pass — 591 tests (587 pass, 4 Windows-only skipped; 14 WPF smoke tests are defined but never executed because no workflow run has occurred) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Pass for source analysis — the first `main` run (`33a7981`, run 46937649688) completed successfully. `SEC-08` is configured to scan the published win-x64 payload and setup tree with Trivy in the release job; the scan was executed on the 259-file payload in this sandbox (0 fixable HIGH/CRITICAL), but the CI step itself has not run because Actions is disabled. |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |
