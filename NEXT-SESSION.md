@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (103 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 584 tests / 580 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 587 tests / 583 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -98,6 +98,13 @@
   `Validate()` and `LearnReferenceCatalogTests` (10) enforce host, known values, module coverage,
   duplicates and date rules offline; all 27 URLs answered HTTP 200 when checked with `curl -L` on
   2026-12-03. Requirement HLP-03 and evidence TE-162.
+
+- **First-run flag hardened.** `OnboardingFlagRecorder` now reports a failed load or save in
+  words instead of swallowing it, leaves the flag unrecorded so the next attempt retries, and is
+  awaited when the walkthrough finishes (next/finish are async commands) rather than running
+  unobserved. Startup reads settings with `await` in an async `OnStartup` instead of blocking the
+  dispatcher on `GetAwaiter().GetResult()`. Evidence TE-163 (3 tests); the WPF startup path was
+  not rendered here.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from

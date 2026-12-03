@@ -3,6 +3,7 @@ using System.Windows.Input;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Guidance;
 using PurviewCopilot.Application.Offline;
+using PurviewCopilot.Application.Onboarding;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.UI.Mvvm;
@@ -16,8 +17,9 @@ namespace PurviewCopilot.UI.ViewModels;
 public sealed class OnboardingViewModel : PageViewModel
 {
     private readonly GovernanceWorkspace _workspace;
-    private readonly ISettingsStore? _settings;
+    private readonly OnboardingFlagRecorder? _flagRecorder;
     private bool _firstRunRecorded;
+    private string _firstRunStatus = string.Empty;
     private Recommendation? _selected;
     private OnboardingWizardSession? _session;
     private string _status = "Choose a recommendation and start the walkthrough.";
@@ -31,11 +33,11 @@ public sealed class OnboardingViewModel : PageViewModel
     public OnboardingViewModel(GovernanceWorkspace workspace, ISettingsStore? settings = null)
     {
         _workspace = workspace;
-        _settings = settings;
+        _flagRecorder = settings is null ? null : new OnboardingFlagRecorder(settings);
         StartCommand = new RelayCommand(Start);
-        NextCommand = new RelayCommand(Next);
+        NextCommand = new AsyncRelayCommand(NextAsync);
         BackCommand = new RelayCommand(Back);
-        FinishCommand = new RelayCommand(Finish);
+        FinishCommand = new AsyncRelayCommand(FinishAsync);
         RunOfflineSetupCommand = new AsyncRelayCommand(RunOfflineSetupAsync, () => !OfflineBusy);
     }
 
@@ -93,6 +95,12 @@ public sealed class OnboardingViewModel : PageViewModel
     public OnboardingWizardSession? Session => _session;
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public string Completion { get => _completion; private set => SetProperty(ref _completion, value); }
+
+    /// <summary>
+    /// What happened to the first-run flag. Shown next to the completion text so a persistence
+    /// failure is visible rather than silent.
+    /// </summary>
+    public string FirstRunStatus { get => _firstRunStatus; private set => SetProperty(ref _firstRunStatus, value); }
 
     public override Task RefreshAsync()
     {
@@ -172,13 +180,13 @@ public sealed class OnboardingViewModel : PageViewModel
         RaiseStep();
     }
 
-    private void Next()
+    private async Task NextAsync()
     {
         if (_session is null) return;
 
         if (_session.Current.Kind == OnboardingWizardStepKind.Finish)
         {
-            Finish();
+            await FinishAsync().ConfigureAwait(true);
             return;
         }
 
@@ -199,7 +207,7 @@ public sealed class OnboardingViewModel : PageViewModel
         RaiseStep();
     }
 
-    private void Finish()
+    private async Task FinishAsync()
     {
         if (_session is null) return;
 
@@ -220,34 +228,23 @@ public sealed class OnboardingViewModel : PageViewModel
         Status = Completion;
         RaiseStep();
 
-        // Finish is a synchronous command; persist the first-run flag in the background.
-        _ = MarkOnboardingCompletedAsync();
+        // Await the flag so a finished walkthrough cannot be lost to a process exit, and so the
+        // outcome (saved or failed) is reported on the page.
+        await MarkOnboardingCompletedAsync().ConfigureAwait(true);
     }
 
     /// <summary>
-    /// Records that onboarding is done so the next launch opens the dashboard. The flag is
-    /// convenience state, never a control: a settings store that cannot persist it (for example a
-    /// host without DPAPI, or a read-only profile) must not break the walkthrough or the scenario.
+    /// Records that onboarding is done so the next launch opens the dashboard. A failure is
+    /// reported in <see cref="FirstRunStatus"/> and leaves the flag unrecorded, so a later
+    /// completion attempt retries; the scenario and walkthrough still finish either way.
     /// </summary>
     private async Task MarkOnboardingCompletedAsync()
     {
-        if (_settings is null || _firstRunRecorded) return;
+        if (_flagRecorder is null || _firstRunRecorded) return;
 
-        try
-        {
-            var settings = await _settings.LoadAsync().ConfigureAwait(true);
-            if (!settings.OnboardingCompleted)
-            {
-                settings.OnboardingCompleted = true;
-                await _settings.SaveAsync(settings).ConfigureAwait(true);
-            }
-
-            _firstRunRecorded = true;
-        }
-        catch (Exception)
-        {
-            // Best effort only; the operator can still reach every page from the shell.
-        }
+        var result = await _flagRecorder.RecordAsync().ConfigureAwait(true);
+        _firstRunRecorded = result.Persisted;
+        FirstRunStatus = result.Message;
     }
 
     private void RaiseStep()

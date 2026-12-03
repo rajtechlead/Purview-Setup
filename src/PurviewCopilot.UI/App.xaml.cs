@@ -7,7 +7,9 @@ namespace PurviewCopilot.UI;
 
 public partial class App : System.Windows.Application
 {
-    protected override void OnStartup(StartupEventArgs e)
+    // Async so the first settings read never blocks the dispatcher before the window exists; every
+    // exception is caught below, so this is not an unobserved async-void handler.
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
@@ -36,7 +38,7 @@ public partial class App : System.Windows.Application
         try
         {
             var services = AppServices.Create();
-            var settings = services.Store.LoadAsync().GetAwaiter().GetResult();
+            var settings = await services.Store.LoadAsync().ConfigureAwait(true);
 
             var pages = new PageViewModel[]
             {
