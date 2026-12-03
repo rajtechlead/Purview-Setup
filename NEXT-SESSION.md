@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (102 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 557 tests / 550 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 563 tests / 556 pass / 7 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -32,6 +32,13 @@
   certificate mode. No token was acquired and no tenant was contacted, so `AUT-01` remains Simulated:
   the exact blocker is a live tenant, certificate and admin consent for a real Entra app registration.
   `AUT-11` (client-secret DPAPI at rest) remains Implemented because its proof is Windows-only.
+
+- **AUT-04 Key Vault contract proof.** `KeyVaultCertificateStoreTests` (6) exercise the adapter
+  without Azure: the vault URI must be absolute https, a download sends a bearer-authenticated GET
+  to `/secrets/{name}?api-version=7.4` and returns the secret value, a missing secret returns null,
+  a denied one fails, an upload PUTs the base64 value, and secret names are escaped. No vault,
+  credential or permission was contacted, so `AUT-04` stays Simulated; the exact blocker is a real
+  Key Vault with a certificate secret and a credential holding get/set secret permission. TE-155.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from
@@ -228,8 +235,9 @@
   one command runs on it (refresh, sample assessment, plan build, signal refresh, guarded export,
   prompt preparation, settings save, and Help filter plus list-selection behaviour; About has no
   commands, so its identity and support content is required instead). It is deliberately outside the solution because
-  `Microsoft.WindowsDesktop.App` is Windows-only; CI runs it in its own Windows step and uploads
-  `ui-smoke-results.trx`. GOV-01 stays Simulated until that step is green on a real Windows run;
+  `Microsoft.WindowsDesktop.App` is Windows-only. The `ci` workflow defines a Windows step that
+  uploads `ui-smoke-results.trx`, but that workflow is manual-only and has never run, so all 11
+  smoke tests remain unexecuted. GOV-01 stays Simulated until that step is green on a real Windows run;
   MON-05 is now Tested on its offline-analysis criterion, with the unrendered page recorded as the
   external UI gap (see the first incomplete task). The other pages have no own status row, so this is
   rendering evidence only.

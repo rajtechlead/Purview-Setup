@@ -7,7 +7,7 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 | Gate | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
 | G1 | Clean Release build | Domain, Application and Infrastructure build on .NET 10; the WPF app and Inno Setup EXE require a Windows agent | **Pass** (Windows WPF build not run here) |
-| G2 | All tests pass | 550 pass, 7 Windows-only skipped, 0 fail (499 desktop + 51 service); 11 WPF smoke tests run in Windows CI | **Pass** |
+| G2 | All tests pass | 556 pass, 7 Windows-only skipped, 0 fail (505 desktop + 51 service); 11 WPF smoke tests are defined but unexecuted because every workflow is manual-only and no run has occurred | **Pass, local only** — the Windows smoke suite has never run |
 | G3 | No unresolved critical or high security issue | `dotnet list package --vulnerable` clean; NuGet advisories fail the build | **Pass** |
 | G4 | Every requirement maps to code and reproducible proof | 159 tracked; 102 Tested, 15 Implemented, 25 Simulated, 8 Partial, 8 Unsupported, 1 Blocked | **Open** — Simulated/Partial cannot be counted as done |
 | G5 | Entra SSO and multi-client tenant-isolated approvals | Service, migration-created store, server RBAC, tenant-isolated approvals, audit and a typed client are tested over HTTP; the WPF screens are not bound to the client and Entra SSO is absent | **Open** (`SRV-07`, `IDN-01`) |
@@ -15,9 +15,9 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 | G7 | Production writes cannot bypass approval, backup, simulation and revalidation | Fail-closed executor plus gate tests; approvals bind to the plan hash, expire after seven days, refuse self-approval and repeat stage approvals, require a configurable quorum of distinct approvers, name irreversible operations and block them until risk acceptance, and execution is blocked unless a fresh drift recheck matches the approved fingerprint | **Pass, simulated only** |
 | G8 | Privacy tests prove secrets/PII are blocked before egress and Local-only makes zero cloud calls | `PrivacyTests`, `ProviderSequenceTests` | **Pass** |
 | G9 | AI failover, dashboards and advertised exports work | `AuditChainAndHealthTests`, `DashboardAnalyticsTests`, `OfficeReportTests`, `ReportTypeTests` | **Pass** |
-| G10 | Current Windows matrix and a self-contained installer that builds, validates, upgrades and uninstalls | EXE setup definition and CI build are in place; the setup is unsigned and has not been compiled, installed, upgraded or uninstalled here | **Open** |
+| G10 | Current Windows matrix and a self-contained installer that builds, validates, upgrades and uninstalls | EXE setup definition and the CI build steps are in place but have never run; the setup is unsigned and has not been compiled, installed, upgraded or uninstalled here | **Open** |
 | G11 | Documentation covers user, admin, security, API, permissions, operations, troubleshooting, build and install | Guides exist; API specification is consumed-surface only; no accessibility review | **Open** |
-| G12 | Signed release with SBOM and provenance | CycloneDX SBOM and a hash/commit provenance manifest are generated and published by CI; no code-signing certificate, so nothing is signed and provenance is not attested | **Fail** (`SEC-11` only) |
+| G12 | Signed release with SBOM and provenance | CycloneDX SBOM and a hash/commit provenance manifest are defined in the CI workflow, but no run has produced or published them; no code-signing certificate, so nothing is signed and provenance is not attested | **Fail** (`SEC-11` only) |
 | G13 | Live verification on a pilot tenant | No tenant, certificate, vault or paid API key available | **Fail** (`R-01`) |
 
 ## Gate detail

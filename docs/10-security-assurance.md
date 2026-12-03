@@ -25,7 +25,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | PO.4 — Security check criteria | Release gates define what must pass, and the sign-off table in §4 records each result | `docs/project/trackers/07-release-gates.md`, §4 of this record, `.github/workflows/ci.yml` |
 | PO.5 — Secure environments | Local-first store, DPAPI, no hosted tenant data | `DpapiSecretProtector`, `SqliteStore`, `docs/03` |
 | PS.1 — Protect code | Branch protection and review are repository settings; changes are committed with reviewable diffs | Git history |
-| PS.2 — Verify third-party components | Eight pinned runtime packages, scanned transitively in CI | `.github/workflows/ci.yml` vulnerability step |
+| PS.2 — Verify third-party components | Eight pinned runtime packages; the CI workflow declares a transitive scan (never run) | `.github/workflows/ci.yml` vulnerability step |
 | PS.3 — Archive releases | Versioned EXE setup, SHA-256 and artifacts | `dist/`, CI artifact upload |
 | PW.1 — Threat modelling | Trust boundaries and abuse cases documented | `docs/03-security-architecture.md` |
 | PW.2 — Secure design review | Design decisions recorded before implementation | `docs/01`, `docs/02`, roadmap decisions |
@@ -61,7 +61,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 537 tests (530 pass, 7 Windows-only skipped; 11 WPF smoke tests run in Windows CI) |
+| Full test suite | Pass — 563 tests (556 pass, 7 Windows-only skipped; 11 WPF smoke tests are defined but never executed because no workflow run has occurred) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Pass for source analysis — the first `main` run (`33a7981`, run 46937649688) completed successfully. `SEC-08` now also scans the published win-x64 payload and setup tree with Trivy in the release job; the scan was executed on the 259-file payload in this sandbox (0 fixable HIGH/CRITICAL), but the CI step itself has not run because Actions is disabled. |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |
@@ -69,7 +69,7 @@ Complete for each release and keep the record with the build.
 | Rollback package | Generated for every plan; application rollback is uninstall/reinstall of the previous approved setup |
 | Privacy guard tests | Pass |
 | Software bill of materials | Pass — CycloneDX 1.7 SBOM is generated for the solution at build time and published with the release manifest. The component count is a dated snapshot of the dependency graph: 125 components when regenerated on 2 December 2026 with `dotnet CycloneDX PurviewGovernanceCopilot.sln -o artifacts/sbom -F json` (tool 6.3.2), replacing the 106 recorded on 27 November. |
-| Release provenance | Pass — `pgc provenance` records version, commit, SBOM digest and the SHA-256 of every shipped artefact; CI uploads both |
+| Release provenance | Pass for the local command — `pgc provenance` records version, commit, SBOM digest and the SHA-256 of every shipped artefact; the CI workflow declares the upload, but no run has uploaded them |
 | Signing | Application signing not performed — no certificate available (SEC-11 partial). Plugin assemblies require a signed manifest (SEC-18). |
 | Independent penetration test | Not performed — owner action before an enterprise GA claim |
 
