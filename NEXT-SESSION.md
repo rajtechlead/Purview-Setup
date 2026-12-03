@@ -88,7 +88,12 @@
   selects the brownfield synthetic scenario, runs the offline setup through the page command and
   requires the generated plan summary and the first checklist row to render; it also asserts the
   run set the first-run flag. It compiles here but has not executed on this host (TE-161), so the
-  suite still reports 12 WPF smoke tests defined and unrun.
+  suite still reports WPF smoke tests defined and unrun.
+
+- **First-run routing has a Windows smoke case.** `ShellOpensOnboardingOnFirstRunAndDashboardAfterwards`
+  builds the shell with the persisted flag unset and set, asserting Onboarding versus Dashboard and
+  that onboarding stays reachable from navigation either way. It compiles here but has not run on
+  this host (TE-164), so 13 WPF smoke tests remain defined and unexecuted.
 
 - **Maintained Microsoft Learn catalogue in Help.** 27 hand-checked Purview, Microsoft Graph and
   licensing references live in `learn-references.json`, embedded in the application and parsed

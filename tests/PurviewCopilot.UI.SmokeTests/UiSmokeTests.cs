@@ -114,6 +114,46 @@ public class UiSmokeTests
             .ToList();
 
     [WindowsUiFact]
+    public void ShellOpensOnboardingOnFirstRunAndDashboardAfterwards()
+    {
+        var directory = NewDataDirectory();
+        try
+        {
+            _ui.Run(() =>
+            {
+                var clock = new SystemClock();
+                using var store = new SqliteStore(directory);
+                var backups = new BackupService(store, clock);
+                var workspace = BuildWorkspace(store, clock, backups);
+                var onboarding = new OnboardingViewModel(workspace);
+                var pages = new PageViewModel[]
+                {
+                    new DashboardViewModel(workspace, store, store),
+                    onboarding,
+                    new HelpViewModel()
+                };
+
+                // No persisted flag: a first run opens the offline-first onboarding page.
+                var firstRun = new ShellViewModel(workspace, pages);
+                Assert.Same(onboarding, firstRun.CurrentPage);
+                Assert.Equal("Onboarding", firstRun.CurrentTitle);
+                Assert.Contains(firstRun.Navigation, item => ReferenceEquals(item.Page, onboarding));
+
+                // Persisted flag: later launches open the normal first page, with onboarding still
+                // reachable from navigation.
+                var later = new ShellViewModel(workspace, pages, onboardingCompleted: true);
+                Assert.IsType<DashboardViewModel>(later.CurrentPage);
+                Assert.Equal("Dashboard", later.CurrentTitle);
+                Assert.Contains(later.Navigation, item => ReferenceEquals(item.Page, onboarding));
+            });
+        }
+        finally
+        {
+            DeleteWithRetry(directory);
+        }
+    }
+
+    [WindowsUiFact]
     public void OnboardingPageRendersAndRespondsToTheWalkthrough()
     {
         var directory = NewDataDirectory();
