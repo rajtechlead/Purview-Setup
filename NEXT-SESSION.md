@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (103 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 594 tests / 590 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 599 tests / 595 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -94,6 +94,13 @@
   builds the shell with the persisted flag unset and set, asserting Onboarding versus Dashboard and
   that onboarding stays reachable from navigation either way. It compiles here but has not run on
   this host (TE-164), so 13 WPF smoke tests remain defined and unexecuted.
+
+- **IDN-02 claim mapping added.** `UserRoleClaims` maps Entra app-role claim values to the seven
+  desktop roles case-insensitively, accepts the legacy `Administrator` alias, builds `TenantAccess`
+  for a signed-in identity, and fails closed on unknown or numeric values; `UserRoleClaimsTests` (5)
+  cover it (TE-170). The requirement stays Partial: no interactive Entra identity exists to obtain
+  those claims, so the mapper is not yet wired into a desktop session. That needs `IDN-01` (WAM
+  broker and a live tenant).
 
 - **IDN-02 advanced, not closed.** The desktop now uses the same seven role names as the
   collaboration service, keeps the legacy `Administrator` numeric value and text alias,
