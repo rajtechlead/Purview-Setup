@@ -179,6 +179,69 @@ public class UiSmokeTests
     }
 
     [WindowsUiFact]
+    public void OnboardingOfflineScenarioShowsItsPlanAndChecklist()
+    {
+        var directory = NewDataDirectory();
+        try
+        {
+            _ui.Run(() =>
+            {
+                var clock = new SystemClock();
+                using var store = new SqliteStore(directory);
+                var backups = new BackupService(store, clock);
+                var viewModel = new OnboardingViewModel(BuildWorkspace(store, clock, backups), store);
+                viewModel.RefreshAsync().GetAwaiter().GetResult();
+
+                var view = new OnboardingView { DataContext = viewModel };
+                Render(view);
+
+                Assert.Contains("Run offline setup", Buttons(view));
+                Assert.False(viewModel.HasOfflineRun);
+                Assert.DoesNotContain("Generated plan and checklist (synthetic)", Texts(view));
+
+                // Select a synthetic scenario and run it through the page's own command.
+                var scenario = viewModel.Scenarios.Single(s => s.Id == "brownfield-partial");
+                viewModel.SelectedScenario = scenario;
+                Render(view);
+                Assert.Contains(viewModel.OfflineScenarioSummary, Texts(view));
+                Assert.Contains(
+                    PurviewCopilot.Application.Offline.OfflineScenarios.SyntheticLabel,
+                    Texts(view));
+
+                viewModel.RunOfflineSetupCommand.Execute(null);
+                PumpUntil(
+                    () => viewModel.HasOfflineRun && !viewModel.OfflineBusy,
+                    $"The offline setup did not finish: {viewModel.OfflineStatus}");
+
+                Assert.StartsWith("Synthetic scenario assessed", viewModel.OfflineStatus, StringComparison.Ordinal);
+                Assert.NotEmpty(viewModel.Checklist);
+                Assert.False(string.IsNullOrWhiteSpace(viewModel.OfflinePlanSummary));
+                Assert.Contains("It is not applied.", viewModel.OfflinePlanSummary, StringComparison.Ordinal);
+
+                // The generated plan summary and every checklist row must be visible on the page.
+                Render(view);
+                var texts = Texts(view);
+                Assert.Contains("Generated plan and checklist (synthetic)", texts);
+                Assert.Contains(viewModel.OfflinePlanSummary, texts);
+                Assert.Contains(
+                    texts,
+                    text => text.Contains(viewModel.Checklist[0].Phase, StringComparison.Ordinal) &&
+                            text.Contains(viewModel.Checklist[0].Title, StringComparison.Ordinal));
+                Assert.Contains(
+                    texts,
+                    text => text.Contains(viewModel.Checklist[0].How, StringComparison.Ordinal));
+
+                // Running a scenario counts as onboarding, so the next launch skips the wizard.
+                Assert.True(store.LoadAsync().GetAwaiter().GetResult().OnboardingCompleted);
+            });
+        }
+        finally
+        {
+            DeleteWithRetry(directory);
+        }
+    }
+
+    [WindowsUiFact]
     public void AuditInsightsPageRendersAndRespondsToFilters()
     {
         var directory = NewDataDirectory();

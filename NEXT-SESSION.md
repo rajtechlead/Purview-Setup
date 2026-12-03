@@ -84,6 +84,12 @@
   instead of onboarding once it is set. Older settings files lack the field, so they onboard once
   more. The scenario and walkthrough flows themselves are unchanged. Evidence TE-160.
 
+- **Offline onboarding gained Windows smoke coverage.** `OnboardingOfflineScenarioShowsItsPlanAndChecklist`
+  selects the brownfield synthetic scenario, runs the offline setup through the page command and
+  requires the generated plan summary and the first checklist row to render; it also asserts the
+  run set the first-run flag. It compiles here but has not executed on this host (TE-161), so the
+  suite still reports 12 WPF smoke tests defined and unrun.
+
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from
   Simulated (TE-32/41/49, TE-50/108, TE-102/109/110). Rows that still need a live tenant, sovereign
