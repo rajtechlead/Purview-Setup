@@ -107,6 +107,12 @@
   both the list and the rendered links. It compiles here but has not run (TE-166), so 14 WPF smoke
   tests remain defined and unexecuted.
 
+- **Learn URL re-checks are repeatable.** `scripts/Test-LearnReferences.sh` extracts every URL from
+  `learn-references.json`, follows redirects with curl, reports failures, moved paths and expected
+  locale redirects, and exits non-zero on a failure. It is a maintainer tool only: the product and
+  the offline suite still make no network call, and CI does not depend on it. Run on 2026-12-03:
+  27/27 HTTP 200; a probe with a 404 and a moved path exited 1.
+
 - **Maintained Microsoft Learn catalogue in Help.** 27 hand-checked Purview, Microsoft Graph and
   licensing references live in `learn-references.json`, embedded in the application and parsed
   strictly by `LearnReferenceCatalog`. Each entry carries its module, page type, verification
