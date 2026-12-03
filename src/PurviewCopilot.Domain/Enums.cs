@@ -169,12 +169,24 @@ public enum CloudEnvironment
     Dod
 }
 
+/// <summary>
+/// The seven local workstation roles, deliberately identical to the collaboration service's
+/// application roles so the desktop and the service grant the same names. The numeric values of
+/// the original four are unchanged (Viewer 0, Operator 1, Approver 2, application administrator 3)
+/// so tenant profiles written before this alignment still load with the same role.
+/// </summary>
 public enum UserRole
 {
     Viewer = 0,
-    Operator,
-    Approver,
-    Administrator
+    Operator = 1,
+    Approver = 2,
+
+    /// <summary>Formerly serialized as <c>Administrator</c> at value 3.</summary>
+    ApplicationAdministrator = 3,
+
+    Analyst = 4,
+    Designer = 5,
+    Auditor = 6
 }
 
 public enum CertificateAlgorithm

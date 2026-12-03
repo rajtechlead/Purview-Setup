@@ -274,7 +274,7 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <TextBlock Text="Access" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox AutomationProperties.Name="Tenant access" Width="560" Text="{Binding TenantAccessText}"
-                             ToolTip="user=Role; ... — Viewer, Operator, Approver or Administrator. The signed-in user is always retained as Administrator." />
+                             ToolTip="user=Role; ... — Viewer, Analyst, Designer, Operator, Approver, Auditor or ApplicationAdministrator. The signed-in user is always retained as ApplicationAdministrator." />
                 </StackPanel>
                 <ListBox ItemsSource="{Binding TenantProfiles}" SelectedItem="{Binding SelectedTenant}" MaxHeight="180"
                          Background="{StaticResource SurfaceAltBrush}">

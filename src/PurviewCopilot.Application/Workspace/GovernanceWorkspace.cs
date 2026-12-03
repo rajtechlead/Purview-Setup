@@ -129,7 +129,7 @@ public sealed class GovernanceWorkspace
                        .FirstOrDefault(p => p.TenantId == auth.TenantId.Trim());
 
         if (existing is not null && !TenantAccessPolicy.CanManage(existing, actor))
-            throw new InvalidOperationException("Only an Administrator of this customer tenant can change it.");
+            throw new InvalidOperationException("Only an Application Administrator of this customer tenant can change it.");
 
         var profile = new TenantProfile(
             auth.TenantId.Trim(),

@@ -15,7 +15,7 @@ public class TenantAccessTests
             new TenantAccess("operator1", UserRole.Viewer)
         }, "Owner");
 
-        Assert.Contains(access, a => a.Identity == "Owner" && a.Role == UserRole.Administrator);
+        Assert.Contains(access, a => a.Identity == "Owner" && a.Role == UserRole.ApplicationAdministrator);
         Assert.Single(access, a => a.Identity.Equals("Operator1", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(UserRole.Viewer, access.Single(a => a.Identity.Equals("Operator1", StringComparison.OrdinalIgnoreCase)).Role);
     }
@@ -45,7 +45,7 @@ public class TenantAccessTests
     public void Roles_AreEnforcedPerAction()
     {
         var profile = Profile(TenantAccessPolicy.ParseAssignments(
-            "alice=Operator; bob=Approver; carol=Viewer; dave=Administrator", "dave"));
+            "alice=Operator; bob=Approver; carol=Viewer; dave=ApplicationAdministrator", "dave"));
 
         Assert.True(TenantAccessPolicy.CanOperate(profile, "alice"));
         Assert.False(TenantAccessPolicy.CanApprove(profile, "alice"));

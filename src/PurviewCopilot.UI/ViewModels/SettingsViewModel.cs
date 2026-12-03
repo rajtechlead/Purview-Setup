@@ -82,7 +82,7 @@ public sealed class SettingsViewModel : PageViewModel
     private string _status = "Settings loaded.";
     private string _auditStatus = "Audit chain not verified in this session.";
     private string _tenantDisplayName = string.Empty;
-    private string _tenantAccessText = $"{Environment.UserName}=Administrator";
+    private string _tenantAccessText = $"{Environment.UserName}=ApplicationAdministrator";
     private string _licensePricesText = string.Empty;
     private string _keyVaultUri = string.Empty;
     private string _keyVaultSecretName = "purview-copilot-cert";
