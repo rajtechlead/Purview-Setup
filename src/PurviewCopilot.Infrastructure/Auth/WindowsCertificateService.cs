@@ -89,12 +89,7 @@ public sealed class WindowsCertificateService : ICertificateService
 
     public CertificateInfo ImportFromPfx(string path, string? password, bool installToStore)
     {
-        if (!File.Exists(path)) throw new FileNotFoundException("PFX file not found.", path);
-
-        var certificate = X509CertificateLoader.LoadPkcs12FromFile(
-            path,
-            password,
-            X509KeyStorageFlags.Exportable | X509KeyStorageFlags.UserKeySet);
+        var certificate = PfxCodec.Load(path, password);
 
         if (installToStore) InstallCertificate(certificate);
 
@@ -106,8 +101,7 @@ public sealed class WindowsCertificateService : ICertificateService
     public void ExportToPfx(string thumbprint, string path, string? password)
     {
         using var certificate = RequireWithPrivateKey(thumbprint);
-        var bytes = certificate.Export(X509ContentType.Pfx, password);
-        File.WriteAllBytes(path, bytes);
+        PfxCodec.Save(certificate, path, password);
     }
 
     public void Install(string thumbprint)

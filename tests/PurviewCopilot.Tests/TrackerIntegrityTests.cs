@@ -205,6 +205,22 @@ public class TrackerIntegrityTests
             $"Unit- or integration-tested proof cannot sit under Implemented: {string.Join(", ", unitProvenButImplemented)}.");
     }
 
+    [Fact]
+    public void SimulatedAndImplementedRowsNameAnExplicitBlockerOrMissingProof()
+    {
+        var incomplete = Requirements()
+            .Where(r => r["status"] is "Simulated" or "Implemented")
+            .Where(r => !System.Text.RegularExpressions.Regex.IsMatch(
+                r["test_evidence"], @"\b(?:Blocker|Missing proof):\s*\S",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+            .Select(r => $"{r["id"]} ({r["status"]})")
+            .ToArray();
+
+        Assert.True(incomplete.Length == 0,
+            $"Simulated/Implemented without an explicit Blocker: or Missing proof: {string.Join(", ", incomplete)}. " +
+            "Name what cannot be verified here and the exact input needed to close it.");
+    }
+
     /// <summary>One evidence row may cover "AIA-06..AIA-10; SEC-12".</summary>
     private static IEnumerable<string> ExpandRequirements(string value)
     {
