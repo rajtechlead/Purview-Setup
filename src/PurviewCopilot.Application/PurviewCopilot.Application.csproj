@@ -6,4 +6,8 @@
   <ItemGroup>
     <ProjectReference Include="..\PurviewCopilot.Domain\PurviewCopilot.Domain.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The Learn catalogue is data, embedded so the app and the tests read the same file offline. -->
+    <EmbeddedResource Include="Guidance\learn-references.json" />
+  </ItemGroup>
 </Project>

@@ -4,16 +4,40 @@ using Xunit;
 namespace PurviewCopilot.Tests;
 
 /// <summary>
-/// The Microsoft Learn catalogue is maintained by hand, so these guards define what "validated"
-/// means: a real Learn URL, a known category, no duplicates and a verification date that is neither
-/// in the future nor stale relative to the last full review. The URLs themselves were checked for
-/// HTTP 200 when the catalogue was compiled; that check is recorded as manual evidence, not here,
-/// because the suite must stay offline.
+/// The Microsoft Learn catalogue is data, embedded in the application assembly, and maintained by
+/// hand. These guards define what "validated locally" means: a real Learn URL, known module, type,
+/// category and status, no duplicates and a verification date that is neither in the future nor
+/// stale. The URLs themselves were checked for HTTP 200 when the catalogue was compiled; that check
+/// is recorded as manual evidence, not here, because the suite must stay offline.
 /// </summary>
 public class LearnReferenceCatalogTests
 {
     private static readonly IReadOnlySet<string> KnownCategories =
         new HashSet<string>(LearnReferenceCatalog.Categories, StringComparer.Ordinal);
+
+    [Fact]
+    public void CatalogueIsLoadedFromEmbeddedData()
+    {
+        var assembly = typeof(LearnReferenceCatalog).Assembly;
+        using var stream = assembly.GetManifestResourceStream(
+            "PurviewCopilot.Application.Guidance.learn-references.json");
+
+        Assert.NotNull(stream);
+        Assert.True(stream!.Length > 0);
+        Assert.True(LearnReferenceCatalog.All.Count >= 25, $"Only {LearnReferenceCatalog.All.Count} references loaded.");
+
+        // Data-driven: the code file holds no links, only the host used to validate them, so a
+        // reference cannot be added without editing the data file.
+        var code = File.ReadAllText(Path.Combine(
+            Root, "src", "PurviewCopilot.Application", "Guidance", "LearnReferenceCatalog.cs"));
+        Assert.DoesNotContain("https://learn.microsoft.com", code, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void LocalValidationReportsNoProblems()
+    {
+        Assert.Empty(LearnReferenceCatalog.Validate());
+    }
 
     [Fact]
     public void EveryReferenceIsAValidatedLearnUrl()
@@ -30,7 +54,25 @@ public class LearnReferenceCatalogTests
             Assert.Equal(string.Empty, uri.Fragment);
             Assert.DoesNotContain(" ", reference.Url, StringComparison.Ordinal);
             Assert.False(string.IsNullOrWhiteSpace(reference.Title));
+            Assert.False(string.IsNullOrWhiteSpace(reference.Summary));
             Assert.Contains(reference.Category, KnownCategories);
+            Assert.Contains(reference.Module, LearnReferenceCatalog.Modules);
+            Assert.Contains(reference.Type, LearnReferenceCatalog.Types);
+            Assert.Contains(reference.Status, LearnReferenceCatalog.Statuses);
+        }
+    }
+
+    [Fact]
+    public void CatalogueCoversPurviewGraphAndLicensing()
+    {
+        Assert.Contains(LearnReferenceCatalog.All, r => r.Type == "Licensing" && r.Module == "Licensing");
+        Assert.Contains(LearnReferenceCatalog.All, r => r.Url.Contains("/graph/permissions-reference", StringComparison.Ordinal));
+        Assert.Contains(LearnReferenceCatalog.All, r => r.Url.Contains("/purview/dlp-learn-about-dlp", StringComparison.Ordinal));
+
+        // Every assessed module that has a Learn page is reachable from the Help search by module name.
+        foreach (var module in new[] { "DataLossPrevention", "SensitivityLabels", "EDiscovery", "Audit", "InsiderRisk", "Dspm" })
+        {
+            Assert.NotEmpty(LearnReferenceCatalog.Filter(module));
         }
     }
 
@@ -48,7 +90,7 @@ public class LearnReferenceCatalogTests
     [Fact]
     public void EveryCategoryHasAtLeastOneReference()
     {
-        Assert.Equal(8, LearnReferenceCatalog.Categories.Count);
+        Assert.Equal(10, LearnReferenceCatalog.Categories.Count);
         Assert.Equal(
             LearnReferenceCatalog.Categories.Count,
             LearnReferenceCatalog.Categories.Distinct(StringComparer.Ordinal).Count());
@@ -63,6 +105,7 @@ public class LearnReferenceCatalogTests
     public void VerificationDatesAreCurrentAndNotInTheFuture()
     {
         var review = LearnReferenceCatalog.LastReviewed;
+        Assert.Equal(new DateOnly(2026, 12, 3), review);
 
         foreach (var reference in LearnReferenceCatalog.All)
         {
@@ -78,7 +121,7 @@ public class LearnReferenceCatalogTests
     }
 
     [Fact]
-    public void FilterMatchesTitleCategoryAndUrl()
+    public void FilterMatchesTitleCategoryModuleTypeStatusAndUrl()
     {
         Assert.Equal(LearnReferenceCatalog.All.Count, LearnReferenceCatalog.Filter(null).Count);
         Assert.Equal(LearnReferenceCatalog.All.Count, LearnReferenceCatalog.Filter("  ").Count);
@@ -90,10 +133,30 @@ public class LearnReferenceCatalogTests
         var insider = LearnReferenceCatalog.Filter("Insider risk");
         Assert.All(insider, r => Assert.Equal("Insider risk", r.Category));
 
-        var byUrl = LearnReferenceCatalog.Filter("purview/ediscovery");
+        var licensing = LearnReferenceCatalog.Filter("Licensing");
+        Assert.Contains(licensing, r => r.Type == "Licensing");
+
+        var byModule = LearnReferenceCatalog.Filter("DataLossPrevention");
+        Assert.All(byModule, r => Assert.Equal("DataLossPrevention", r.Module));
+
+        var byUrl = LearnReferenceCatalog.Filter("graph/permissions-reference");
         Assert.Single(byUrl);
-        Assert.Contains("eDiscovery", byUrl[0].Title, StringComparison.Ordinal);
+        Assert.Equal("Reference", byUrl[0].Type);
 
         Assert.Empty(LearnReferenceCatalog.Filter("no-such-reference-xyz"));
+    }
+
+    private static readonly string Root = FindRepositoryRoot();
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "PurviewGovernanceCopilot.sln")))
+        {
+            directory = directory.Parent;
+        }
+
+        Assert.NotNull(directory);
+        return directory!.FullName;
     }
 }

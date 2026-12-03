@@ -47,8 +47,9 @@
                                         <Run Text="{Binding Title}" />
                                     </Hyperlink>
                                 </TextBlock>
+                                <TextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Text="{Binding Summary}" />
                                 <TextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap">
-                                    <Run Text="{Binding Category}" /><Run Text=" · verified " /><Run Text="{Binding VerifiedText}" />
+                                    <Run Text="{Binding Category}" /><Run Text=" · " /><Run Text="{Binding Module}" /><Run Text=" · " /><Run Text="{Binding Type}" /><Run Text=" · " /><Run Text="{Binding Status}" /><Run Text=" · verified " /><Run Text="{Binding VerifiedText}" />
                                 </TextBlock>
                             </StackPanel>
                         </DataTemplate>

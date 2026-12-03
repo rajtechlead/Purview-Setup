@@ -1,4 +1,7 @@
 using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
+using PurviewCopilot.Domain;
 
 namespace PurviewCopilot.Application.Guidance;
 
@@ -6,24 +9,40 @@ namespace PurviewCopilot.Application.Guidance;
 /// A curated Microsoft Learn article. Every URL is locale-neutral so Learn serves the reader's
 /// language, and <see cref="LastVerified"/> records the day the link was last checked.
 /// </summary>
-public sealed record LearnReference(string Title, string Url, string Category, DateOnly LastVerified)
+public sealed record LearnReference(
+    string Title,
+    string Url,
+    string Summary,
+    string Category,
+    string Module,
+    string Type,
+    string Status,
+    DateOnly LastVerified)
 {
     public string VerifiedText => LastVerified.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
 
 /// <summary>
-/// The maintained Microsoft Learn reference catalogue behind the Help Center. It is deliberately
-/// small, hand-checked and offline: adding an entry means checking the URL responds and updating the
-/// verification date, and <c>LearnReferenceCatalogTests</c> rejects non-Learn hosts, duplicates and
-/// stale dates. No network call is made at runtime.
+/// The maintained Microsoft Learn reference catalogue behind the Help Center. The entries live in
+/// <c>learn-references.json</c>, embedded in this assembly, so adding a link is a data edit rather
+/// than a code change. Each entry names the product module it informs, the page type, its
+/// verification status and the date it was last checked. <see cref="Validate"/> performs the
+/// offline checks; the URLs themselves were confirmed to respond when the catalogue was compiled.
+/// Nothing here fetches a page at run time.
 /// </summary>
 public static class LearnReferenceCatalog
 {
-    /// <summary>The day the whole catalogue was last reviewed against learn.microsoft.com.</summary>
-    public static DateOnly LastReviewed { get; } = new(2026, 12, 3);
+    private const string ResourceName = "PurviewCopilot.Application.Guidance.learn-references.json";
 
     /// <summary>Maximum age a per-entry verification date may have at review time.</summary>
     public const int MaximumVerificationAgeDays = 365;
+
+    private static readonly Lazy<Catalogue> Loaded = new(Load);
+
+    /// <summary>The day the whole catalogue was last reviewed against learn.microsoft.com.</summary>
+    public static DateOnly LastReviewed => Loaded.Value.LastReviewed;
+
+    public static IReadOnlyList<LearnReference> All => Loaded.Value.References;
 
     public static IReadOnlyList<string> Categories { get; } = new[]
     {
@@ -34,69 +53,41 @@ public static class LearnReferenceCatalog
         "Compliance",
         "Insider risk",
         "AI",
-        "Authentication"
+        "Authentication",
+        "Graph",
+        "Licensing"
     };
 
-    public static IReadOnlyList<LearnReference> All { get; } = new[]
+    /// <summary>Modules a reference may point at: every assessable module plus the platform and licensing facets.</summary>
+    public static IReadOnlyList<string> Modules { get; } = Enum.GetNames<ModuleKey>()
+        .Concat(new[] { "Platform", "Licensing" })
+        .OrderBy(name => name, StringComparer.Ordinal)
+        .ToArray();
+
+    public static IReadOnlyList<string> Types { get; } = new[]
     {
-        Reference("Microsoft Purview overview", "purview/purview", "Foundations",
-            "What the platform covers and how the portals fit together."),
-        Reference("Microsoft Purview data map", "purview/data-map", "Foundations",
-            "How data sources are catalogued and classified across clouds and on-premises."),
-
-        Reference("Learn about sensitivity labels", "purview/sensitivity-labels", "Information protection",
-            "Label capabilities, encryption and the publishing model."),
-        Reference("Information protection in Microsoft Purview", "purview/information-protection", "Information protection",
-            "The wider protection stack that labels, DLP and encryption belong to."),
-        Reference("Learn about retention", "purview/retention", "Information protection",
-            "Retention policies and labels, locations and the principles of retention."),
-        Reference("Learn about records management", "purview/records-management", "Information protection",
-            "File plan, retention labels and disposition review for records."),
-
-        Reference("Learn about data loss prevention", "purview/dlp-learn-about-dlp", "Data protection",
-            "Policy anatomy, locations, conditions and the simulate-before-enforce path."),
-        Reference("Learn about endpoint data loss prevention", "purview/endpoint-dlp-learn-about", "Data protection",
-            "Device onboarding and endpoint activity controls."),
-        Reference("Learn about communication compliance", "purview/communication-compliance", "Data protection",
-            "Reviewing policy matches for code-of-conduct and sensitive content."),
-
-        Reference("Learn about data security posture management", "purview/data-security-posture-management-learn-about", "Posture",
-            "Continuous posture evaluation, risks and remediation recommendations."),
-        Reference("Data security posture management for AI", "purview/ai-microsoft-purview", "Posture",
-            "Visibility into prompts and responses for Microsoft 365 Copilot and other AI apps."),
-
-        Reference("Learn about eDiscovery", "purview/ediscovery", "Compliance",
-            "Cases, searches, holds, review sets and export."),
-        Reference("Audit solutions overview", "purview/audit-solutions-overview", "Compliance",
-            "Audit retention, the audit log and investigation surfaces."),
-        Reference("Search the audit log", "purview/audit-search", "Compliance",
-            "Running and exporting audit searches."),
-        Reference("Learn about Compliance Manager", "purview/compliance-manager", "Compliance",
-            "Assessment templates, improvement actions and score interpretation."),
-
-        Reference("Learn about insider risk management", "purview/insider-risk-management", "Insider risk",
-            "Indicators, policies, alerts and the privacy controls around them."),
-
-        Reference("Microsoft 365 Copilot overview", "copilot/plan/copilot-overview", "AI",
-            "Prerequisites, architecture and the controls that gate a rollout."),
-        Reference("Microsoft Security Copilot", "copilot/security/microsoft-security-copilot", "AI",
-            "Security operations assistant capabilities and data handling."),
-
-        Reference("Application and service principal objects in Microsoft Entra ID", "entra/identity-platform/app-objects-and-service-principals", "Authentication",
-            "The app registration model behind app-only certificate authentication."),
-        Reference("Connect to Security & Compliance PowerShell", "powershell/exchange/connect-to-scc-powershell", "Authentication",
-            "The read-only collector's PowerShell connection path.")
+        "Overview", "Concept", "How-to", "Reference", "Licensing", "Troubleshooting"
     };
 
-    /// <summary>Case-insensitive search across title, category and URL; blank returns everything.</summary>
+    /// <summary>Verification state recorded when the link was last checked.</summary>
+    public static IReadOnlyList<string> Statuses { get; } = new[]
+    {
+        "Current", "Moved", "Retired"
+    };
+
+    /// <summary>Case-insensitive search across title, summary, category, module, type, status and URL.</summary>
     public static IReadOnlyList<LearnReference> Filter(string? search)
     {
         if (string.IsNullOrWhiteSpace(search)) return All;
 
         return All
-            .Where(reference => reference.Title.Contains(search, StringComparison.OrdinalIgnoreCase)
-                                || reference.Category.Contains(search, StringComparison.OrdinalIgnoreCase)
-                                || reference.Url.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Where(reference => Contains(reference.Title, search)
+                                || Contains(reference.Summary, search)
+                                || Contains(reference.Category, search)
+                                || Contains(reference.Module, search)
+                                || Contains(reference.Type, search)
+                                || Contains(reference.Status, search)
+                                || Contains(reference.Url, search))
             .ToArray();
     }
 
@@ -106,6 +97,135 @@ public static class LearnReferenceCatalog
             : All.Where(reference => string.Equals(reference.Category, category, StringComparison.OrdinalIgnoreCase))
                 .ToArray();
 
-    private static LearnReference Reference(string title, string path, string category, string summary) =>
-        new($"{title} — {summary}", $"https://learn.microsoft.com/{path}", category, LastReviewed);
+    /// <summary>
+    /// Offline validation of the loaded catalogue. Returns one message per problem and no messages
+    /// when every entry is a well-formed, current, official Learn link. Callers can show the result;
+    /// <c>LearnReferenceCatalogTests</c> asserts it is empty.
+    /// </summary>
+    public static IReadOnlyList<string> Validate()
+    {
+        var problems = new List<string>();
+
+        foreach (var reference in All)
+        {
+            if (!Uri.TryCreate(reference.Url, UriKind.Absolute, out var uri)
+                || uri.Scheme != Uri.UriSchemeHttps
+                || uri.Host != "learn.microsoft.com"
+                || string.IsNullOrWhiteSpace(uri.AbsolutePath.Trim('/'))
+                || uri.Query.Length > 0
+                || uri.Fragment.Length > 0)
+            {
+                problems.Add($"'{reference.Title}' is not a bare HTTPS Microsoft Learn documentation URL: {reference.Url}");
+            }
+
+            if (string.IsNullOrWhiteSpace(reference.Title) || string.IsNullOrWhiteSpace(reference.Summary))
+            {
+                problems.Add($"An entry at {reference.Url} is missing its title or summary.");
+            }
+
+            if (!Categories.Contains(reference.Category, StringComparer.Ordinal))
+            {
+                problems.Add($"'{reference.Title}' uses an unknown category: {reference.Category}");
+            }
+
+            if (!Modules.Contains(reference.Module, StringComparer.Ordinal))
+            {
+                problems.Add($"'{reference.Title}' uses an unknown module: {reference.Module}");
+            }
+
+            if (!Types.Contains(reference.Type, StringComparer.Ordinal))
+            {
+                problems.Add($"'{reference.Title}' uses an unknown type: {reference.Type}");
+            }
+
+            if (!Statuses.Contains(reference.Status, StringComparer.Ordinal))
+            {
+                problems.Add($"'{reference.Title}' uses an unknown status: {reference.Status}");
+            }
+
+            if (reference.LastVerified == default
+                || reference.LastVerified > LastReviewed
+                || reference.LastVerified < LastReviewed.AddDays(-MaximumVerificationAgeDays))
+            {
+                problems.Add($"'{reference.Title}' has an unusable verification date: {reference.VerifiedText}");
+            }
+        }
+
+        foreach (var duplicate in All.GroupBy(r => r.Url, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            problems.Add($"Duplicate URL: {duplicate.Key}");
+        }
+
+        foreach (var duplicate in All.GroupBy(r => r.Title, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        {
+            problems.Add($"Duplicate title: {duplicate.Key}");
+        }
+
+        if (All.Count == 0) problems.Add("The catalogue is empty.");
+
+        foreach (var category in Categories.Where(category => All.All(r => r.Category != category)))
+        {
+            problems.Add($"Category '{category}' has no reference.");
+        }
+
+        return problems;
+    }
+
+    private static bool Contains(string value, string search) =>
+        value.Contains(search, StringComparison.OrdinalIgnoreCase);
+
+    private static Catalogue Load()
+    {
+        var assembly = typeof(LearnReferenceCatalog).Assembly;
+        using var stream = assembly.GetManifestResourceStream(ResourceName)
+            ?? throw new InvalidOperationException($"The embedded Learn catalogue '{ResourceName}' is missing.");
+
+        var file = JsonSerializer.Deserialize<CatalogueFile>(stream, JsonOptions)
+            ?? throw new InvalidOperationException("The embedded Learn catalogue is empty or not valid JSON.");
+
+        var reviewed = ParseDate(file.LastReviewed, "lastReviewed");
+        var references = file.References
+            .Select(entry => new LearnReference(
+                entry.Title ?? string.Empty,
+                entry.Url ?? string.Empty,
+                entry.Summary ?? string.Empty,
+                entry.Category ?? string.Empty,
+                entry.Module ?? string.Empty,
+                entry.Type ?? string.Empty,
+                entry.Status ?? string.Empty,
+                ParseDate(entry.LastVerified, entry.Title ?? entry.Url ?? "entry")))
+            .ToArray();
+
+        return new Catalogue(reviewed, references);
+    }
+
+    private static DateOnly ParseDate(string? value, string what) =>
+        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : throw new InvalidOperationException($"The Learn catalogue has an invalid date for {what}: '{value}'.");
+
+    private sealed record Catalogue(DateOnly LastReviewed, IReadOnlyList<LearnReference> References);
+
+    private sealed class CatalogueFile
+    {
+        public string? LastReviewed { get; set; }
+        public List<Entry> References { get; set; } = new();
+    }
+
+    private sealed class Entry
+    {
+        public string? Title { get; set; }
+        public string? Url { get; set; }
+        public string? Summary { get; set; }
+        public string? Category { get; set; }
+        public string? Module { get; set; }
+        public string? Type { get; set; }
+        public string? Status { get; set; }
+        public string? LastVerified { get; set; }
+    }
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 }

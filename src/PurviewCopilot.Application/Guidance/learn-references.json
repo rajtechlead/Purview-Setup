@@ -1,0 +1,255 @@
+{
+  "lastReviewed": "2026-12-03",
+  "references": [
+    {
+      "title": "Microsoft Purview overview",
+      "url": "https://learn.microsoft.com/purview/purview",
+      "summary": "What the platform covers and how the portals fit together.",
+      "category": "Foundations",
+      "module": "Platform",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Microsoft Purview data map",
+      "url": "https://learn.microsoft.com/purview/data-map",
+      "summary": "How data sources are catalogued and classified across clouds and on-premises.",
+      "category": "Foundations",
+      "module": "Platform",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about sensitivity labels",
+      "url": "https://learn.microsoft.com/purview/sensitivity-labels",
+      "summary": "Label capabilities, encryption and the publishing model.",
+      "category": "Information protection",
+      "module": "SensitivityLabels",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Information protection in Microsoft Purview",
+      "url": "https://learn.microsoft.com/purview/information-protection",
+      "summary": "The wider protection stack that labels, DLP and encryption belong to.",
+      "category": "Information protection",
+      "module": "InformationProtection",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about retention",
+      "url": "https://learn.microsoft.com/purview/retention",
+      "summary": "Retention policies and labels, locations and the principles of retention.",
+      "category": "Information protection",
+      "module": "DataLifecycle",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about records management",
+      "url": "https://learn.microsoft.com/purview/records-management",
+      "summary": "File plan, retention labels and disposition review for records.",
+      "category": "Information protection",
+      "module": "RecordsManagement",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about data loss prevention",
+      "url": "https://learn.microsoft.com/purview/dlp-learn-about-dlp",
+      "summary": "Policy anatomy, locations, conditions and the simulate-before-enforce path.",
+      "category": "Data protection",
+      "module": "DataLossPrevention",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about endpoint data loss prevention",
+      "url": "https://learn.microsoft.com/purview/endpoint-dlp-learn-about",
+      "summary": "Device onboarding and endpoint activity controls.",
+      "category": "Data protection",
+      "module": "EndpointDlp",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about communication compliance",
+      "url": "https://learn.microsoft.com/purview/communication-compliance",
+      "summary": "Reviewing policy matches for code-of-conduct and sensitive content.",
+      "category": "Data protection",
+      "module": "CommunicationCompliance",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about data security posture management",
+      "url": "https://learn.microsoft.com/purview/data-security-posture-management-learn-about",
+      "summary": "Continuous posture evaluation, risks and remediation recommendations.",
+      "category": "Posture",
+      "module": "Dspm",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Data security posture management for AI",
+      "url": "https://learn.microsoft.com/purview/ai-microsoft-purview",
+      "summary": "Visibility into prompts and responses for Microsoft 365 Copilot and other AI apps.",
+      "category": "Posture",
+      "module": "AiGovernance",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about eDiscovery",
+      "url": "https://learn.microsoft.com/purview/ediscovery",
+      "summary": "Cases, searches, holds, review sets and export.",
+      "category": "Compliance",
+      "module": "EDIscovery",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Audit solutions overview",
+      "url": "https://learn.microsoft.com/purview/audit-solutions-overview",
+      "summary": "Audit retention, the audit log and investigation surfaces.",
+      "category": "Compliance",
+      "module": "Audit",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Search the audit log",
+      "url": "https://learn.microsoft.com/purview/audit-search",
+      "summary": "Running and exporting audit searches.",
+      "category": "Compliance",
+      "module": "Audit",
+      "type": "How-to",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about Compliance Manager",
+      "url": "https://learn.microsoft.com/purview/compliance-manager",
+      "summary": "Assessment templates, improvement actions and score interpretation.",
+      "category": "Compliance",
+      "module": "ComplianceManager",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Learn about insider risk management",
+      "url": "https://learn.microsoft.com/purview/insider-risk-management",
+      "summary": "Indicators, policies, alerts and the privacy controls around them.",
+      "category": "Insider risk",
+      "module": "InsiderRisk",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Microsoft 365 Copilot overview",
+      "url": "https://learn.microsoft.com/copilot/plan/copilot-overview",
+      "summary": "Prerequisites, architecture and the controls that gate a rollout.",
+      "category": "AI",
+      "module": "CopilotGovernance",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Microsoft Security Copilot",
+      "url": "https://learn.microsoft.com/copilot/security/microsoft-security-copilot",
+      "summary": "Security operations assistant capabilities and data handling.",
+      "category": "AI",
+      "module": "Platform",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Application and service principal objects in Microsoft Entra ID",
+      "url": "https://learn.microsoft.com/entra/identity-platform/app-objects-and-service-principals",
+      "summary": "The app registration model behind app-only certificate authentication.",
+      "category": "Authentication",
+      "module": "Platform",
+      "type": "Concept",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Connect to Security & Compliance PowerShell",
+      "url": "https://learn.microsoft.com/powershell/exchange/connect-to-scc-powershell",
+      "summary": "The read-only collector's PowerShell connection path.",
+      "category": "Authentication",
+      "module": "Platform",
+      "type": "How-to",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Microsoft Graph overview",
+      "url": "https://learn.microsoft.com/graph/overview",
+      "summary": "The unified API the assessment collector reads configuration through.",
+      "category": "Graph",
+      "module": "Platform",
+      "type": "Overview",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Microsoft Graph REST API overview",
+      "url": "https://learn.microsoft.com/graph/api/overview",
+      "summary": "How Graph REST versions and request shapes work.",
+      "category": "Graph",
+      "module": "Platform",
+      "type": "Reference",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Microsoft Graph permissions reference",
+      "url": "https://learn.microsoft.com/graph/permissions-reference",
+      "summary": "Least-privilege permission names and scopes for application access.",
+      "category": "Graph",
+      "module": "Platform",
+      "type": "Reference",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Microsoft Graph security API overview",
+      "url": "https://learn.microsoft.com/graph/api/resources/security-api-overview",
+      "summary": "Alerts, incidents and secure-score surfaces in Graph.",
+      "category": "Graph",
+      "module": "Platform",
+      "type": "Reference",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    },
+    {
+      "title": "Microsoft 365 security and compliance licensing guidance",
+      "url": "https://learn.microsoft.com/office365/servicedescriptions/microsoft-365-service-descriptions/microsoft-365-tenantlevel-services-licensing-guidance/microsoft-365-security-compliance-licensing-guidance",
+      "summary": "Which licence a Purview capability needs, by feature and service plan.",
+      "category": "Licensing",
+      "module": "Licensing",
+      "type": "Licensing",
+      "status": "Current",
+      "lastVerified": "2026-12-03"
+    }
+  ]
+}
