@@ -43,7 +43,7 @@ public sealed class SqliteStore :
         if (string.IsNullOrWhiteSpace(dataDirectory))
             throw new ArgumentException("A data directory is required.", nameof(dataDirectory));
 
-        _protector = protector ?? PurviewCopilot.Infrastructure.Security.DpapiSecretProtector.Default;
+        _protector = protector ?? PurviewCopilot.Infrastructure.Security.SecretProtection.Default;
 
         Directory.CreateDirectory(dataDirectory);
         var databasePath = Path.Combine(dataDirectory, "purviewcopilot.db");

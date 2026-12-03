@@ -13,9 +13,9 @@
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
     <AnalysisLevel>latest</AnalysisLevel>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CA1416</NoWarn>
-    <!-- A known-vulnerable dependency must break the build, not just warn (NIST SSDF RV.1). -->
-    <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
+    <!-- A known-vulnerable dependency or a Windows-only API reached without a platform guard must
+         break the build, not just warn (NIST SSDF RV.1). CA1416 is deliberately not suppressed. -->
+    <WarningsAsErrors>$(WarningsAsErrors);CA1416;NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 
   <!--

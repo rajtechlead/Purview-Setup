@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Runtime.Versioning;
 using System.Text;
 
 namespace PurviewCopilot.Infrastructure.Security;
@@ -10,6 +11,7 @@ namespace PurviewCopilot.Infrastructure.Security;
 /// This is the production protector; <see cref="InMemorySecretProtector"/> is the deterministic
 /// test/demo fixture and never touches crypt32.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed class DpapiSecretProtector : Application.Abstractions.ISecretProtector
 {
     public const string Prefix = "dpapi:v1:";

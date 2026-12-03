@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using Microsoft.Win32;
 using PurviewCopilot.Domain;
 
@@ -7,6 +8,7 @@ namespace PurviewCopilot.UI;
 /// Reads the host facts the lifecycle gate needs. Edition comes from the registry because
 /// Environment.OSVersion does not expose it; the check degrades to the build only if the read fails.
 /// </summary>
+[SupportedOSPlatform("windows")]
 internal static class WindowsHostInfo
 {
     public static WindowsHost Read()

@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using PurviewCopilot.Application.Abstractions;
@@ -10,6 +11,7 @@ namespace PurviewCopilot.Infrastructure.Auth;
 /// rotate and remove. Private keys are marked non-exportable only when the caller does not need
 /// portability; PFX export requires an exportable key, so creation keeps the key exportable.
 /// </summary>
+[SupportedOSPlatform("windows")]
 public sealed class WindowsCertificateService : ICertificateService
 {
     public const string DefaultSubject = "CN=Purview Deployment & Governance Assistant";

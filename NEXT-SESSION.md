@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 159 requirements (102 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 569 tests / 565 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 572 tests / 568 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -72,6 +72,12 @@
   and the ten checker tests are gone. Releases remain manual and versioned; Settings keeps only a
   static notice that updates are installed from the approved distribution channel. `SEC-16` records
   the removal and TE-29 was retired with the test it named.
+
+- **Platform warnings are enforced, not suppressed.** The global `CA1416` `NoWarn` is gone and
+  CA1416 is now a build error. `DpapiSecretProtector`, `WindowsCertificateService` and
+  `WindowsHostInfo` declare `[SupportedOSPlatform("windows")]`, and `SqliteStore` defaults to a
+  `SecretProtection` selector that uses DPAPI only behind `OperatingSystem.IsWindows()`; elsewhere
+  it fails closed and never returns DPAPI ciphertext as if it were plaintext. Evidence TE-159.
 
 - **Tracker status audit.** Five rows already had direct evidence and were promoted to Tested:
   `GOV-02` and `REP-07` from Implemented (TE-48, TE-46), and `SRV-02`, `GOV-01` and `MON-05` from
