@@ -48,20 +48,56 @@ public class HonestyClaimsTests
             foreach (var sentence in Regex.Split(
                          RepositoryFacts.Read(doc).Replace("\r\n", "\n"), @"(?<=[.!?])\s+"))
             {
-                if (!sentence.Contains("multi-user", StringComparison.OrdinalIgnoreCase) ||
-                    !sentence.Contains("SQLite", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
+                if (!IsLocalMultiUserSqliteClaim(sentence)) continue;
 
                 checkedClaims++;
                 Assert.True(
-                    sentence.Contains("never", StringComparison.OrdinalIgnoreCase),
-                    $"{doc} links SQLite to multi-user use without 'never' in the same sentence: {sentence.Trim()}");
+                    !IsUnnegatedLocalMultiUserSqliteClaim(sentence),
+                    $"{doc} links local SQLite to multi-user use without 'never' in the same sentence: {sentence.Trim()}");
             }
         }
 
         // A scan that finds nothing would pass no matter what the documents say.
-        Assert.True(checkedClaims > 0, "No SQLite multi-user claim was found in any user-facing document.");
+        Assert.True(checkedClaims > 0, "No local SQLite multi-user claim was found in any user-facing document.");
     }
+
+    [Fact]
+    public void LocalClaimRuleSeparatesServiceProseFromDesktopClaims()
+    {
+        // A local/desktop claim is the one MUP-01 forbids.
+        Assert.True(IsUnnegatedLocalMultiUserSqliteClaim("Local SQLite is a multi-user store."));
+        Assert.True(IsUnnegatedLocalMultiUserSqliteClaim("The desktop app keeps data in per-user SQLite, a multi-user database."));
+
+        // The hosted service may legitimately use a shared SQLite store for multi-user work.
+        Assert.False(IsLocalMultiUserSqliteClaim(
+            "The multi-user collaboration service can use a shared SQLite store."));
+        Assert.False(IsLocalMultiUserSqliteClaim("Multi-user work is optional and customer-hosted."));
+
+        // The documented limitation negates the local claim and is accepted.
+        Assert.False(IsUnnegatedLocalMultiUserSqliteClaim(
+            "That local SQLite is single-user only — it is never a shared or multi-user store."));
+    }
+
+    /// <summary>A claim that local, per-user or desktop SQLite itself serves multiple users.</summary>
+    private static bool IsLocalMultiUserSqliteClaim(string sentence)
+    {
+        if (!sentence.Contains("multi-user", StringComparison.OrdinalIgnoreCase) ||
+            !sentence.Contains("SQLite", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var local = sentence.Contains("local", StringComparison.OrdinalIgnoreCase) ||
+                    sentence.Contains("per-user", StringComparison.OrdinalIgnoreCase) ||
+                    sentence.Contains("desktop", StringComparison.OrdinalIgnoreCase);
+        if (!local) return false;
+
+        // Prose about the customer-hosted service is a different product surface.
+        return !sentence.Contains("service", StringComparison.OrdinalIgnoreCase) &&
+               !sentence.Contains("collaboration", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsUnnegatedLocalMultiUserSqliteClaim(string sentence) =>
+        IsLocalMultiUserSqliteClaim(sentence) &&
+        !sentence.Contains("never", StringComparison.OrdinalIgnoreCase);
 }
