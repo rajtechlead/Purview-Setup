@@ -47,7 +47,7 @@
                             <StackPanel Margin="0,3">
                                 <TextBlock FontSize="12" TextWrapping="Wrap">
                                     <Hyperlink
-                                        Command="{Binding DataContext.OpenReferenceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Command="{Binding OpenCommand}"
                                         CommandParameter="{Binding Url}">
                                         <Run Text="{Binding Title}" />
                                     </Hyperlink>

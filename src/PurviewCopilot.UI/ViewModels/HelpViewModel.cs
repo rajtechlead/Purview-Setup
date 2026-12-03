@@ -28,7 +28,7 @@ public sealed class HelpViewModel : PageViewModel
     public ObservableCollection<HelpTopic> Filtered { get; } = new();
 
     /// <summary>The maintained Microsoft Learn catalogue, filtered by the same search box.</summary>
-    public ObservableCollection<LearnReference> References { get; } = new();
+    public ObservableCollection<LearnReferenceRow> References { get; } = new();
 
     public ICommand OpenReferenceCommand { get; }
 
@@ -124,7 +124,24 @@ public sealed class HelpViewModel : PageViewModel
         References.Clear();
         foreach (var reference in LearnReferenceCatalog.ForTopic(Selected?.Category, Search, module))
         {
-            References.Add(reference);
+            References.Add(new LearnReferenceRow(reference, OpenReferenceCommand));
         }
     }
+}
+
+/// <summary>
+/// One rendered catalogue row. It carries its own command so the Hyperlink, a
+/// <see cref="System.Windows.FrameworkContentElement"/>, binds directly to its DataContext instead
+/// of searching for a UserControl ancestor, which is not reliable inside an ItemsControl template.
+/// </summary>
+public sealed record LearnReferenceRow(LearnReference Reference, ICommand OpenCommand)
+{
+    public string Title => Reference.Title;
+    public string Url => Reference.Url;
+    public string Summary => Reference.Summary;
+    public string Category => Reference.Category;
+    public string Module => Reference.Module;
+    public string Type => Reference.Type;
+    public string Status => Reference.Status;
+    public string VerifiedText => Reference.VerifiedText;
 }

@@ -331,7 +331,8 @@ public class UiSmokeTests
             Assert.Equal(viewModel.References.Count, links.Count);
             Assert.All(links, link =>
             {
-                Assert.NotNull(link.Command);
+                // Bound straight to the row's DataContext, not found by walking up to the UserControl.
+                Assert.Same(viewModel.OpenReferenceCommand, link.Command);
                 Assert.StartsWith("https://learn.microsoft.com/", link.CommandParameter as string, StringComparison.Ordinal);
             });
 
