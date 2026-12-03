@@ -55,11 +55,31 @@ public static class ConfigurationPackage
             throw new InvalidOperationException("The imported plan has no operations.");
         }
 
+        // An imported package is untrusted input. A delete operation must never arrive unflagged
+        // just because the package omitted the flags: the JSON default is "reversible", which would
+        // hide it from the risk-acceptance gate. Deletes are always destructive, and a delete that
+        // does not explicitly claim to be restorable is irreversible.
+        var operations = plan.Operations.Select(Normalize).ToList();
+
         return plan with
         {
             Id = Guid.NewGuid(),
             CreatedUtc = importedUtc,
-            Title = $"{plan.Title} (imported)"
+            Title = $"{plan.Title} (imported)",
+            Operations = operations
+        };
+    }
+
+    private static ChangeOperation Normalize(ChangeOperation operation)
+    {
+        if (operation.Action != OperationAction.Delete) return operation;
+
+        return operation with
+        {
+            IsDestructive = true,
+            Reversibility = operation.Reversibility == Reversibility.Reversible
+                ? Reversibility.Irreversible
+                : operation.Reversibility
         };
     }
 }

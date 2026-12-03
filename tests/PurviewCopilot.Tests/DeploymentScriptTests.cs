@@ -121,6 +121,43 @@ public class DeploymentScriptTests
     }
 
     [Fact]
+    public void ImportedDeleteCannotHideBehindTheReversibleDefault()
+    {
+        var plan = Plan(Operation(ModuleKey.RecordsManagement, "REC-01") with
+        {
+            Action = OperationAction.Delete,
+            IsDestructive = false,
+            Reversibility = Reversibility.Reversible
+        });
+
+        var imported = ConfigurationPackage.Import(ConfigurationPackage.Export(plan, DateTimeOffset.UtcNow), DateTimeOffset.UtcNow);
+
+        var operation = Assert.Single(imported.Operations);
+        Assert.True(operation.IsDestructive);
+        Assert.Equal(Reversibility.Irreversible, operation.Reversibility);
+        Assert.Equal(1, imported.DestructiveOperationCount);
+        Assert.Equal(new[] { operation.Id }, imported.IrreversibleOperationIds);
+    }
+
+    [Fact]
+    public void ImportedDeleteKeepsAnExplicitRestorableLabel()
+    {
+        var plan = Plan(Operation(ModuleKey.RecordsManagement, "REC-02") with
+        {
+            Action = OperationAction.Delete,
+            IsDestructive = true,
+            Reversibility = Reversibility.Restorable
+        });
+
+        var imported = ConfigurationPackage.Import(ConfigurationPackage.Export(plan, DateTimeOffset.UtcNow), DateTimeOffset.UtcNow);
+
+        var operation = Assert.Single(imported.Operations);
+        Assert.True(operation.IsDestructive);
+        Assert.Equal(Reversibility.Restorable, operation.Reversibility);
+        Assert.Empty(imported.IrreversibleOperationIds);
+    }
+
+    [Fact]
     public void ConfigurationPackage_RejectsPlanWithoutOperations()
     {
         var empty = Plan();

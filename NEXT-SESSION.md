@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (103 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 599 tests / 595 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 601 tests / 597 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -94,6 +94,13 @@
   builds the shell with the persisted flag unset and set, asserting Onboarding versus Dashboard and
   that onboarding stays reachable from navigation either way. It compiles here but has not run on
   this host (TE-164), so 13 WPF smoke tests remain defined and unexecuted.
+
+- **CHG-05 import hardening.** `ConfigurationPackage.Import` now treats a package as untrusted:
+  any `Delete` operation is forced destructive and irreversible unless the package explicitly
+  labels it `Restorable`, so omitting flags cannot hide a delete from the risk-acceptance gate.
+  `DeploymentScriptTests` grew to 13 (TE-171). CHG-05 stays Partial: the catalog still declares no
+  destructive remediation, so closure needs a real non-restorable live-tenant operation or an
+  owner decision that it remains gate-only.
 
 - **IDN-02 claim mapping added.** `UserRoleClaims` maps Entra app-role claim values to the seven
   desktop roles case-insensitively, accepts the legacy `Administrator` alias, builds `TenantAccess`
