@@ -15,6 +15,9 @@
   `XamlParseException` at layout; `ProgressBar.Value` and the read-only disclaimer `TextBox` had the
   same problem. All are now `Mode=OneWay`. The Help search now trims surrounding whitespace. The
   smoke helper counts only visible text, so collapsed sections no longer pass assertions.
+- **The workflow was trimmed afterwards** to restore and build only the smoke project (its UI
+  project reference brings the other layers). That trimmed definition has not itself been
+  dispatched; the passing facts above come from the earlier, untrimmed workflow.
 - **`GOV-01` promoted to Tested** on that executed page evidence (105 Tested, 24 Simulated).
 
 ## Completed
@@ -371,12 +374,11 @@
   prompt preparation, settings save, and Help filter plus list-selection behaviour; About has no
   commands, so its identity and support content is required instead). It is deliberately outside the solution because
   `Microsoft.WindowsDesktop.App` is Windows-only. The `ci` workflow defines a Windows step that
-  uploads `ui-smoke-results.trx`, and the dedicated manual-only `ui-smoke` workflow builds the
-  solution and runs the smoke project on `windows-latest`, but neither workflow has been dispatched,
-  so all 16 smoke tests remain unexecuted. The standalone workflow also restores and builds the
-  smoke project itself before its `--no-build` test step: the project is outside the solution, so
-  the solution build never produced its binaries and the first dispatch would have failed. Its
-  That step is now green: ui-smoke run 6 passed 16/16 on a real Windows runner, so GOV-01 is Tested.
+  uploads `ui-smoke-results.trx`; it has not been dispatched. The dedicated manual-only `ui-smoke`
+  workflow now restores and builds only the smoke project (its UI project reference brings the
+  other layers) before its `--no-build` test step, and it ran on `windows-latest` in run 6 on
+  2026-12-04: all 16 facts passed, so `GOV-01` is Tested. The trimmed workflow definition itself has
+  not been dispatched.
   MON-05 is now Tested on its offline-analysis criterion, with the unrendered page recorded as the
   external UI gap (see the first incomplete task). The other pages have no own status row, so this is
   rendering evidence only.
@@ -384,18 +386,6 @@
 - **SAF-06 promoted to Tested.** Its acceptance criterion is the local disclaimer/version/environment policy and the production-use gate, not the WPF screen. Three new `DisclaimerPolicyTests` cover version/time stamping, case-insensitive same-user matching and that a documented production exception never substitutes for the explicit production confirmation; the existing suite already proves every live executor and provisioning path gates first. The unrendered acknowledgement screen remains an external UI gap, recorded rather than counted.
 
 ## First incomplete task
-
-**Run the Windows UI smoke step and then re-evaluate GOV-01.** Dispatch the `ci` workflow on
-`windows-latest`, confirm `UI smoke tests (every page)` passes, and record the result. If the page
-renders its own content and its command runs, promote `GOV-01` to Tested with the smoke evidence; if
-it fails, keep it Simulated and record the failure. Do not claim this from Linux.
-
-MON-05 was promoted without that step because its acceptance criterion is the offline analysis, not
-the page: the importer, analyzer and `pgc audit-insights` now produce the same report for CSV and
-Graph-style JSON in this sandbox (TE-102, TE-149), and the unrendered WPF page is recorded as the
-remaining external UI gap rather than counted as proof. Re-checked on 2 December 2026 when the
-misplaced evidence paragraph was moved back into `test_evidence`: MON-05 stays Tested for that
-reason, and the page is still the external UI gap, not a blocker for this row.
 
 **Compile and verify the EXE setup on Windows CI.** Run the `ci` workflow on `windows-latest`,
 confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced, install it on a clean
@@ -415,9 +405,9 @@ and move `INS-07` to Tested. Do not claim this from Linux.
 
 - **Assessment module rows open Help.** Every finding row now renders the same Learn button as
   the dashboard module rows: it asks `NavigationService` for Help with that finding's module
-  preselected. `AssessmentPageRendersAndRunsTheSampleTenant` gained assertions for the rendered
-  Learn button, the page switch, the preselected picker and the module-filtered links (Windows,
-  defined and unrun). `NavigationService` lost its unused page-navigation half
+  preselected. `AssessmentPageRendersAndRunsTheSampleTenant` asserts the rendered finding-row
+  Learn button, the page switch, the preselected picker and the module-filtered links; it passed on
+  the Windows runner in ui-smoke run 6 on 2026-12-04. `NavigationService` lost its unused page-navigation half
   (`PageRequested`, `Open`): nothing called it, and the shell now only carries the module-to-Help
   event. `ShowModuleHelpAsync` reports a failed page refresh on the shell status instead of
   letting the discarded task throw, and `HelpViewModel.ShowModule` no longer returns an unused
