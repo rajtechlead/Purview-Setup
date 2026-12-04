@@ -45,6 +45,74 @@ public class CollaborationClientTests
         Assert.Contains("role does not permit", error.Message, StringComparison.Ordinal);
     }
 
+    private static AssessmentResult LocalAssessment(string tenantId) =>
+        new(Guid.NewGuid(), tenantId, new DateTimeOffset(2026, 12, 3, 10, 0, 0, TimeSpan.Zero), "AssessmentOnly",
+            new ScoreSet(78, 84, 80, 65, MaturityLevel.Managed, 76, 70, 72, 81, Array.Empty<ModuleScore>()),
+            Array.Empty<Finding>(), Array.Empty<Recommendation>(), 49);
+
+    private static ChangePlan LocalPlan(string tenantId) =>
+        new(Guid.NewGuid(), tenantId, DeploymentMode.GuidedDeployment, "Desktop plan", Array.Empty<string>(),
+            new[]
+            {
+                new ChangeOperation("OP-1", ModuleKey.Audit, OperationAction.Update, "Purview/Audit/AUD-01",
+                    "{\"enabled\":true}", false, true)
+            },
+            new ChangeImpact("exec", "tech", "biz", "user", "sec", "comp", "lic",
+                new[] { "risk" }, new[] { "Re-run the assessment." }, new[] { "Restore the backup." }),
+            DateTimeOffset.UtcNow, "tester", true);
+
+    [Fact]
+    public async Task DesktopAssessmentPublishesItsScoresAndPayload()
+    {
+        using var factory = new ServiceFactory();
+        await factory.SeedAsync(Tenant, "analyst", CollaborationRole.Analyst);
+
+        var publisher = new DesktopPublisher(Client(factory, "analyst"));
+        var published = await publisher.PublishAssessmentAsync(Tenant, LocalAssessment(Tenant));
+
+        Assert.Equal(81, published.Overall);
+        Assert.Equal(78, published.Security);
+        Assert.Equal(84, published.Governance);
+        Assert.Equal(80, published.Compliance);
+        Assert.Equal(76, published.Risk);
+
+        var submission = DesktopPublisher.ToSubmission(LocalAssessment(Tenant));
+        Assert.Contains("\"tenantId\"", submission.PayloadJson, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(Tenant, submission.PayloadJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task DesktopPlanPublishesThroughTheService()
+    {
+        using var factory = new ServiceFactory();
+        await factory.SeedAsync(Tenant, "designer", CollaborationRole.Designer);
+
+        var publisher = new DesktopPublisher(Client(factory, "designer"));
+        var published = await publisher.PublishPlanAsync(Tenant, LocalPlan(Tenant));
+
+        Assert.Equal(Tenant, published.TenantId);
+        Assert.Equal("Desktop plan", published.Title);
+        Assert.Equal(nameof(DeploymentMode.GuidedDeployment), published.Mode);
+        Assert.Equal(1, published.OperationCount);
+    }
+
+    [Fact]
+    public async Task DesktopPublishRefusesAProfileForAnotherTenant()
+    {
+        using var factory = new ServiceFactory();
+        await factory.SeedAsync(Tenant, "analyst", CollaborationRole.Analyst);
+
+        var publisher = new DesktopPublisher(Client(factory, "analyst"));
+
+        var assessment = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => publisher.PublishAssessmentAsync(Tenant, LocalAssessment("other-tenant")));
+        Assert.Contains("not the selected shared tenant", assessment.Message, StringComparison.Ordinal);
+
+        var plan = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => publisher.PublishPlanAsync(Tenant, LocalPlan("other-tenant")));
+        Assert.Contains("not the selected shared tenant", plan.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task MissingCredential_IsReportedAsSignInRequired()
     {

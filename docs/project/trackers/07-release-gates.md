@@ -7,7 +7,7 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 | Gate | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
 | G1 | Clean Release build | Domain, Application and Infrastructure build on .NET 10; the WPF app and Inno Setup EXE require a Windows agent | **Pass** (Windows WPF build not run here) |
-| G2 | All tests pass | 597 pass, 4 Windows-only skipped, 0 fail (546 desktop + 51 service); 16 WPF smoke tests are defined and wired to the manual-only `ui-smoke` workflow, but that workflow has never been dispatched | **Pass, local only** — the Windows smoke suite has never run |
+| G2 | All tests pass | 600 pass, 4 Windows-only skipped, 0 fail (546 desktop + 54 service); 16 WPF smoke tests are defined and wired to the manual-only `ui-smoke` workflow, but that workflow has never been dispatched | **Pass, local only** — the Windows smoke suite has never run |
 | G3 | No unresolved critical or high security issue | `dotnet list package --vulnerable` clean; NuGet advisories fail the build | **Pass** |
 | G4 | Every requirement maps to code and reproducible proof | 160 tracked; 103 Tested, 15 Implemented, 25 Simulated, 8 Partial, 8 Unsupported, 1 Blocked | **Open** — Simulated/Partial cannot be counted as done |
 | G5 | Entra SSO and multi-client tenant-isolated approvals | Service, migration-created store, server RBAC, tenant-isolated approvals, audit and a typed client are tested over HTTP; the WPF screens are not bound to the client and Entra SSO is absent | **Open** (`SRV-07`, `IDN-01`) |

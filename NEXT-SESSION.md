@@ -21,7 +21,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (103 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 601 tests / 597 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  8 Unsupported, 1 Blocked); 604 tests / 600 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -94,6 +94,12 @@
   builds the shell with the persisted flag unset and set, asserting Onboarding versus Dashboard and
   that onboarding stays reachable from navigation either way. It compiles here but has not run on
   this host (TE-164), so 13 WPF smoke tests remain defined and unexecuted.
+
+- **SRV-07 desktop publish mapping.** `DesktopPublisher` maps the desktop's local `AssessmentResult`
+  (scores, finding count, full payload JSON) and `ChangePlan` to the service contract and publishes
+  both through `CollaborationClient`, refusing a record whose tenant is not the selected shared
+  tenant. Three end-to-end service tests (TE-172) run here. SRV-07 stays Partial: the WPF screens
+  still use local services and interactive sign-in needs IDN-01.
 
 - **CHG-05 import hardening.** `ConfigurationPackage.Import` now treats a package as untrusted:
   any `Delete` operation is forced destructive and irreversible unless the package explicitly
