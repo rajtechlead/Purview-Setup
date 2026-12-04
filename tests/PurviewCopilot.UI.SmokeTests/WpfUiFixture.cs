@@ -24,8 +24,9 @@ public sealed class WpfUiFixture : IDisposable
         {
             try
             {
-                // Pack URIs in the UI assembly must not resolve against the test host.
-                System.Windows.Application.ResourceAssembly = typeof(App).Assembly;
+                // ResourceAssembly is fixed before this runs and cannot be reassigned; App.xaml
+                // loads its theme through an absolute component URI instead, so the resources
+                // resolve against the UI assembly even though the test host is the entry assembly.
                 var app = new App();
                 app.InitializeComponent();
                 _dispatcher = Dispatcher.CurrentDispatcher;
