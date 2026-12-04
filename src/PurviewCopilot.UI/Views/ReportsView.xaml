@@ -46,9 +46,9 @@
                                                    Text="{Binding Percent, StringFormat={}{0:0.#}%}" />
                                     </Grid>
                                     <TextBlock Style="{StaticResource Muted}" Margin="0,4,0,0" TextWrapping="Wrap">
-                                        <Run Text="{Binding CoveredControls}" />
+                                        <Run Text="{Binding CoveredControls, Mode=OneWay}" />
                                         <Run Text=" of " />
-                                        <Run Text="{Binding TotalControls}" />
+                                        <Run Text="{Binding TotalControls, Mode=OneWay}" />
                                         <Run Text=" controls covered" />
                                     </TextBlock>
                                     <ItemsControl ItemsSource="{Binding Gaps}">

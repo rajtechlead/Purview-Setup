@@ -52,12 +52,12 @@
                                     <Hyperlink
                                         Command="{Binding OpenCommand}"
                                         CommandParameter="{Binding Url}">
-                                        <Run Text="{Binding Title}" />
+                                        <Run Text="{Binding Title, Mode=OneWay}" />
                                     </Hyperlink>
                                 </TextBlock>
                                 <TextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap" Text="{Binding Summary}" />
                                 <TextBlock Style="{StaticResource Muted}" FontSize="11" TextWrapping="Wrap">
-                                    <Run Text="{Binding Category}" /><Run Text=" · " /><Run Text="{Binding Module}" /><Run Text=" · " /><Run Text="{Binding Type}" /><Run Text=" · " /><Run Text="{Binding Status}" /><Run Text=" · verified " /><Run Text="{Binding VerifiedText}" />
+                                    <Run Text="{Binding Category, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Module, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Type, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding Status, Mode=OneWay}" /><Run Text=" · verified " /><Run Text="{Binding VerifiedText, Mode=OneWay}" />
                                 </TextBlock>
                             </StackPanel>
                         </DataTemplate>

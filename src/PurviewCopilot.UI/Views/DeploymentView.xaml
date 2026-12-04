@@ -34,11 +34,11 @@
                                 <StackPanel>
                                     <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0">
-                                        <Run Text="{Binding Id}" />
+                                        <Run Text="{Binding Id, Mode=OneWay}" />
                                         <Run Text=" · " />
-                                        <Run Text="{Binding Severity}" />
+                                        <Run Text="{Binding Severity, Mode=OneWay}" />
                                         <Run Text=" · " />
-                                        <Run Text="{Binding Evidence}" />
+                                        <Run Text="{Binding Evidence, Mode=OneWay}" />
                                     </TextBlock>
                                     <TextBlock Style="{StaticResource Muted}" Text="{Binding Remediation}" TextWrapping="Wrap" Margin="0,2,0,0" />
                                 </StackPanel>
@@ -69,11 +69,11 @@
                                         <StackPanel Margin="4,0,0,0">
                                             <TextBlock x:Name="CandidateTitle" Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
                                             <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0">
-                                                <Run Text="{Binding Id}" />
+                                                <Run Text="{Binding Id, Mode=OneWay}" />
                                                 <Run Text=" · " />
-                                                <Run Text="{Binding Priority}" />
+                                                <Run Text="{Binding Priority, Mode=OneWay}" />
                                                 <Run Text=" · " />
-                                                <Run Text="{Binding Effort}" />
+                                                <Run Text="{Binding Effort, Mode=OneWay}" />
                                             </TextBlock>
                                         </StackPanel>
                                     </CheckBox>

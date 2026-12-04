@@ -151,11 +151,11 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Subject}" FontSize="12" />
                                         <TextBlock Style="{StaticResource Muted}">
-                                            <Run Text="{Binding Thumbprint}" />
+                                            <Run Text="{Binding Thumbprint, Mode=OneWay}" />
                                             <Run Text=" · expires " />
-                                            <Run Text="{Binding NotAfter, StringFormat=yyyy-MM-dd}" />
+                                            <Run Text="{Binding NotAfter, StringFormat=yyyy-MM-dd, Mode=OneWay}" />
                                             <Run Text=" · " />
-                                            <Run Text="{Binding StorageLocation}" />
+                                            <Run Text="{Binding StorageLocation, Mode=OneWay}" />
                                         </TextBlock>
                                     </StackPanel>
                                 </Border>
@@ -231,11 +231,11 @@
                                             <StackPanel Grid.Column="0">
                                                 <CheckBox IsChecked="{Binding Enabled}" Content="{Binding DisplayName}" />
                                                 <TextBlock Style="{StaticResource Muted}">
-                                                    <Run Text="{Binding Kind}" />
+                                                    <Run Text="{Binding Kind, Mode=OneWay}" />
                                                     <Run Text=" · " />
-                                                    <Run Text="{Binding Model}" />
+                                                    <Run Text="{Binding Model, Mode=OneWay}" />
                                                     <Run Text=" · " />
-                                                    <Run Text="{Binding Endpoint}" />
+                                                    <Run Text="{Binding Endpoint, Mode=OneWay}" />
                                                 </TextBlock>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -283,11 +283,11 @@
                             <StackPanel Margin="0,4">
                                 <TextBlock Text="{Binding DisplayName}" FontSize="12" FontWeight="SemiBold" />
                                 <TextBlock Style="{StaticResource Muted}">
-                                    <Run Text="{Binding TenantId}" />
+                                    <Run Text="{Binding TenantId, Mode=OneWay}" />
                                     <Run Text=" · " />
-                                    <Run Text="{Binding Auth.Mode}" />
+                                    <Run Text="{Binding Auth.Mode, Mode=OneWay}" />
                                     <Run Text=" · updated " />
-                                    <Run Text="{Binding UpdatedUtc, StringFormat=yyyy-MM-dd}" />
+                                    <Run Text="{Binding UpdatedUtc, StringFormat=yyyy-MM-dd, Mode=OneWay}" />
                                 </TextBlock>
                             </StackPanel>
                         </DataTemplate>

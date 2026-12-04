@@ -169,7 +169,7 @@ public class UiSmokeTests
                 // reachable from navigation.
                 var later = new ShellViewModel(workspace, pages, onboardingCompleted: true);
                 Assert.IsType<DashboardViewModel>(later.CurrentPage);
-                Assert.Equal("Dashboard", later.CurrentTitle);
+                Assert.Equal("Executive Dashboard", later.CurrentTitle);
                 Assert.Contains(later.Navigation, item => ReferenceEquals(item.Page, onboarding));
             });
         }
@@ -679,9 +679,23 @@ public class UiSmokeTests
             var texts = Texts(view);
             Assert.Contains("No assessment in this session", texts);
             Assert.Contains(texts, text => text.Contains("Assessments are read-only", StringComparison.Ordinal));
-            Assert.Contains("Security posture", texts);
-            Assert.Contains("Governance posture", texts);
-            Assert.Contains("Risk heatmap — open findings by module and severity", texts);
+
+            // The posture sections and the export action live in tabs, and a TabControl only lays
+            // out the selected tab, so select each one before asserting its content.
+            var tabs = Descendants<TabControl>(view).Single();
+            Assert.Equal(4, tabs.Items.Count);
+
+            tabs.SelectedIndex = 1;
+            Render(view);
+            Assert.Contains("Security posture", Texts(view));
+            Assert.Contains("Risk heatmap — open findings by module and severity", Texts(view));
+
+            tabs.SelectedIndex = 2;
+            Render(view);
+            Assert.Contains("Governance posture", Texts(view));
+
+            tabs.SelectedIndex = 3;
+            Render(view);
             Assert.Contains("Export portfolio (CSV)", Buttons(view));
 
             viewModel.RefreshCommand.Execute(null);

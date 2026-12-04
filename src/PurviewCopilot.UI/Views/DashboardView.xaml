@@ -171,11 +171,11 @@
                                                     <StackPanel Grid.Column="1">
                                                         <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
                                                         <TextBlock Style="{StaticResource Muted}" Margin="0,2,0,0">
-                                                            <Run Text="{Binding Id}" />
+                                                            <Run Text="{Binding Id, Mode=OneWay}" />
                                                             <Run Text=" · " />
-                                                            <Run Text="{Binding Status}" />
+                                                            <Run Text="{Binding Status, Mode=OneWay}" />
                                                             <Run Text=" · " />
-                                                            <Run Text="{Binding Severity}" />
+                                                            <Run Text="{Binding Severity, Mode=OneWay}" />
                                                         </TextBlock>
                                                     </StackPanel>
                                                 </Grid>

@@ -230,11 +230,11 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding SourceFile}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap">
-                                            <Run Text="{Binding ImportedUtc, StringFormat=u}" />
+                                            <Run Text="{Binding ImportedUtc, StringFormat=u, Mode=OneWay}" />
                                             <Run Text=" · " />
-                                            <Run Text="{Binding EventCount, StringFormat={}{0:N0} events}" />
+                                            <Run Text="{Binding EventCount, StringFormat={}{0:N0} events, Mode=OneWay}" />
                                             <Run Text=" · " />
-                                            <Run Text="{Binding FindingCount, StringFormat={}{0:N0} findings}" />
+                                            <Run Text="{Binding FindingCount, StringFormat={}{0:N0} findings, Mode=OneWay}" />
                                         </TextBlock>
                                         <TextBlock Text="{Binding MappingSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
                                     </StackPanel>

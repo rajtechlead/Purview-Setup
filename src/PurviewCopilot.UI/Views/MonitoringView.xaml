@@ -52,9 +52,9 @@
                                         <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
                                         <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0">
-                                            <Run Text="{Binding Severity}" />
+                                            <Run Text="{Binding Severity, Mode=OneWay}" />
                                             <Run Text=" · " />
-                                            <Run Text="{Binding AtUtc, StringFormat=yyyy-MM-dd HH:mm}" />
+                                            <Run Text="{Binding AtUtc, StringFormat=yyyy-MM-dd HH:mm, Mode=OneWay}" />
                                         </TextBlock>
                                     </StackPanel>
                                 </Grid>
@@ -107,9 +107,9 @@
                                     <TextBlock Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
                                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap">
                                         <Run Text="Baseline:" />
-                                        <Run Text="{Binding BaselineValue}" />
+                                        <Run Text="{Binding BaselineValue, Mode=OneWay}" />
                                         <Run Text=" → Current:" />
-                                        <Run Text="{Binding CurrentValue}" />
+                                        <Run Text="{Binding CurrentValue, Mode=OneWay}" />
                                     </TextBlock>
                                     <TextBlock Text="{Binding RecommendedAction}" FontSize="12" TextWrapping="Wrap"
                                                Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0" />

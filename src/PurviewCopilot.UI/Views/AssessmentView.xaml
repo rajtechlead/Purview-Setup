@@ -77,11 +77,11 @@
                                     <StackPanel>
                                         <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
                                         <TextBlock Style="{StaticResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap">
-                                            <Run Text="{Binding Priority}" />
+                                            <Run Text="{Binding Priority, Mode=OneWay}" />
                                             <Run Text=" · " />
-                                            <Run Text="{Binding Effort}" />
+                                            <Run Text="{Binding Effort, Mode=OneWay}" />
                                             <Run Text=" effort · " />
-                                            <Run Text="{Binding ChangeRisk}" />
+                                            <Run Text="{Binding ChangeRisk, Mode=OneWay}" />
                                         </TextBlock>
                                     </StackPanel>
                                 </Border>
