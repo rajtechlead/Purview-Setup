@@ -14,5 +14,14 @@
     <ProjectReference Include="..\..\src\PurviewCopilot.Domain\PurviewCopilot.Domain.csproj" />
     <ProjectReference Include="..\..\src\PurviewCopilot.Application\PurviewCopilot.Application.csproj" />
     <ProjectReference Include="..\..\src\PurviewCopilot.Infrastructure\PurviewCopilot.Infrastructure.csproj" />
+    <!--
+      ABT-01 asks for a view-model assertion for the About page. The UI assembly targets WPF, which
+      cannot load on this host, so the three WPF-free sources AboutViewModel needs are compiled into
+      this test assembly as links. They are still the product files, not copies; adding a WPF type
+      to any of them will fail this build instead of silently going untested.
+    -->
+    <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\AboutViewModel.cs" Link="Linked\AboutViewModel.cs" />
+    <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\PageViewModel.cs" Link="Linked\PageViewModel.cs" />
+    <Compile Include="..\..\src\PurviewCopilot.UI\Mvvm\ObservableObject.cs" Link="Linked\ObservableObject.cs" />
   </ItemGroup>
 </Project>

@@ -20,8 +20,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Thirteen disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 160 requirements (103 Tested, 15 Implemented, 25 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 604 tests / 600 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 160 requirements (104 Tested, 14 Implemented, 25 Simulated, 8 Partial,
+  8 Unsupported, 1 Blocked); 605 tests / 601 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -390,6 +390,15 @@ and move `INS-07` to Tested. Do not claim this from Linux.
 
 ## Latest UI hardening (4 December 2026)
 
+- **ABT-01 now has executed proof.** `AboutViewModelTests` instantiates the real `AboutViewModel`
+  and asserts the product name, Raj Raja, Belle-Raja Corp, the contact address, version, platform
+  line, support disclaimer, legal draft notice and build line. The WPF UI assembly cannot load on
+  this host, so the three WPF-free sources it needs (`AboutViewModel`, `PageViewModel`,
+  `ObservableObject`) are compiled into the desktop test assembly as links to the product files;
+  adding a WPF type to any of them fails that build instead of going untested. ABT-01 moves to
+  Tested (TE-173); rendering the About page is still the external Windows gap. Desktop tests are
+  now 605 total / 601 pass / 4 Windows-only skipped, and the smoke count stays 16.
+
 - **Assessment module rows open Help.** Every finding row now renders the same Learn button as
   the dashboard module rows: it asks `NavigationService` for Help with that finding's module
   preselected. `AssessmentPageRendersAndRunsTheSampleTenant` gained assertions for the rendered
@@ -398,7 +407,7 @@ and move `INS-07` to Tested. Do not claim this from Linux.
   (`PageRequested`, `Open`): nothing called it, and the shell now only carries the module-to-Help
   event. `ShowModuleHelpAsync` reports a failed page refresh on the shell status instead of
   letting the discarded task throw, and `HelpViewModel.ShowModule` no longer returns an unused
-  flag. Desktop tests stay 550/546/4 and the smoke count stays 16.
+  flag. Desktop tests stay 551/547/4 and the smoke count stays 16.
 
 - **Deployment mode switches and refreshes keep their state.** A plan build is stamped with the
   mode it started for; a mode switch invalidates it, and only the last build in flight clears
