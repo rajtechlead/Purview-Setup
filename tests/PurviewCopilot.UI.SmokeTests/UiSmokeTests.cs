@@ -114,10 +114,25 @@ public class UiSmokeTests
     /// <summary>Every non-empty TextBlock text in the rendered visual tree, trimmed.</summary>
     private static List<string> Texts(DependencyObject root) =>
         Descendants<TextBlock>(root)
+            .Where(IsInVisibleBranch)
             .Select(InlineText)
             .Where(text => !string.IsNullOrWhiteSpace(text))
             .Select(text => text.Trim())
             .ToList();
+
+    /// <summary>
+    /// Whether the element and every ancestor are Visible. A collapsed branch stays in the visual
+    /// tree, so walking it would count text the operator cannot see.
+    /// </summary>
+    private static bool IsInVisibleBranch(DependencyObject node)
+    {
+        for (var current = node; current is not null; current = VisualTreeHelper.GetParent(current))
+        {
+            if (current is UIElement element && element.Visibility != Visibility.Visible) return false;
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// The visible text of a TextBlock. A block built from Run inlines does not reliably expose its
