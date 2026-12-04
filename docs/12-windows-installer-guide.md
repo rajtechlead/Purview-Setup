@@ -118,17 +118,11 @@ command is the setup EXE with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`; detect
 registered product version or `%LOCALAPPDATA%\Programs\Purview Deployment & Governance
 Assistant\PurviewGovernanceCopilot.exe`.
 
-## 8. Optional code signing
+## 8. Code signing
 
-Authenticode signing is not required to build or test this MVP. When an approved certificate or
-signing service is available:
-
-```powershell
-.\installer\build.ps1 -Version 1.0.0 -SigningCertificate C:\secure\publisher.pfx
-```
-
-The script signs the application executable before packaging and the setup afterwards, using a
-timestamp server. A self-signed certificate is for controlled development tests only.
+Code signing is not part of this product (owner decision D-08). `installer/build.ps1` has no
+signing switch; the setup and executable ship unsigned with a SHA-256 file, and the release
+claim rests on the SBOM and provenance. Windows may show **Unknown Publisher** on install.
 
 **Entra app-only authentication is separate.** Its certificate, permissions, admin consent,
 rotation and client-secret fallback are unchanged by Windows code signing.

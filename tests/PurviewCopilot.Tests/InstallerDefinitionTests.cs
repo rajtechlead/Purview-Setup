@@ -46,7 +46,7 @@ public class InstallerDefinitionTests
     }
 
     [Fact]
-    public void BuildScriptProducesOnlyTheExeSetupAndTreatsSigningAsOptional()
+    public void BuildScriptProducesOnlyTheExeSetupWithoutSigning()
     {
         var script = Read("installer", "build.ps1");
 
@@ -54,7 +54,8 @@ public class InstallerDefinitionTests
         Assert.Contains("--self-contained true", script, StringComparison.Ordinal);
         Assert.Contains("Purview-Deployment-Governance-Assistant-Setup.exe", script, StringComparison.Ordinal);
         Assert.Contains("Get-FileHash", script, StringComparison.Ordinal);
-        Assert.Contains("if ($SigningCertificate)", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("SigningCertificate", script, StringComparison.Ordinal);
+        Assert.DoesNotContain("signtool", script, StringComparison.Ordinal);
     }
 
     [Fact]

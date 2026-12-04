@@ -22,7 +22,7 @@ dotnet publish src/PurviewCopilot.UI -c Release -r win-x64 --self-contained true
 
 Output: `artifacts/publish/PurviewGovernanceCopilot.exe` plus the .NET runtime payload.
 
-For a one-command publish + EXE setup + checksum, run `powershell -File installer/build.ps1 -Version 1.0.0`. Add `-SigningCertificate <pfx>` to sign the executable and setup when an approved certificate is available. No legacy package format is produced.
+For a one-command publish + EXE setup + checksum, run `powershell -File installer/build.ps1 -Version 1.0.0`. Releases are unsigned by owner decision D-08; the SHA-256 and SBOM/provenance are the integrity evidence. No legacy package format is produced.
 
 ## 3. Entra app registration and authentication provisioning
 
@@ -82,7 +82,7 @@ shortcuts, offers an unchecked desktop shortcut and registers a normal Windows u
 elevation is required.
 
 See [the Windows installer guide](12-windows-installer-guide.md) for prerequisites, silent
-switches, verification, upgrade/uninstall and signing.
+switches, verification and upgrade/uninstall.
 
 ### Intune (Win32 app)
 

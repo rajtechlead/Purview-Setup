@@ -147,9 +147,8 @@ jobs:
             dist/Purview-Deployment-Governance-Assistant-Setup.exe.sha256
           retention-days: 14
 
-      # Authenticode signing is optional for this MVP. When an organisation supplies a
-      # certificate, pass -SigningCertificate to installer/build.ps1; never describe an
-      # unsigned setup as publisher-verified.
+      # Code signing is waived by owner decision D-08. Never describe an unsigned setup as
+      # publisher-verified; the hash and provenance are the integrity evidence.
 
   release:
     name: Publish release assets with hashes and provenance

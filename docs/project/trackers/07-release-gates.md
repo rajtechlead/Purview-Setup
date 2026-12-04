@@ -9,7 +9,7 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 | G1 | Clean Release build | Domain, Application and Infrastructure build on .NET 10; the WPF app and Inno Setup EXE require a Windows agent | **Pass** (Windows WPF build not run here) |
 | G2 | All tests pass | 601 pass, 4 Windows-only skipped, 0 fail (547 desktop + 54 service); 16 WPF smoke tests passed on the Windows runner in ui-smoke run 6 (2026-12-04, 16/16) | **Pass** — the local suite and the executed Windows smoke suite are green |
 | G3 | No unresolved critical or high security issue | `dotnet list package --vulnerable` clean; NuGet advisories fail the build | **Pass** |
-| G4 | Every requirement maps to code and reproducible proof | 160 tracked; 105 Tested, 14 Implemented, 24 Simulated, 8 Partial, 8 Unsupported, 1 Blocked | **Open** — Simulated/Partial cannot be counted as done |
+| G4 | Every requirement maps to code and reproducible proof | 160 tracked; 106 Tested, 14 Implemented, 24 Simulated, 6 Partial, 9 Unsupported, 1 Blocked | **Open** — Simulated/Partial cannot be counted as done |
 | G5 | Entra SSO and multi-client tenant-isolated approvals | Service, migration-created store, server RBAC, tenant-isolated approvals, audit and a typed client are tested over HTTP; the WPF screens are not bound to the client and Entra SSO is absent | **Open** (`SRV-07`, `IDN-01`) |
 | G6 | Certificate-first provisioning, 12-month defaults, rotation and consent hand-off | Certificate-first with a 12-month default, 30-day warning, ordered overlap rotation and a tenant-specific admin-consent hand-off link are tested; the live grant still needs a tenant | **Pass, simulated only** |
 | G7 | Production writes cannot bypass approval, backup, simulation and revalidation | Fail-closed executor plus gate tests; approvals bind to the plan hash, expire after seven days, refuse self-approval and repeat stage approvals, require a configurable quorum of distinct approvers, name irreversible operations and block them until risk acceptance, and execution is blocked unless a fresh drift recheck matches the approved fingerprint | **Pass, simulated only** |
@@ -17,7 +17,7 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 | G9 | AI failover, dashboards and advertised exports work | `AuditChainAndHealthTests`, `DashboardAnalyticsTests`, `OfficeReportTests`, `ReportTypeTests` | **Pass** |
 | G10 | Current Windows matrix and a self-contained installer that builds, validates, upgrades and uninstalls | EXE setup definition and the CI build steps are in place but have never run; the setup is unsigned and has not been compiled, installed, upgraded or uninstalled here | **Open** |
 | G11 | Documentation covers user, admin, security, API, permissions, operations, troubleshooting, build and install | Guides exist; API specification is consumed-surface only; no accessibility review | **Open** |
-| G12 | Signed release with SBOM and provenance | CycloneDX SBOM and a hash/commit provenance manifest are defined in the CI workflow, but no run has produced or published them; no code-signing certificate, so nothing is signed and provenance is not attested | **Fail** (`SEC-11` only) |
+| G12 | Release with SBOM and provenance (code signing waived by owner decision D-08) | CycloneDX SBOM and a hash/commit provenance manifest are defined in the CI workflow, but the manual job has not run, so no artifact or attestation exists | **Fail** (`SEC-17`) |
 | G13 | Live verification on a pilot tenant | No tenant, certificate, vault or paid API key available | **Fail** (`R-01`) |
 
 ## Gate detail
@@ -27,7 +27,7 @@ claim or a successful compile alone. Reviewed 27 November 2026.
 - Threat model and OWASP/ASVS/CIS/SSDF mapping: `docs/03`, `docs/10`.
 - Secret handling: provider keys from environment, lab client secret DPAPI-protected, no secret in
   logs; audit log hash-chained and verifiable.
-- Open: Authenticode signing, SBOM, plugin manifests, accessibility review.
+- Open: SBOM/provenance publication (SEC-17), plugin manifests, accessibility review. Code signing is waived (D-08).
 
 ### Installer
 

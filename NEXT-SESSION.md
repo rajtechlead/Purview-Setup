@@ -18,7 +18,14 @@
 - **The workflow was trimmed afterwards** to restore and build only the smoke project (its UI
   project reference brings the other layers). That trimmed definition has not itself been
   dispatched; the passing facts above come from the earlier, untrimmed workflow.
-- **`GOV-01` promoted to Tested** on that executed page evidence (105 Tested, 24 Simulated).
+- **`GOV-01` promoted to Tested** on that executed page evidence.
+- **Owner decisions D-06 to D-16 recorded.** ARC-01 is superseded by .NET 10 and moves to
+  Unsupported; CHG-05 closes as gate-only and moves to Tested; code signing is waived and its
+  hooks are being removed; Windows runs on the owner's host via Bottles/Wine (this sandbox has no
+  KVM or privilege escalation); the commercial tenant consents once through `/adminconsent`; the
+  Graph SDK, WAM SSO, live apply, desktop/service wiring, one manual `ci` run and independent review
+  are scheduled. Current counts: 106 Tested, 14 Implemented, 24 Simulated, 6 Partial, 9 Unsupported,
+  1 Blocked.
 
 ## Completed
 
@@ -37,8 +44,8 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Thirteen disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 160 requirements (105 Tested, 14 Implemented, 24 Simulated, 8 Partial,
-  8 Unsupported, 1 Blocked); 605 tests / 601 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 160 requirements (106 Tested, 14 Implemented, 24 Simulated, 6 Partial,
+  9 Unsupported, 1 Blocked); 605 tests / 601 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -121,9 +128,8 @@
 - **CHG-05 import hardening.** `ConfigurationPackage.Import` now treats a package as untrusted:
   any `Delete` operation is forced destructive and irreversible unless the package explicitly
   labels it `Restorable`, so omitting flags cannot hide a delete from the risk-acceptance gate.
-  `DeploymentScriptTests` grew to 13 (TE-171). CHG-05 stays Partial: the catalog still declares no
-  destructive remediation, so closure needs a real non-restorable live-tenant operation or an
-  owner decision that it remains gate-only.
+  `DeploymentScriptTests` grew to 13 (TE-171). CHG-05 was Partial at that point; owner decision D-07
+  later accepted the gate-only design and moved it to Tested.
 
 - **IDN-02 claim mapping added.** `UserRoleClaims` maps Entra app-role claim values to the seven
   desktop roles case-insensitively, accepts the legacy `Administrator` alias, builds `TenantAccess`
@@ -352,7 +358,7 @@
   remediation is protective configuration (enable encryption, add a review stage, create a hold or a
   retention policy), and `DLM-01` was even emitted as a `Delete`. `REC-04` stays a normal control.
   The catalog now produces only reversible/restorable, non-destructive operations (TE-147); a real
-  destructive operation needs a live tenant, so CHG-05 is Partial again.
+  destructive operation needs a live tenant, so CHG-05 was Partial again until decision D-07 closed it as gate-only.
 
 - **Accessibility reviewed and guarded (UX-07).** All 61 text boxes and combo boxes now carry
   accessible names, template buttons are labelled by their own text, and the danger red meets WCAG

@@ -123,7 +123,7 @@ Out of scope: physical access, compromised administrator account, malicious Micr
 | Dependency management | 13 direct NuGet references, all pinned to exact versions; `dotnet list package --vulnerable --include-transitive` gates CI |
 | Static analysis | .NET analyzers enabled (`AnalysisLevel=latest`); warnings surfaced in build |
 | Secrets management | Environment variables (providers), Windows store (cert), no secrets in git; `.gitignore` blocks `.env`/PFX |
-| Code signing | **Not configured** — CI has a placeholder step; production releases must be signed |
+| Code signing | **Waived** — owner decision D-08; releases ship SHA-256, SBOM and provenance and are labelled unsigned |
 | Secure update | Per-user EXE setup with data-preserving upgrade; no self-updater (gap S-05) |
 
 ### OWASP Top 10 (2021)
@@ -166,7 +166,7 @@ CIS 3.13 (data protection), 4.1 (secure configuration), 5.4 (restrict admin priv
 | S-02 | Low | Assessment, plan, approval and backup payloads are DPAPI-encrypted at rest; SQLite pages, tenant ids, timestamps, scores and the audit log remain plaintext | Add SQLCipher page encryption (or move evidence to a protected location) and encrypt the audit detail column without breaking the hash chain |
 | S-03 | Medium | Gemini requires the API key in the query string | Prefer header-based auth if Google adds it; redact URLs in logs |
 | S-04 | Medium | Client-secret mode stores the secret in the local DB | Restrict to lab builds or move to DPAPI-protected storage |
-| S-05 | Medium | No signed binaries or signed update channel | Configure Authenticode in CI and publish checksums |
+| S-05 | Low | No signed binaries (waived by owner decision D-08) | Publish checksums and SBOM/provenance; label artifacts unsigned |
 | S-06 | Low | Health checks exist on providers but are not consulted by the failover loop | Add pre-flight health probing with a circuit breaker |
 | S-07 | Low | Regular-expression PII detection can miss context-dependent identifiers | Add optional Microsoft Presidio-style local model later |
 | S-08 | Low | Local DB is user-writable, so approval history is not tamper-evident | Add hash-chaining of audit entries |

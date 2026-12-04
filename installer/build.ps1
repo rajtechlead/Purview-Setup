@@ -3,8 +3,8 @@
     Builds the Windows EXE setup package for Purview Deployment & Governance Assistant.
 
 .DESCRIPTION
-    Publishes the WPF application, optionally signs the executable and setup package, then
-    compiles installer/PurviewDeploymentGovernanceAssistant.iss with Inno Setup 6.
+    Publishes the WPF application, then compiles installer/PurviewDeploymentGovernanceAssistant.iss
+    with Inno Setup 6. Code signing is not part of the release (owner decision D-08).
     The installer is per-user and installs to %LOCALAPPDATA%\Programs. User data lives in
     %LOCALAPPDATA%\PurviewGovernanceCopilot and is preserved on upgrade and uninstall.
     No other package format is produced by this script.
@@ -14,9 +14,6 @@
 
 .PARAMETER Version
     Four-part product version without a leading v. Default 1.0.0.
-
-.PARAMETER SigningCertificate
-    Optional path to a PFX. Signing is never required to build an installer.
 
 .PARAMETER InnoSetupPath
     Optional path to ISCC.exe. Defaults to INNO_SETUP_HOME or Program Files (x86)\Inno Setup 6.
@@ -28,7 +25,6 @@
 param(
     [string]$Configuration = 'Release',
     [string]$Version = '1.0.0',
-    [string]$SigningCertificate,
     [string]$InnoSetupPath
 )
 
@@ -66,16 +62,6 @@ if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 $exe = Join-Path $publishDir 'PurviewGovernanceCopilot.exe'
 if (-not (Test-Path $exe)) { throw "Published executable was not found at '$exe'." }
 
-if ($SigningCertificate) {
-    $signtool = Get-Command signtool.exe -ErrorAction SilentlyContinue
-    if (-not $signtool) { throw 'signtool.exe not found. Install the Windows SDK or omit -SigningCertificate.' }
-
-    Write-Host 'Signing application executable...' -ForegroundColor Cyan
-    & $signtool.Source sign /fd SHA256 /f $SigningCertificate `
-        /tr http://timestamp.digicert.com /td SHA256 $exe
-    if ($LASTEXITCODE -ne 0) { throw 'Executable signing failed.' }
-}
-
 Write-Host 'Compiling EXE installer with Inno Setup...' -ForegroundColor Cyan
 & $InnoSetupPath "/DMyAppVersion=$Version" `
     (Join-Path $PSScriptRoot 'PurviewDeploymentGovernanceAssistant.iss')
@@ -83,13 +69,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Inno Setup compilation failed.' }
 
 $installer = Join-Path $dist 'Purview-Deployment-Governance-Assistant-Setup.exe'
 if (-not (Test-Path $installer)) { throw "Installer was not produced at '$installer'." }
-
-if ($SigningCertificate) {
-    Write-Host 'Signing setup package...' -ForegroundColor Cyan
-    & (Get-Command signtool.exe).Source sign /fd SHA256 /f $SigningCertificate `
-        /tr http://timestamp.digicert.com /td SHA256 $installer
-    if ($LASTEXITCODE -ne 0) { throw 'Installer signing failed.' }
-}
 
 $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText("$installer.sha256", "$hash  $(Split-Path $installer -Leaf)`n", [Text.Encoding]::ASCII)
