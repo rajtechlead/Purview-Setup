@@ -788,7 +788,9 @@ public class UiSmokeTests
             var texts = Texts(view);
             var buttons = Buttons(view);
             Assert.Contains("Phased production deployment", texts);
-            Assert.Contains("Brownfield debt", texts);
+            // With no brownfield findings yet the section is collapsed, so its header must be absent.
+            Assert.False(viewModel.BrownfieldVisible);
+            Assert.DoesNotContain("Brownfield debt", texts);
             Assert.Contains(texts, text => text.Contains("High and critical items are preselected", StringComparison.Ordinal));
             Assert.Contains("Build change plan", buttons);
             Assert.Contains("Simulate (what-if)", buttons);
