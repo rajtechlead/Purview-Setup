@@ -99,6 +99,18 @@ public class UiSmokeTests
         return found;
     }
 
+    /// <summary>Every Hyperlink in the rendered tree, so a clickable row can be checked directly.</summary>
+    private static List<Hyperlink> Links(DependencyObject root) =>
+        Descendants<TextBlock>(root).SelectMany(block => block.Inlines.OfType<Hyperlink>()).ToList();
+
+    /// <summary>
+    /// Runs the dispatcher until the condition holds, re-applying layout each tick. Item containers,
+    /// bindings and the layout queue update at dispatcher priorities, so asserting straight after
+    /// <see cref="Render"/> can observe the previous frame on a slower Windows agent.
+    /// </summary>
+    private static void PumpUntilRendered(FrameworkElement view, Func<bool> condition, string failure) =>
+        PumpUntil(condition, failure, view.UpdateLayout);
+
     /// <summary>Every non-empty TextBlock text in the rendered visual tree, trimmed.</summary>
     private static List<string> Texts(DependencyObject root) =>
         Descendants<TextBlock>(root)
@@ -317,6 +329,16 @@ public class UiSmokeTests
                 Assert.StartsWith("https://learn.microsoft.com/", reference.Url, StringComparison.Ordinal));
             Assert.Null(viewModel.ReferenceScopeNote);
 
+            // Bindings and generated item containers settle on the dispatcher, not inside
+            // Render, so wait for the rendered rows before asserting their text or commands.
+            PumpUntilRendered(
+                view,
+                () => Links(view).Count == viewModel.References.Count &&
+                      Links(view).All(link => ReferenceEquals(link.Command, viewModel.OpenReferenceCommand) &&
+                                               link.CommandParameter is string url &&
+                                               url.StartsWith("https://learn.microsoft.com/", StringComparison.Ordinal)),
+                "The Help reference links were not bound to the page command and their URLs.");
+
             // The rendered page: heading, a reference title, its category/type/status line and the
             // verified date, all inside blocks whose text is assembled from Run inlines.
             var texts = Texts(view);
@@ -325,14 +347,13 @@ public class UiSmokeTests
             Assert.Contains(texts, text => text.Contains($"{topicCategory} · Platform · Overview · Current · verified ", StringComparison.Ordinal));
             Assert.Contains(texts, text => text.Contains(viewModel.References[0].VerifiedText, StringComparison.Ordinal));
 
-            // Clickable: one Hyperlink per reference, wired to a command and the reference URL.
-            var links = Descendants<TextBlock>(view)
-                .SelectMany(block => block.Inlines.OfType<Hyperlink>())
-                .ToList();
+            // Clickable: one Hyperlink per reference, wired to a command and the reference URL. The
+            // command is bound straight to the row's DataContext, not found by walking up to the
+            // UserControl, so this asserts identity rather than merely a non-null value.
+            var links = Links(view);
             Assert.Equal(viewModel.References.Count, links.Count);
             Assert.All(links, link =>
             {
-                // Bound straight to the row's DataContext, not found by walking up to the UserControl.
                 Assert.Same(viewModel.OpenReferenceCommand, link.Command);
                 Assert.StartsWith("https://learn.microsoft.com/", link.CommandParameter as string, StringComparison.Ordinal);
             });
@@ -340,6 +361,12 @@ public class UiSmokeTests
             // Selecting another topic re-scopes the list to that category.
             viewModel.Selected = viewModel.Filtered.First(topic => topic.Category == "Compliance");
             Render(view);
+            PumpUntilRendered(
+                view,
+                () => viewModel.References.Count > 0 &&
+                      viewModel.References.All(reference => reference.Category == "Compliance") &&
+                      Links(view).Count == viewModel.References.Count,
+                "The Help links did not re-scope to the Compliance category.");
             Assert.All(viewModel.References, reference =>
                 Assert.Equal("Compliance", reference.Category, ignoreCase: true));
             Assert.Contains(viewModel.References, reference => reference.Url.EndsWith("/audit-search", StringComparison.Ordinal));
@@ -351,7 +378,11 @@ public class UiSmokeTests
             Assert.Equal(
                 "No Microsoft Learn links are filed under Glossary, so the whole catalogue is shown.",
                 viewModel.ReferenceScopeNote);
-            Assert.Contains(Texts(view), text => text.Contains(viewModel.ReferenceScopeNote!, StringComparison.Ordinal));
+            PumpUntilRendered(
+                view,
+                () => Texts(view).Any(text => text.Contains(viewModel.ReferenceScopeNote!, StringComparison.Ordinal)) &&
+                      Links(view).Count == LearnReferenceCatalog.All.Count,
+                "The fallback note or the full catalogue did not render.");
 
             // Search spans every field, and wins over the category scope when the category has no match.
             viewModel.Search = "graph/permissions-reference";
@@ -359,15 +390,20 @@ public class UiSmokeTests
             Assert.Single(viewModel.References);
             Assert.Equal("Reference", viewModel.References[0].Type);
             Assert.Equal("Graph", viewModel.References[0].Category);
+            PumpUntilRendered(
+                view,
+                () => Links(view).Count == 1 &&
+                      Texts(view).Any(text => text.Contains("Microsoft Graph permissions reference", StringComparison.Ordinal)),
+                "The Help search did not narrow the rendered list to the Graph reference.");
             texts = Texts(view);
             Assert.Contains(texts, text => text.Contains("Microsoft Graph permissions reference", StringComparison.Ordinal));
             Assert.DoesNotContain(texts, text => text.Contains("Learn about insider risk management", StringComparison.Ordinal));
-            Assert.Single(Descendants<TextBlock>(view).SelectMany(block => block.Inlines.OfType<Hyperlink>()));
 
             viewModel.Search = "no-such-reference-xyz";
             Render(view);
             Assert.Empty(viewModel.References);
-            Assert.Empty(Descendants<TextBlock>(view).SelectMany(block => block.Inlines.OfType<Hyperlink>()));
+            PumpUntilRendered(view, () => Links(view).Count == 0, "The Help list did not empty for a no-match search.");
+            Assert.Empty(Links(view));
         });
     }
 
@@ -390,30 +426,46 @@ public class UiSmokeTests
             var picker = Descendants<ComboBox>(view).FirstOrDefault(combo =>
                 System.Windows.Automation.AutomationProperties.GetName(combo) == "Reference module");
             Assert.NotNull(picker);
-            Assert.Equal(HelpViewModel.AllModules, picker!.SelectedItem as string);
+
+            // SelectedItem is set by a binding, so it can lag the very first layout pass.
+            PumpUntilRendered(
+                view,
+                () => picker!.SelectedItem as string == HelpViewModel.AllModules,
+                $"The module picker did not show All modules (selected: {picker!.SelectedItem ?? "null"}).");
 
             var scopedToTopic = viewModel.References.Select(reference => reference.Url).ToList();
             Assert.All(viewModel.References, reference =>
                 Assert.Equal(viewModel.Selected!.Category, reference.Category, ignoreCase: true));
 
-            // Selecting a module re-filters the list to that module's official links.
+            // Selecting a module re-filters the list to that module's official links. The picker and
+            // the generated rows update on the dispatcher, so wait for both instead of one layout pass.
             viewModel.SelectedModule = "DataLossPrevention";
             Render(view);
+            PumpUntilRendered(
+                view,
+                () => viewModel.References.Count > 0 &&
+                      viewModel.References.All(reference => reference.Module == "DataLossPrevention") &&
+                      picker.SelectedItem as string == "DataLossPrevention" &&
+                      Links(view).Count == viewModel.References.Count &&
+                      Texts(view).Any(text => text.Contains("Learn about data loss prevention", StringComparison.Ordinal)),
+                $"The module picker did not re-filter Help (selected: {picker.SelectedItem ?? "null"}).");
             Assert.NotEmpty(viewModel.References);
             Assert.All(viewModel.References, reference => Assert.Equal("DataLossPrevention", reference.Module));
             Assert.NotEqual(scopedToTopic, viewModel.References.Select(reference => reference.Url).ToList());
-            Assert.Equal("DataLossPrevention", picker.SelectedItem as string);
 
             var texts = Texts(view);
-            Assert.Contains(texts, text => text.Contains("Learn about data loss prevention", StringComparison.Ordinal));
             Assert.DoesNotContain(texts, text => text.Contains("Microsoft Purview data map", StringComparison.Ordinal));
-            Assert.Equal(
-                viewModel.References.Count,
-                Descendants<TextBlock>(view).SelectMany(block => block.Inlines.OfType<Hyperlink>()).Count());
+            Assert.All(Links(view), link => Assert.Same(viewModel.OpenReferenceCommand, link.Command));
 
             // Returning to "All modules" restores the topic category scope.
             viewModel.SelectedModule = HelpViewModel.AllModules;
             Render(view);
+            PumpUntilRendered(
+                view,
+                () => picker.SelectedItem as string == HelpViewModel.AllModules &&
+                      viewModel.References.All(reference =>
+                          string.Equals(reference.Category, viewModel.Selected!.Category, StringComparison.OrdinalIgnoreCase)),
+                "The module picker did not restore the topic category scope.");
             Assert.All(viewModel.References, reference =>
                 Assert.Equal(viewModel.Selected!.Category, reference.Category, ignoreCase: true));
         });
@@ -583,14 +635,22 @@ public class UiSmokeTests
     }
 
     /// <summary>Runs the dispatcher until an asynchronous command has settled.</summary>
-    private static void PumpUntil(Func<bool> condition, string failure)
+    private static void PumpUntil(Func<bool> condition, string failure, Action? settle = null)
     {
+        // Settle once before the very first check so a wake-up that arrives between the render and
+        // the timer's first tick cannot report the previous frame.
+        bool Ready()
+        {
+            settle?.Invoke();
+            return condition();
+        }
+
         var deadline = DateTime.UtcNow.AddSeconds(15);
         var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(25) };
         var frame = new DispatcherFrame();
         timer.Tick += (_, _) =>
         {
-            if (condition() || DateTime.UtcNow >= deadline) frame.Continue = false;
+            if (Ready() || DateTime.UtcNow >= deadline) frame.Continue = false;
         };
         timer.Start();
         try
@@ -602,7 +662,9 @@ public class UiSmokeTests
             timer.Stop();
         }
 
-        Assert.True(condition(), failure);
+        // Run the same settle step as the timer ticks, so a condition that depends on layout is
+        // judged against the final pass rather than the last tick's frame.
+        Assert.True(Ready(), failure);
     }
 
     [WindowsUiFact]
