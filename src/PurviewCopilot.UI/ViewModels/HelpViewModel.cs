@@ -95,7 +95,7 @@ public sealed class HelpViewModel : PageViewModel
     }
 
     /// <summary>Surrounding whitespace in the search box is not significant to any filter.</summary>
-    private string NormalizedSearch => Search?.Trim();
+    private string NormalizedSearch => Search.Trim();
 
     public void ApplyFilter()
     {
