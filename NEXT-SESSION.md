@@ -3,6 +3,20 @@
 **Date:** 2026-11-30. **Branch:** `main`. **Baseline:** `1ca89cd`.
 **State:** buildable, tests green; all work below is committed.
 
+## 4 December 2026 — Windows smoke suite executed
+
+- **`ui-smoke` run 6 passed 16/16 Windows WPF facts** (run `47439660579`, `main` @ `12aa0e8`, GitHub
+  windows-2025 runner .NET 10.0.404, TRX artifact `ui-smoke-results`). Every page laid out with its
+  real view model and its commands ran; Help search, the module picker, Learn links, onboarding
+  walkthrough/offline run, settings save, dashboard refresh and tabs, and the sample assessment all
+  have executed evidence. TE-161, TE-164, TE-166, TE-167, TE-168 and the new TE-174 record it.
+- **The run found real defects the Linux build could not:** `Run.Text` binds two-way by default, so
+  every `Run Text="{Binding ...}"` against read-only view-model properties threw
+  `XamlParseException` at layout; `ProgressBar.Value` and the read-only disclaimer `TextBox` had the
+  same problem. All are now `Mode=OneWay`. The Help search now trims surrounding whitespace. The
+  smoke helper counts only visible text, so collapsed sections no longer pass assertions.
+- **`GOV-01` promoted to Tested** on that executed page evidence (105 Tested, 24 Simulated).
+
 ## Completed
 
 - **Product-owner decisions applied.** Product is **Purview Deployment & Governance Assistant**,
@@ -20,7 +34,7 @@
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Thirteen disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 160 requirements (104 Tested, 14 Implemented, 25 Simulated, 8 Partial,
+- **Trackers reconciled:** 160 requirements (105 Tested, 14 Implemented, 24 Simulated, 8 Partial,
   8 Unsupported, 1 Blocked); 605 tests / 601 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
@@ -362,7 +376,7 @@
   so all 16 smoke tests remain unexecuted. The standalone workflow also restores and builds the
   smoke project itself before its `--no-build` test step: the project is outside the solution, so
   the solution build never produced its binaries and the first dispatch would have failed. Its
-  YAML was inspected by hand only; it has not been dispatched. GOV-01 stays Simulated until that step is green on a real Windows run;
+  That step is now green: ui-smoke run 6 passed 16/16 on a real Windows runner, so GOV-01 is Tested.
   MON-05 is now Tested on its offline-analysis criterion, with the unrendered page recorded as the
   external UI gap (see the first incomplete task). The other pages have no own status row, so this is
   rendering evidence only.
