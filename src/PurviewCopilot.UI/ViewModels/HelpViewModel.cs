@@ -11,6 +11,7 @@ public sealed class HelpViewModel : PageViewModel
     private string _search = string.Empty;
     private string _selectedModule = AllModules;
     private HelpTopic? _selected;
+    private string? _referenceScopeNote;
 
     public const string AllModules = "All modules";
 
@@ -31,6 +32,17 @@ public sealed class HelpViewModel : PageViewModel
     public ObservableCollection<LearnReferenceRow> References { get; } = new();
 
     public ICommand OpenReferenceCommand { get; }
+
+    /// <summary>
+    /// Shown above the list when the selected topic's category has no links and the whole
+    /// catalogue is displayed instead, so unrelated references are explained rather than confusing.
+    /// Null when the list really is scoped.
+    /// </summary>
+    public string? ReferenceScopeNote
+    {
+        get => _referenceScopeNote;
+        private set => SetProperty(ref _referenceScopeNote, value);
+    }
 
     /// <summary>Every assessed module that has Learn links, plus the unfiltered option.</summary>
     public ObservableCollection<string> Modules { get; } = new();
@@ -120,9 +132,17 @@ public sealed class HelpViewModel : PageViewModel
     private void ApplyReferences()
     {
         var module = SelectedModule == AllModules ? null : SelectedModule;
+        var category = Selected?.Category;
+        var matches = LearnReferenceCatalog.Filter(Search, module);
+        var categoryHasLinks = category is not null && matches.Any(reference =>
+            string.Equals(reference.Category, category, StringComparison.OrdinalIgnoreCase));
+
+        ReferenceScopeNote = category is not null && matches.Count > 0 && !categoryHasLinks
+            ? $"No Microsoft Learn links are filed under {category}, so the whole catalogue is shown."
+            : null;
 
         References.Clear();
-        foreach (var reference in LearnReferenceCatalog.ForTopic(Selected?.Category, Search, module))
+        foreach (var reference in LearnReferenceCatalog.ForTopic(category, Search, module))
         {
             References.Add(new LearnReferenceRow(reference, OpenReferenceCommand));
         }

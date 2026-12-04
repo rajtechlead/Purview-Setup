@@ -315,6 +315,7 @@ public class UiSmokeTests
                 Assert.Equal(topicCategory, reference.Category, ignoreCase: true));
             Assert.All(viewModel.References, reference =>
                 Assert.StartsWith("https://learn.microsoft.com/", reference.Url, StringComparison.Ordinal));
+            Assert.Null(viewModel.ReferenceScopeNote);
 
             // The rendered page: heading, a reference title, its category/type/status line and the
             // verified date, all inside blocks whose text is assembled from Run inlines.
@@ -343,10 +344,14 @@ public class UiSmokeTests
                 Assert.Equal("Compliance", reference.Category, ignoreCase: true));
             Assert.Contains(viewModel.References, reference => reference.Url.EndsWith("/audit-search", StringComparison.Ordinal));
 
-            // A topic with no matching category falls back to the whole catalogue.
+            // A topic with no matching category falls back to the whole catalogue and says why.
             viewModel.Selected = viewModel.Filtered.First(topic => topic.Category == "Glossary");
             Render(view);
             Assert.Equal(LearnReferenceCatalog.All.Count, viewModel.References.Count);
+            Assert.Equal(
+                "No Microsoft Learn links are filed under Glossary, so the whole catalogue is shown.",
+                viewModel.ReferenceScopeNote);
+            Assert.Contains(Texts(view), text => text.Contains(viewModel.ReferenceScopeNote!, StringComparison.Ordinal));
 
             // Search spans every field, and wins over the category scope when the category has no match.
             viewModel.Search = "graph/permissions-reference";

@@ -41,6 +41,9 @@
                     <ComboBox AutomationProperties.Name="Reference module" Width="260"
                               ItemsSource="{Binding Modules}" SelectedItem="{Binding SelectedModule}" />
                 </StackPanel>
+                <TextBlock Text="{Binding ReferenceScopeNote}" Style="{StaticResource Muted}" FontSize="11"
+                           TextWrapping="Wrap" Margin="0,0,0,6"
+                           Visibility="{Binding ReferenceScopeNote, Converter={StaticResource NullToVis}}" />
                 <ItemsControl ItemsSource="{Binding References}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
