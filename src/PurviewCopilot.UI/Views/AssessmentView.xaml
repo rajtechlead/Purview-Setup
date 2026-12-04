@@ -47,6 +47,11 @@
                                                            Foreground="{StaticResource MutedBrush}" />
                                                 <TextBlock Text="{Binding Severity}" FontSize="11" Margin="10,0,0,0"
                                                            Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
+                                                <Button Content="Learn" Padding="6,1" FontSize="11" Margin="8,0,0,0"
+                                                        ToolTip="Open this module's Microsoft Learn references in Help"
+                                                        AutomationProperties.Name="Learn about this module"
+                                                        Command="{Binding DataContext.OpenModuleHelpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding Module}" />
                                             </StackPanel>
                                             <TextBlock Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
                                             <TextBlock Text="{Binding Evidence}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />

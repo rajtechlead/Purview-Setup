@@ -69,6 +69,8 @@ public sealed class DeploymentViewModel : PageViewModel
     private string _approvalState = "No approval request.";
     private bool _busy;
     private bool _refreshing;
+    private int _planBuildVersion;
+    private int _planBuildsInFlight;
     private bool _brownfieldVisible;
     private string _brownfieldSummary = string.Empty;
 
@@ -175,6 +177,9 @@ public sealed class DeploymentViewModel : PageViewModel
         {
             if (SetProperty(ref _mode, value))
             {
+                // A plan build already running belongs to the previous mode. Invalidate it so a
+                // slower build cannot finish last and put its plan and status on the page.
+                _planBuildVersion++;
                 ApplyModePreselection();
                 (BuildPlanCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
 
@@ -219,26 +224,36 @@ public sealed class DeploymentViewModel : PageViewModel
     public override async Task RefreshAsync()
     {
         _refreshing = true;
-        var settings = await _settings.LoadAsync().ConfigureAwait(true);
-        Candidates.Clear();
-        Mode = settings.DefaultMode;
-        await _workspace.LoadTenantProfilesAsync().ConfigureAwait(true);
-
-        var assessment = _workspace.Assessment;
-        if (assessment is null)
+        try
         {
+            // Load before touching the candidate list, so a failed read leaves the previous state
+            // intact instead of a half-rebuilt page.
+            var settings = await _settings.LoadAsync().ConfigureAwait(true);
+            await _workspace.LoadTenantProfilesAsync().ConfigureAwait(true);
+
+            var assessment = _workspace.Assessment;
+            Candidates.Clear();
+            Mode = settings.DefaultMode;
+
+            if (assessment is null)
+            {
+                Status = "Run an assessment first — deployment is driven by its recommendations.";
+                return;
+            }
+
+            foreach (var recommendation in assessment.Recommendations.Take(80))
+            {
+                Candidates.Add(new SelectableRecommendation(recommendation, false));
+            }
+
+            ApplyModePreselection();
+        }
+        finally
+        {
+            // Always release the guard: a failed load must not disable automatic plan building
+            // for the rest of the session.
             _refreshing = false;
-            Status = "Run an assessment first — deployment is driven by its recommendations.";
-            return;
         }
-
-        foreach (var recommendation in assessment.Recommendations.Take(80))
-        {
-            Candidates.Add(new SelectableRecommendation(recommendation, false));
-        }
-
-        _refreshing = false;
-        ApplyModePreselection();
     }
 
     private void ApplyModePreselection()
@@ -557,9 +572,14 @@ public sealed class DeploymentViewModel : PageViewModel
 
     private async Task BuildPlanAsync()
     {
-        if (!DeploymentModePolicy.AllowsPlan(Mode))
+        // Fix the mode for this build. A mode switch while the plan is being created increments
+        // the version, so the slower build below can tell it has been superseded.
+        var version = ++_planBuildVersion;
+        var mode = Mode;
+
+        if (!DeploymentModePolicy.AllowsPlan(mode))
         {
-            Status = DeploymentModePolicy.Describe(Mode, greenfield: false);
+            Status = DeploymentModePolicy.Describe(mode, greenfield: false);
             return;
         }
 
@@ -571,20 +591,28 @@ public sealed class DeploymentViewModel : PageViewModel
         }
 
         Busy = true;
+        _planBuildsInFlight++;
         try
         {
-            var plan = await _workspace.CreatePlanAsync(selected, Mode, Actor).ConfigureAwait(true);
+            var plan = await _workspace.CreatePlanAsync(selected, mode, Actor).ConfigureAwait(true);
+            if (version != _planBuildVersion) return;
+
             SetPlan(plan);
             Status = $"Change plan {plan.Id:N} created with {plan.Operations.Count} operation(s) and a pre-change backup.";
         }
         catch (Exception ex)
         {
-            Status = $"Plan creation failed: {ex.Message}";
+            if (version == _planBuildVersion) Status = $"Plan creation failed: {ex.Message}";
         }
         finally
         {
-            Busy = false;
-            RefreshPlanCommands();
+            // Another build may have started while this one was waiting; only the last one in
+            // flight may clear the busy flag, so a stale build cannot make the page look idle.
+            if (--_planBuildsInFlight == 0)
+            {
+                Busy = false;
+                RefreshPlanCommands();
+            }
         }
     }
 

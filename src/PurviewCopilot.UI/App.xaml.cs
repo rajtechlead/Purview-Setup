@@ -45,7 +45,7 @@ public partial class App : System.Windows.Application
             var pages = new PageViewModel[]
             {
                 new DashboardViewModel(services.Workspace, services.Store, services.Store, navigation),
-                new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock),
+                new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock, navigation),
                 new DeploymentViewModel(services.Workspace, services.Store, services.Clock, services.Registry, services.PhasedDeployment, services.LiveExecutor, services.ObjectBackups, services.Verifier),
                 new MonitoringViewModel(services.Workspace, services.Store, services.Store, services.Alerts),
                 new AuditInsightsViewModel(new Application.Analytics.AuditInsightsWorkspace(services.Store, services.Clock)),
@@ -77,7 +77,7 @@ public partial class App : System.Windows.Application
     {
         e.Handled = true;
         MessageBox.Show(
-            $"An unexpected error occurred.\n\n{e.Exception.Message}\n\nDetails were written to the local audit log where possible.",
+            $"An unexpected error occurred.\n\n{e.Exception.Message}",
             "Purview Deployment & Governance Assistant",
             MessageBoxButton.OK,
             MessageBoxImage.Error);

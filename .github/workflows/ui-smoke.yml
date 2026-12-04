@@ -33,14 +33,19 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore
-        run: dotnet restore PurviewGovernanceCopilot.sln
+        run: |
+          dotnet restore PurviewGovernanceCopilot.sln
+          dotnet restore tests/PurviewCopilot.UI.SmokeTests/PurviewCopilot.UI.SmokeTests.csproj
 
       - name: Build (Release)
-        run: dotnet build PurviewGovernanceCopilot.sln -c Release --no-restore
+        run: |
+          dotnet build PurviewGovernanceCopilot.sln -c Release --no-restore
+          dotnet build tests/PurviewCopilot.UI.SmokeTests/PurviewCopilot.UI.SmokeTests.csproj -c Release --no-restore
 
       # The smoke project is deliberately outside the solution: Microsoft.WindowsDesktop.App does
       # not exist on Linux, so a solution-wide test run there would abort before the Windows-only
-      # skips could apply. On Windows this is the step that actually executes every fact.
+      # skips could apply. That also means the solution build never produces its binaries, so it is
+      # restored and built above before this step runs the tests with --no-build.
       - name: UI smoke tests (every page)
         run: >
           dotnet test tests/PurviewCopilot.UI.SmokeTests/PurviewCopilot.UI.SmokeTests.csproj

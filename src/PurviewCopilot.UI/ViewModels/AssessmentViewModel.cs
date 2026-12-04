@@ -33,6 +33,7 @@ public sealed class AssessmentViewModel : PageViewModel
     private readonly ISettingsStore _settings;
     private readonly IFindingActionStore _actions;
     private readonly IClock _clock;
+    private readonly NavigationService? _navigation;
     private string _status = "Not started.";
     private string _search = string.Empty;
     private ActionRow? _selectedActionRow;
@@ -48,16 +49,32 @@ public sealed class AssessmentViewModel : PageViewModel
         GovernanceWorkspace workspace,
         ISettingsStore settings,
         IFindingActionStore actions,
-        IClock clock)
+        IClock clock,
+        NavigationService? navigation = null)
     {
         _workspace = workspace;
         _settings = settings;
         _actions = actions;
         _clock = clock;
+        _navigation = navigation;
 
         RunLiveCommand = new AsyncRelayCommand(() => RunAsync(false), () => !Busy);
         RunSampleCommand = new AsyncRelayCommand(() => RunAsync(true), () => !Busy);
         SaveActionCommand = new AsyncRelayCommand(SaveActionAsync);
+        OpenModuleHelpCommand = new RelayCommand(OpenModuleHelp);
+    }
+
+    /// <summary>Opens the Help Center with the finding's module Learn links preselected.</summary>
+    private void OpenModuleHelp(object? parameter)
+    {
+        var module = parameter switch
+        {
+            ModuleKey key => key.ToString(),
+            string name when !string.IsNullOrWhiteSpace(name) => name,
+            _ => null
+        };
+
+        if (module is not null) _navigation?.OpenModuleHelp(module);
     }
 
     public override string Title => "Assessment";
@@ -105,6 +122,7 @@ public sealed class AssessmentViewModel : PageViewModel
     public ICommand RunLiveCommand { get; }
     public ICommand RunSampleCommand { get; }
     public ICommand SaveActionCommand { get; }
+    public ICommand OpenModuleHelpCommand { get; }
 
     public override async Task RefreshAsync()
     {

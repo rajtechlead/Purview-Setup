@@ -36,22 +36,29 @@ public sealed class ShellViewModel : ObservableObject
 
         if (navigation is not null)
         {
-            navigation.PageRequested += page => _ = NavigateAsync(page);
             navigation.ModuleHelpRequested += module => _ = ShowModuleHelpAsync(module);
         }
     }
 
     /// <summary>
     /// Opens the Help Center with the requested module already selected in the Learn reference
-    /// picker, so a module's links are one click away from the module itself.
+    /// picker, so a module's links are one click away from the module itself. A failed page
+    /// refresh is reported on the shell instead of being dropped with this task.
     /// </summary>
     public async Task ShowModuleHelpAsync(string? module)
     {
-        var help = Navigation.Select(item => item.Page).OfType<HelpViewModel>().FirstOrDefault();
-        if (help is null) return;
+        try
+        {
+            var help = Navigation.Select(item => item.Page).OfType<HelpViewModel>().FirstOrDefault();
+            if (help is null) return;
 
-        help.ShowModule(module);
-        await NavigateAsync(help).ConfigureAwait(true);
+            help.ShowModule(module);
+            await NavigateAsync(help).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Help could not be opened: {ex.Message}";
+        }
     }
 
     public ObservableCollection<NavigationItem> Navigation { get; }

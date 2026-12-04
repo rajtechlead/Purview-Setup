@@ -704,7 +704,12 @@ public class UiSmokeTests
     {
         WithServices(services =>
         {
-            var viewModel = new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock);
+            var navigation = new NavigationService();
+            var help = new HelpViewModel();
+            var viewModel = new AssessmentViewModel(
+                services.Workspace, services.Store, services.Store, services.Clock, navigation);
+            var pages = new PageViewModel[] { viewModel, help, new OnboardingViewModel(services.Workspace) };
+            var shell = new ShellViewModel(services.Workspace, pages, onboardingCompleted: true, navigation);
             var view = new AssessmentView { DataContext = viewModel };
             Render(view);
 
@@ -724,6 +729,19 @@ public class UiSmokeTests
             Render(view);
             Assert.Contains(viewModel.Status, Texts(view));
             Assert.NotEmpty(viewModel.Recommendations);
+
+            // Every finding row links to that module's Learn references, opened in Help with the
+            // module already selected in the picker.
+            var finding = viewModel.Findings.First(f =>
+                LearnReferenceCatalog.ModulesWithReferences.Contains(f.Module.ToString()));
+            Assert.Contains("Learn", Buttons(view));
+            viewModel.OpenModuleHelpCommand.Execute(finding.Module);
+            PumpUntil(
+                () => ReferenceEquals(shell.CurrentPage, help),
+                "The finding's Learn link did not open the Help Center.");
+            Assert.Equal(finding.Module.ToString(), help.SelectedModule);
+            Assert.NotEmpty(help.References);
+            Assert.All(help.References, reference => Assert.Equal(finding.Module.ToString(), reference.Module));
         });
     }
 

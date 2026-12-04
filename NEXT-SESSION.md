@@ -359,7 +359,10 @@
   `Microsoft.WindowsDesktop.App` is Windows-only. The `ci` workflow defines a Windows step that
   uploads `ui-smoke-results.trx`, and the dedicated manual-only `ui-smoke` workflow builds the
   solution and runs the smoke project on `windows-latest`, but neither workflow has been dispatched,
-  so all 16 smoke tests remain unexecuted. GOV-01 stays Simulated until that step is green on a real Windows run;
+  so all 16 smoke tests remain unexecuted. The standalone workflow also restores and builds the
+  smoke project itself before its `--no-build` test step: the project is outside the solution, so
+  the solution build never produced its binaries and the first dispatch would have failed. Its
+  YAML was inspected by hand only; it has not been dispatched. GOV-01 stays Simulated until that step is green on a real Windows run;
   MON-05 is now Tested on its offline-analysis criterion, with the unrendered page recorded as the
   external UI gap (see the first incomplete task). The other pages have no own status row, so this is
   rendering evidence only.
@@ -384,6 +387,29 @@ reason, and the page is still the external UI gap, not a blocker for this row.
 confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced, install it on a clean
 Windows VM, verify shortcuts/uninstall/data preservation, then record the artifact path and result
 and move `INS-07` to Tested. Do not claim this from Linux.
+
+## Latest UI hardening (4 December 2026)
+
+- **Assessment module rows open Help.** Every finding row now renders the same Learn button as
+  the dashboard module rows: it asks `NavigationService` for Help with that finding's module
+  preselected. `AssessmentPageRendersAndRunsTheSampleTenant` gained assertions for the rendered
+  Learn button, the page switch, the preselected picker and the module-filtered links (Windows,
+  defined and unrun). `NavigationService` lost its unused page-navigation half
+  (`PageRequested`, `Open`): nothing called it, and the shell now only carries the module-to-Help
+  event. `ShowModuleHelpAsync` reports a failed page refresh on the shell status instead of
+  letting the discarded task throw, and `HelpViewModel.ShowModule` no longer returns an unused
+  flag. Desktop tests stay 550/546/4 and the smoke count stays 16.
+
+- **Deployment mode switches and refreshes keep their state.** A plan build is stamped with the
+  mode it started for; a mode switch invalidates it, and only the last build in flight clears
+  `Busy`, so a slower older plan cannot land for the wrong mode. `RefreshAsync` now loads
+  settings and profiles before clearing candidates and resets `_refreshing` in a `finally`, so a
+  failed load leaves the previous list and never disables automatic plan building for the session.
+  Both are compile-verified only: the desktop test project does not reference the WPF UI project,
+  and the Windows smoke suite is unrun, so neither guard has an executed test yet.
+
+- **Unhandled-exception dialog is honest.** It no longer claims details were written to the audit
+  log; nothing is logged there, so the message now shows only the exception.
 
 ## Honest gaps
 
