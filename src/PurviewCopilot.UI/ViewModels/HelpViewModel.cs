@@ -94,11 +94,14 @@ public sealed class HelpViewModel : PageViewModel
         }
     }
 
+    /// <summary>Surrounding whitespace in the search box is not significant to any filter.</summary>
+    private string NormalizedSearch => Search?.Trim();
+
     public void ApplyFilter()
     {
         Filtered.Clear();
 
-        foreach (var topic in HelpCatalog.Filter(Search))
+        foreach (var topic in HelpCatalog.Filter(NormalizedSearch))
         {
             Filtered.Add(topic);
         }
@@ -126,7 +129,7 @@ public sealed class HelpViewModel : PageViewModel
     {
         var module = SelectedModule == AllModules ? null : SelectedModule;
         var category = Selected?.Category;
-        var matches = LearnReferenceCatalog.Filter(Search, module);
+        var matches = LearnReferenceCatalog.Filter(NormalizedSearch, module);
         var categoryHasLinks = category is not null && matches.Any(reference =>
             string.Equals(reference.Category, category, StringComparison.OrdinalIgnoreCase));
 
@@ -135,7 +138,7 @@ public sealed class HelpViewModel : PageViewModel
             : null;
 
         References.Clear();
-        foreach (var reference in LearnReferenceCatalog.ForTopic(category, Search, module))
+        foreach (var reference in LearnReferenceCatalog.ForTopic(category, NormalizedSearch, module))
         {
             References.Add(new LearnReferenceRow(reference, OpenReferenceCommand));
         }

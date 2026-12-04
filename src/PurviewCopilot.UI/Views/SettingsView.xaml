@@ -310,7 +310,7 @@
             <StackPanel>
                 <TextBlock Text="Production use — disclaimer and environment" Style="{StaticResource SectionHeader}" />
                 <TextBlock Text="{Binding DisclaimerVersion}" Style="{StaticResource Muted}" Margin="0,0,0,8" />
-                <TextBox AutomationProperties.Name="Production use — disclaimer and environment" Text="{Binding DisclaimerText}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
+                <TextBox AutomationProperties.Name="Production use — disclaimer and environment" Text="{Binding DisclaimerText, Mode=OneWay}" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
                          Height="150" VerticalScrollBarVisibility="Auto" Margin="0,0,0,8" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                     <TextBlock Text="Tenant environment" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />

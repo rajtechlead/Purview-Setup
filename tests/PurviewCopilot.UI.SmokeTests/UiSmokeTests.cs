@@ -683,7 +683,7 @@ public class UiSmokeTests
             // The posture sections and the export action live in tabs, and a TabControl only lays
             // out the selected tab, so select each one before asserting its content.
             var tabs = Descendants<TabControl>(view).Single();
-            Assert.Equal(4, tabs.Items.Count);
+            Assert.Equal(5, tabs.Items.Count);
 
             tabs.SelectedIndex = 1;
             Render(view);
@@ -694,7 +694,7 @@ public class UiSmokeTests
             Render(view);
             Assert.Contains("Governance posture", Texts(view));
 
-            tabs.SelectedIndex = 3;
+            tabs.SelectedIndex = 4;
             Render(view);
             Assert.Contains("Export portfolio (CSV)", Buttons(view));
 
