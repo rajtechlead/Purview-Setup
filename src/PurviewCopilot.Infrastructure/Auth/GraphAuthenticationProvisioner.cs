@@ -35,21 +35,13 @@ public sealed class GraphAuthenticationProvisioner : IAuthenticationProvisioning
         var roles = await ResolveGraphRolesAsync(graphServicePrincipalId, bootstrap, cancellationToken)
             .ConfigureAwait(false);
 
-        var body = new
-        {
+        // The registration declares the seven user-assignable app roles as well as the
+        // least-privilege Graph role assignments; the payload is shared with its unit test.
+        var payload = ApplicationRegistrationPayload.Build(
             displayName,
-            signInAudience = "AzureADMyOrg",
-            requiredResourceAccess = new[]
-            {
-                new
-                {
-                    resourceAppId = MicrosoftGraphAppId,
-                    resourceAccess = roles.Select(r => new { id = r.Id, type = "Role" }).ToArray()
-                }
-            }
-        };
+            roles.Select(role => new ApplicationPermissionRole(role.Name, role.Id)).ToArray());
 
-        using var document = await SendAsync(HttpMethod.Post, "/applications", bootstrap, body, cancellationToken)
+        using var document = await SendAsync(HttpMethod.Post, "/applications", bootstrap, payload, cancellationToken)
             .ConfigureAwait(false);
 
         var root = document.RootElement;
@@ -193,7 +185,10 @@ public sealed class GraphAuthenticationProvisioner : IAuthenticationProvisioning
 
         if (body is not null)
         {
-            request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+            var payload = body is JsonElement element
+                ? element.GetRawText()
+                : JsonSerializer.Serialize(body);
+            request.Content = new StringContent(payload, Encoding.UTF8, "application/json");
         }
 
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);

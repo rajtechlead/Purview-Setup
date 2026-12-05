@@ -45,7 +45,7 @@
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (106 Tested, 14 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 605 tests / 601 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 609 tests / 605 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -141,8 +141,12 @@
 - **IDN-02 advanced, not closed.** The desktop now uses the same seven role names as the
   collaboration service, keeps the legacy `Administrator` numeric value and text alias,
   and leaves the original operate/approve/manage gates unchanged; `UserRoleAlignmentTests` (4)
-  cover it locally. It stays Partial because app-role claims still need an interactive Entra
-  identity (`IDN-01`) and a live tenant to map and verify.
+  cover it locally. Provisioning now also declares those seven app roles on the application
+  registration (`ApplicationRoleManifest`, `ApplicationRegistrationPayload`) with stable GUIDs,
+  enabled `User` membership and no write permission; `ApplicationRoleManifestTests` (4) check the
+  exact wire JSON and that every declared value maps back through `UserRoleClaims` (TE-175). It
+  stays Partial because assigning a user to a role, receiving the app-role claim at interactive
+  sign-in and wiring the claim into the desktop session still need `IDN-01` and a live tenant.
 
 - **Help catalogue has a Windows smoke case.** `HelpPageRendersLearnReferencesAndFiltersThem` renders
   the Help page, requires a clickable Hyperlink per reference with its URL as the command
@@ -221,6 +225,12 @@
   AI provider types accept an `HttpClient`; and the Key Vault adapter rejects non-HTTPS or relative
   vault URIs before a credential is used. Tests: `RestClientTests` (3), TE-132. No tenant or vault
   was contacted.
+
+- **ARC-05 is blocked on a requirement conflict, not code.** ARC-05 asks for the Microsoft Graph
+  SDK, but ARC-06 is Tested on the opposite rule: `RestClientTests` fails the build if any project
+  references `Microsoft.Graph` or uses `GraphServiceClient`, and its evidence states Graph is
+  consumed over REST. Adopting the SDK therefore cannot be done without redefining ARC-06 and its
+  passing proof, which is an owner decision; no SDK package was added.
 
 - **Dependency scanning verified (SEC-07).** The CI gate command was executed here and reported no
   vulnerable packages across nine projects; `DependencyScanTests` (4) checks exact pinning, the
@@ -407,7 +417,7 @@ and move `INS-07` to Tested. Do not claim this from Linux.
   `ObservableObject`) are compiled into the desktop test assembly as links to the product files;
   adding a WPF type to any of them fails that build instead of going untested. ABT-01 moves to
   Tested (TE-173); rendering the About page is still the external Windows gap. Desktop tests are
-  now 605 total / 601 pass / 4 Windows-only skipped, and the smoke count stays 16.
+  now 609 total / 605 pass / 4 Windows-only skipped, and the smoke count stays 16.
 
 - **Assessment module rows open Help.** Every finding row now renders the same Learn button as
   the dashboard module rows: it asks `NavigationService` for Help with that finding's module
