@@ -27,6 +27,21 @@ public sealed class ActionRow
     public string DueText => Action?.DueUtc is { } due ? due.ToString("yyyy-MM-dd") : "—";
 }
 
+/// <summary>
+/// One rendered finding row. It carries its own help command so the Learn button binds through
+/// its DataContext instead of searching for a UserControl ancestor in the visual tree.
+/// </summary>
+public sealed record FindingRow(Finding Finding, ICommand OpenHelpCommand)
+{
+    public string Id => Finding.Id;
+    public string Title => Finding.Title;
+    public string Module => Finding.Module.ToString();
+    public string Status => Finding.Status.ToString();
+    public string Severity => Finding.Severity.ToString();
+    public string Evidence => Finding.Evidence;
+    public string? Remediation => Finding.Remediation;
+}
+
 public sealed class AssessmentViewModel : PageViewModel
 {
     private readonly GovernanceWorkspace _workspace;
@@ -80,7 +95,7 @@ public sealed class AssessmentViewModel : PageViewModel
     public override string Title => "Assessment";
     public override string Subtitle => "Evidence-based discovery across Purview, Microsoft 365, Entra and security posture.";
 
-    public ObservableCollection<Finding> Findings { get; } = new();
+    public ObservableCollection<FindingRow> Findings { get; } = new();
     public ObservableCollection<Recommendation> Recommendations { get; } = new();
     public ObservableCollection<ActionRow> ActionRows { get; } = new();
     public IReadOnlyList<ActionStatus> ActionStatuses { get; } = Enum.GetValues<ActionStatus>();
@@ -171,6 +186,10 @@ public sealed class AssessmentViewModel : PageViewModel
             Status = $"Completed {assessment.RunUtc:HH:mm:ss} UTC · overall {assessment.Scores.Overall:0.#}/100 · " +
                      $"{assessment.Findings.Count(f => f.Status == FindingStatus.Fail)} failures · " +
                      $"{assessment.Recommendations.Count} recommendations.";
+        }
+        catch (OperationCanceledException)
+        {
+            Status = "Assessment stopped because the active tenant changed.";
         }
         catch (Exception ex)
         {
@@ -287,7 +306,7 @@ public sealed class AssessmentViewModel : PageViewModel
 
         foreach (var finding in query.OrderByDescending(f => f.Severity).ThenBy(f => f.Id).Take(300))
         {
-            Findings.Add(finding);
+            Findings.Add(new FindingRow(finding, OpenModuleHelpCommand));
         }
     }
 }

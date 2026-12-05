@@ -69,8 +69,7 @@ public sealed class DeploymentViewModel : PageViewModel
     private string _approvalState = "No approval request.";
     private bool _busy;
     private bool _refreshing;
-    private int _planBuildVersion;
-    private int _planBuildsInFlight;
+    private CancellationTokenSource? _planBuild;
     private bool _brownfieldVisible;
     private string _brownfieldSummary = string.Empty;
 
@@ -177,9 +176,12 @@ public sealed class DeploymentViewModel : PageViewModel
         {
             if (SetProperty(ref _mode, value))
             {
-                // A plan build already running belongs to the previous mode. Invalidate it so a
+                // A plan build already running belongs to the previous mode; cancel it so a
                 // slower build cannot finish last and put its plan and status on the page.
-                _planBuildVersion++;
+                _planBuild?.Cancel();
+
+                if (!_refreshing && Plan is not null && Plan.Mode != value) ClearPlan();
+
                 ApplyModePreselection();
                 (BuildPlanCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
 
@@ -234,6 +236,14 @@ public sealed class DeploymentViewModel : PageViewModel
             var assessment = _workspace.Assessment;
             Candidates.Clear();
             Mode = settings.DefaultMode;
+
+            if (Plan is not null && (assessment is null ||
+                                     Plan.TenantId != assessment.TenantId ||
+                                     Plan.CreatedUtc < assessment.RunUtc ||
+                                     Plan.Mode != Mode))
+            {
+                ClearPlan();
+            }
 
             if (assessment is null)
             {
@@ -572,9 +582,6 @@ public sealed class DeploymentViewModel : PageViewModel
 
     private async Task BuildPlanAsync()
     {
-        // Fix the mode for this build. A mode switch while the plan is being created increments
-        // the version, so the slower build below can tell it has been superseded.
-        var version = ++_planBuildVersion;
         var mode = Mode;
 
         if (!DeploymentModePolicy.AllowsPlan(mode))
@@ -590,30 +597,61 @@ public sealed class DeploymentViewModel : PageViewModel
             return;
         }
 
+        // Starting a newer build cancels the one already running; only the newest build may
+        // set the plan and clear Busy.
+        var build = new CancellationTokenSource();
+        var previous = _planBuild;
+        _planBuild = build;
+        previous?.Cancel();
+
         Busy = true;
-        _planBuildsInFlight++;
         try
         {
-            var plan = await _workspace.CreatePlanAsync(selected, mode, Actor).ConfigureAwait(true);
-            if (version != _planBuildVersion) return;
+            var plan = await _workspace.CreatePlanAsync(selected, mode, Actor, build.Token).ConfigureAwait(true);
+            if (build.IsCancellationRequested) return;
 
             SetPlan(plan);
             Status = $"Change plan {plan.Id:N} created with {plan.Operations.Count} operation(s) and a pre-change backup.";
         }
+        catch (OperationCanceledException) when (build.IsCancellationRequested)
+        {
+        }
+        catch (OperationCanceledException ex)
+        {
+            Status = $"Plan creation stopped: {ex.Message}";
+        }
         catch (Exception ex)
         {
-            if (version == _planBuildVersion) Status = $"Plan creation failed: {ex.Message}";
+            if (!build.IsCancellationRequested) Status = $"Plan creation failed: {ex.Message}";
         }
         finally
         {
-            // Another build may have started while this one was waiting; only the last one in
-            // flight may clear the busy flag, so a stale build cannot make the page look idle.
-            if (--_planBuildsInFlight == 0)
+            if (ReferenceEquals(_planBuild, build))
             {
+                _planBuild = null;
                 Busy = false;
                 RefreshPlanCommands();
             }
+
+            build.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Drops a plan that no longer matches the active tenant, assessment or mode, so its
+    /// simulate, approve and apply commands cannot operate on stale context.
+    /// </summary>
+    private void ClearPlan()
+    {
+        Plan = null;
+        PlanSummary = string.Empty;
+        SimulationLog = string.Empty;
+        Approval = null;
+        ApprovalState = "No approval request.";
+        PhaseExecution = null;
+        PhaseStatusText = "No phase prepared.";
+        PhaseLog = string.Empty;
+        RefreshPlanCommands();
     }
 
     private void SetPlan(ChangePlan plan)

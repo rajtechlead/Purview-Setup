@@ -764,7 +764,7 @@ public class UiSmokeTests
             var finding = viewModel.Findings.First(f =>
                 LearnReferenceCatalog.ModulesWithReferences.Contains(f.Module.ToString()));
             Assert.Contains("Learn", Buttons(view));
-            viewModel.OpenModuleHelpCommand.Execute(finding.Module);
+            finding.OpenHelpCommand.Execute(finding.Module);
             PumpUntil(
                 () => ReferenceEquals(shell.CurrentPage, help),
                 "The finding's Learn link did not open the Help Center.");

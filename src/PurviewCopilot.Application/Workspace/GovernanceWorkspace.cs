@@ -32,6 +32,8 @@ public sealed class GovernanceWorkspace
     private readonly IClock _clock;
     private readonly OfflineSetupService _offlineSetup;
 
+    private readonly SemaphoreSlim _assessmentGate = new(1, 1);
+    private int _tenantGeneration;
     private TenantSnapshot? _lastCollected;
     private TenantSnapshot? _baseline;
 
@@ -161,19 +163,30 @@ public sealed class GovernanceWorkspace
         if (!TenantAccessPolicy.CanOperate(profile, actor))
             throw new InvalidOperationException("This role cannot activate a customer tenant; Operator or higher is required.");
 
-        var settings = await _settings.LoadAsync(cancellationToken).ConfigureAwait(false);
-        settings.Auth = profile.Auth;
-        await _settings.SaveAsync(settings, cancellationToken).ConfigureAwait(false);
+        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var settings = await _settings.LoadAsync(cancellationToken).ConfigureAwait(false);
+            settings.Auth = profile.Auth;
+            await _settings.SaveAsync(settings, cancellationToken).ConfigureAwait(false);
 
-        ActiveProfile = profile;
-        _lastCollected = null;
-        _baseline = null;
-        Assessment = null;
-        History = Array.Empty<AssessmentResult>();
+            ActiveProfile = profile;
+            _lastCollected = null;
+            _baseline = null;
+            Assessment = null;
+            History = Array.Empty<AssessmentResult>();
 
-        await _audit.WriteAsync(new AuditEntry(
-            Guid.NewGuid(), _clock.UtcNow, actor, "TenantActivated", profile.TenantId,
-            $"DisplayName={profile.DisplayName}", null), cancellationToken).ConfigureAwait(false);
+            // Invalidate any assessment that was queued for the previous tenant.
+            _tenantGeneration++;
+
+            await _audit.WriteAsync(new AuditEntry(
+                Guid.NewGuid(), _clock.UtcNow, actor, "TenantActivated", profile.TenantId,
+                $"DisplayName={profile.DisplayName}", null), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _assessmentGate.Release();
+        }
     }
 
     public async Task<IReadOnlyList<PortfolioRow>> BuildPortfolioAsync(CancellationToken cancellationToken = default)
@@ -205,27 +218,53 @@ public sealed class GovernanceWorkspace
         DeploymentMode mode,
         CancellationToken cancellationToken = default)
     {
-        var snapshot = await _collector.CollectAsync(auth, cancellationToken).ConfigureAwait(false);
-
-        if (_lastCollected is not null)
+        var generation = _tenantGeneration;
+        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            _baseline = _lastCollected;
-        }
+            EnsureCurrentTenant(generation);
+            var snapshot = await _collector.CollectAsync(auth, cancellationToken).ConfigureAwait(false);
 
-        _lastCollected = snapshot;
-        Assessment = await _assessmentService.RunAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
-        await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return Assessment;
+            if (_lastCollected is not null)
+            {
+                _baseline = _lastCollected;
+            }
+
+            _lastCollected = snapshot;
+            Assessment = await _assessmentService.RunAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
+            await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return Assessment;
+        }
+        finally
+        {
+            _assessmentGate.Release();
+        }
     }
 
     public async Task<AssessmentResult> AssessSampleAsync(CancellationToken cancellationToken = default)
     {
-        var snapshot = DemoTenant.Create();
-        _lastCollected = snapshot;
-        Assessment = await _assessmentService.RunAsync(snapshot, DeploymentMode.AssessmentOnly, cancellationToken)
-            .ConfigureAwait(false);
-        await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return Assessment;
+        var generation = _tenantGeneration;
+        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            EnsureCurrentTenant(generation);
+            var snapshot = DemoTenant.Create();
+            _lastCollected = snapshot;
+            Assessment = await _assessmentService.RunAsync(snapshot, DeploymentMode.AssessmentOnly, cancellationToken)
+                .ConfigureAwait(false);
+            await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return Assessment;
+        }
+        finally
+        {
+            _assessmentGate.Release();
+        }
+    }
+
+    private void EnsureCurrentTenant(int generation)
+    {
+        if (generation != _tenantGeneration)
+            throw new OperationCanceledException("The active tenant changed while this operation was running.");
     }
 
     /// <summary>
@@ -238,13 +277,23 @@ public sealed class GovernanceWorkspace
         string actor = "offline-operator",
         CancellationToken cancellationToken = default)
     {
+        var generation = _tenantGeneration;
         var result = await _offlineSetup.RunAsync(scenario, actor, cancellationToken).ConfigureAwait(false);
 
-        _baseline = null;
-        _lastCollected = scenario.Snapshot;
-        Assessment = result.Assessment;
-        await RefreshHistoryAsync(scenario.Snapshot.TenantId, cancellationToken: cancellationToken)
-            .ConfigureAwait(false);
+        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            EnsureCurrentTenant(generation);
+            _baseline = null;
+            _lastCollected = scenario.Snapshot;
+            Assessment = result.Assessment;
+            await RefreshHistoryAsync(scenario.Snapshot.TenantId, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            _assessmentGate.Release();
+        }
 
         await _audit.WriteAsync(new AuditEntry(
             Guid.NewGuid(), _clock.UtcNow, actor, "OfflineScenarioAssessed", scenario.Id,
@@ -263,14 +312,19 @@ public sealed class GovernanceWorkspace
         if (_lastCollected is null)
             throw new InvalidOperationException("Run an assessment before creating a change plan.");
 
+        var generation = _tenantGeneration;
         var plan = _planBuilder.Build(_lastCollected, mode, recommendations, actor);
+        EnsureCurrentTenant(generation);
+
         await _backups.CaptureAsync(_lastCollected, plan, actor, cancellationToken).ConfigureAwait(false);
+        EnsureCurrentTenant(generation);
         await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
 
         await _audit.WriteAsync(new AuditEntry(
             Guid.NewGuid(), _clock.UtcNow, actor, "ChangePlanCreated", plan.Id.ToString(),
             $"Operations={plan.Operations.Count}; Destructive={plan.DestructiveOperationCount}", null), cancellationToken)
             .ConfigureAwait(false);
+        EnsureCurrentTenant(generation);
 
         return plan;
     }

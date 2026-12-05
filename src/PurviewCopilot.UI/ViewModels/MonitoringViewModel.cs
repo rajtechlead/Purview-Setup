@@ -321,6 +321,10 @@ public sealed class MonitoringViewModel : PageViewModel
                 await DeliverAlertsAsync(settings.AlertWebhookUrl).ConfigureAwait(true);
             }
         }
+        catch (OperationCanceledException)
+        {
+            Status = "Scheduled check stopped because the active tenant changed.";
+        }
         catch (Exception ex)
         {
             Status = $"Scheduled check failed: {ex.Message}";

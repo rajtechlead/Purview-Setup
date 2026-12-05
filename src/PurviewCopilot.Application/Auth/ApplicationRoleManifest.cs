@@ -19,7 +19,6 @@ public static class ApplicationRoleManifest
 
     private static IReadOnlyList<ApplicationRole> Build() =>
         Enum.GetValues<UserRole>()
-            .OrderBy(role => role)
             .Select(role => new ApplicationRole(
                 role.ToString(),
                 DeterministicId(role),
@@ -29,28 +28,18 @@ public static class ApplicationRoleManifest
 
     private static Guid DeterministicId(UserRole role)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(
-            $"PurviewDeploymentGovernanceAssistant/appRole/{role}"));
-        var bytes = hash[..16];
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"PurviewDeploymentGovernanceAssistant/appRole/{role}"))[..16];
 
-        // Shape the bytes as an RFC 4122 name-based identifier (version 5, variant 10xx) so the
-        // value is a well-formed GUID. It is an identifier, not a security primitive.
+        // Shape the hash as an RFC 4122 name-based identifier (version 5, variant 10xx) so the
+        // value is a well-formed, stable GUID. It is an identifier, not a security primitive.
         bytes[7] = (byte)((bytes[7] & 0x0F) | 0x50);
         bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80);
         return new Guid(bytes);
     }
 
-    private static string DisplayName(UserRole role) => role switch
-    {
-        UserRole.Viewer => "Viewer",
-        UserRole.Analyst => "Analyst",
-        UserRole.Designer => "Designer",
-        UserRole.Operator => "Operator",
-        UserRole.Approver => "Approver",
-        UserRole.Auditor => "Auditor",
-        UserRole.ApplicationAdministrator => "Application administrator",
-        _ => role.ToString()
-    };
+    private static string DisplayName(UserRole role) =>
+        role == UserRole.ApplicationAdministrator ? "Application administrator" : role.ToString();
 
     private static string Description(UserRole role) => role switch
     {
@@ -61,6 +50,6 @@ public static class ApplicationRoleManifest
         UserRole.Approver => "Approve or reject plans at the configured approval stages.",
         UserRole.Auditor => "Read-only access to audit evidence and history.",
         UserRole.ApplicationAdministrator => "Manage settings, tenants, users, certificates and approvals.",
-        _ => role.ToString()
+        _ => throw new ArgumentOutOfRangeException(nameof(role), role, "Unknown application role.")
     };
 }
