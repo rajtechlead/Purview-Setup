@@ -403,6 +403,15 @@
 
 ## First incomplete task
 
+**No open requirement has a locally verifiable closing piece; dispatch Windows CI.** The six
+remaining Partial rows need interactive Entra sign-in/tenant (`IDN-02`, `IDN-03`, `SRV-07`), a live
+tenant and Windows (`DEP-03`), an unavailable Microsoft API (`DSC-11`), or an owner decision on the
+ARC-05/ARC-06 conflict. The 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
+access or an external service, and `INS-07` needs the Windows Inno Setup build. Re-enable Actions
+only for the owner-authorised manual runs, dispatch `ui-smoke` on `windows-2025` for the 16 WPF
+facts and the single approved `ci` run that compiles the EXE, record the TRX/artifact receipts, then
+disable Actions again. Nothing below should be marked verified from Linux.
+
 **Compile and verify the EXE setup on Windows CI.** Run the `ci` workflow on `windows-latest`,
 confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced, install it on a clean
 Windows VM, verify shortcuts/uninstall/data preservation, then record the artifact path and result

@@ -1,6 +1,6 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 4 December 2026: 106 Tested, 14 Implemented, 24 Simulated, **6 Partial**,
+Status counts on 5 December 2026: 106 Tested, 14 Implemented, 24 Simulated, **6 Partial**,
 **9 Unsupported**, **1 Blocked** (160 total). Owner decisions D-06 to D-16 record the .NET 10
 supersession, the gate-only change-safety design, waived code signing, the Windows/Bottles route,
 the adminconsent model and the live-tenant test authorisations. The product-owner decision of
@@ -11,14 +11,27 @@ This ledger exists so no Partial, Unsupported or Blocked requirement is left imp
 next action is unambiguous. A requirement may only leave this list with real code and a test that
 exercises it; the blocker column says what this repository cannot supply on its own.
 
+## Offline completion is exhausted (5 December 2026)
+
+No open requirement has a locally verifiable closing piece left. The remaining six Partial rows
+need interactive Entra sign-in, a live tenant, a Windows host, or an owner decision on the
+ARC-05/ARC-06 conflict; the 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
+access or an external service; `INS-07` needs the Windows Inno Setup build. Writing more unverified
+UI wiring would not close any row, and no further status can move without one of those resources.
+
+The next move is a **Windows CI dispatch**, not more local work: re-enable GitHub Actions only for
+the owner-authorised manual run, dispatch `ui-smoke` on `windows-2025` for the 16 WPF facts and the
+single approved `ci` run that compiles the EXE setup, record the TRX and artifact receipts, then
+disable Actions again. Until those receipts exist, the Windows-only rows stay unproven.
+
 ## Partial (6)
 
 | Requirement | What is already real | Exact blocker to completion | What closes it |
 | --- | --- | --- | --- |
 | `DSC-11` | Secure score and Defender XDR incident counts are collected from Graph v1.0; `CPM-09` scores the incident signal. | The Compliance Manager score has no public API at all, so it is reported unavailable rather than estimated, and no supported API enumerates Defender for Cloud Apps connectors. | A Microsoft-published Compliance Manager API and a live tenant run. |
 | `DEP-03` | Review, modify, three-stage approval and pre-change backup are implemented and tested; apply is gated to script generation. | No Windows host, live tenant or signing certificate exists here, so no apply or rollback can be executed and observed. | Execute apply → verify → rollback against a disposable tenant from a Windows host. |
-| `ARC-05` | Graph is consumed through typed `HttpClient` calls to v1.0/beta REST. | The Microsoft Graph SDK is not referenced; adopting it is a code change, but the SDK calls would still need a tenant to verify. | Migrate collection to `Microsoft.Graph` and verify against a tenant. |
-| `IDN-02` | All seven roles and the permission matrix are enforced by the collaboration service, and the desktop now uses the same seven role names with legacy `Administrator` values preserved; `UserRoleAlignmentTests` (4), `TenantAccessTests` (5), the SQLite legacy-role reload and `UserRoleClaimsTests` (5) cover claim mapping, the alias and fail-closed unknowns. | No interactive Entra identity exists, so app-role claims cannot be mapped to those roles at sign-in. | `IDN-01`, seven app-role definitions and claim-to-membership mapping. |
+| `ARC-05` | Graph is consumed through typed `HttpClient` calls to v1.0/beta REST. | ARC-05 asks for the `Microsoft.Graph` SDK, but `ARC-06` is Tested on the opposite rule: `RestClientTests` fails the build if the SDK is referenced. Adopting it requires redefining `ARC-06`, which is an owner decision; no SDK package was added. | Owner decision on ARC-05 versus ARC-06, then migration and a tenant verification. |
+| `IDN-02` | All seven roles and the permission matrix are enforced by the collaboration service; the desktop uses the same names with legacy `Administrator` values preserved; provisioning now declares the seven enabled, user-assignable app roles with stable GUIDs and only read-only Graph permissions. `UserRoleAlignmentTests` (4), `TenantAccessTests` (5), the SQLite legacy-role reload, `UserRoleClaimsTests` (5) and `ApplicationRoleManifestTests` (4, TE-175) cover the JSON and claim mapping. | No interactive Entra identity exists to assign a role and receive its claim at sign-in. | `IDN-01`, a user assigned to an app role, and the claim wired into the desktop session. |
 | `IDN-03` | Certificate-based app-only automation identity exists. | There is no interactive user identity to separate from the automation registration. | `IDN-01`, then a separation test proving no shared credential or permission set. |
 | `SRV-07` | Typed collaboration client with `If-Match`, staged approval, audit and members, plus `DesktopPublisher` mapping local assessments and plans to the service contract; eleven end-to-end HTTP tests. | The WPF screens still use local services; shared-mode sign-in needs `IDN-01`. | `IDN-01`, then wire sign-in, tenant selection, publish and approve through the client. |
 
