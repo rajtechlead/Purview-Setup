@@ -3,6 +3,14 @@
 **Date:** 2026-11-30. **Branch:** `main`. **Baseline:** `1ca89cd`.
 **State:** buildable, tests green; all work below is committed.
 
+**GitHub Actions policy:** every workflow in `.github/workflows` (`ci`, `codeql`,
+`cleanup-actions-runs`, `ui-smoke`) must remain manually disabled. Do not enable Actions or any
+workflow without the owner's explicit approval. When approval is given for a Windows smoke run:
+`gh workflow enable ui-smoke.yml`, `gh workflow run ui-smoke.yml --ref main`, watch the run, download
+the `ui-smoke-results` artifact, record the TRX result, then `gh workflow disable ui-smoke.yml` and
+disable Actions again. If the repository-level Actions switch is off, the owner re-enables it only
+for that approved run.
+
 ## 4 December 2026 — Windows smoke suite executed
 
 - **`ui-smoke` run 6 passed 16/16 Windows WPF facts** (run `47439660579`, `main` @ `12aa0e8`, GitHub

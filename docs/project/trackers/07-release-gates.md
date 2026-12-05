@@ -4,6 +4,12 @@ No release may be published until every gate below is **Pass** or carries an own
 recorded exception. A gate is Pass only with reproducible evidence, never with a documentation
 claim or a successful compile alone. Reviewed 27 November 2026.
 
+**GitHub Actions policy:** every workflow (`ci`, `codeql`, `cleanup-actions-runs`, `ui-smoke`) must
+remain manually disabled. Do not re-enable Actions or any workflow without the owner's explicit
+approval. When approved, an on-demand `ui-smoke` run is: `gh workflow enable ui-smoke.yml`,
+`gh workflow run ui-smoke.yml --ref main`, download `ui-smoke-results`, record the TRX result, then
+`gh workflow disable ui-smoke.yml` and disable Actions again.
+
 | Gate | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
 | G1 | Clean Release build | Domain, Application and Infrastructure build on .NET 10; the WPF app and Inno Setup EXE require a Windows agent | **Pass** (Windows WPF build not run here) |
