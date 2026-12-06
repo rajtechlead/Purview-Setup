@@ -17,8 +17,10 @@ here; no requirement count or status is duplicated elsewhere. Last verified **6 
 | Release decision | **Not releasable.** Gates G5, G12 and G13 in [07](07-release-gates.md) fail; G4, G10 and G11 are open. |
 
 **GitHub Actions policy:** every workflow in this repository (`ci`, `codeql`, `cleanup-actions-runs`,
-`ui-smoke`) stays manually disabled. Nothing may re-enable Actions or a workflow without the
-owner's explicit approval. With approval, run `ui-smoke` on demand via
+`ui-smoke`) stays manually disabled. **Verified 2026-12-06:** GitHub reports the state as
+`disabled_manually` for `ci`, `codeql`, `cleanup-actions-runs` and `ui-smoke`. Nothing may
+re-enable Actions or a workflow without the owner's explicit approval. With approval, run
+`ui-smoke` on demand via
 `gh workflow enable ui-smoke.yml`, `gh workflow run ui-smoke.yml --ref main`, download the
 `ui-smoke-results` artifact and record the TRX result, then `gh workflow disable ui-smoke.yml` and
 disable Actions again.
