@@ -163,6 +163,9 @@ public sealed class GovernanceWorkspace
         if (!TenantAccessPolicy.CanOperate(profile, actor))
             throw new InvalidOperationException("This role cannot activate a customer tenant; Operator or higher is required.");
 
+        // Invalidate work already running before waiting for it to release the gate.
+        _tenantGeneration++;
+
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -176,15 +179,15 @@ public sealed class GovernanceWorkspace
             Assessment = null;
             History = Array.Empty<AssessmentResult>();
 
-            // Invalidate any assessment that was queued for the previous tenant.
-            _tenantGeneration++;
-
             await _audit.WriteAsync(new AuditEntry(
                 Guid.NewGuid(), _clock.UtcNow, actor, "TenantActivated", profile.TenantId,
                 $"DisplayName={profile.DisplayName}", null), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
+            // Also invalidate work that queued behind this activation. The bump is in finally so
+            // even a failed activation cannot leave queued work believing the old tenant is current.
+            _tenantGeneration++;
             _assessmentGate.Release();
         }
     }
@@ -224,6 +227,10 @@ public sealed class GovernanceWorkspace
         {
             EnsureCurrentTenant(generation);
             var snapshot = await _collector.CollectAsync(auth, cancellationToken).ConfigureAwait(false);
+            EnsureCurrentTenant(generation);
+
+            var assessment = await _assessmentService.RunAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
+            EnsureCurrentTenant(generation);
 
             if (_lastCollected is not null)
             {
@@ -231,9 +238,9 @@ public sealed class GovernanceWorkspace
             }
 
             _lastCollected = snapshot;
-            Assessment = await _assessmentService.RunAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
+            Assessment = assessment;
             await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return Assessment;
+            return assessment;
         }
         finally
         {
@@ -249,11 +256,14 @@ public sealed class GovernanceWorkspace
         {
             EnsureCurrentTenant(generation);
             var snapshot = DemoTenant.Create();
-            _lastCollected = snapshot;
-            Assessment = await _assessmentService.RunAsync(snapshot, DeploymentMode.AssessmentOnly, cancellationToken)
+            var assessment = await _assessmentService.RunAsync(snapshot, DeploymentMode.AssessmentOnly, cancellationToken)
                 .ConfigureAwait(false);
+            EnsureCurrentTenant(generation);
+
+            _lastCollected = snapshot;
+            Assessment = assessment;
             await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return Assessment;
+            return assessment;
         }
         finally
         {
@@ -320,8 +330,12 @@ public sealed class GovernanceWorkspace
                 throw new InvalidOperationException("Run an assessment before creating a change plan.");
 
             var plan = _planBuilder.Build(snapshot, mode, recommendations, actor);
+            EnsureCurrentTenant(generation);
+
             await _backups.CaptureAsync(snapshot, plan, actor, cancellationToken).ConfigureAwait(false);
+            EnsureCurrentTenant(generation);
             await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
+            EnsureCurrentTenant(generation);
 
             await _audit.WriteAsync(new AuditEntry(
                 Guid.NewGuid(), _clock.UtcNow, actor, "ChangePlanCreated", plan.Id.ToString(),

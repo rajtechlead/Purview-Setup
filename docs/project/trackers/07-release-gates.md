@@ -13,7 +13,7 @@ approval. When approved, an on-demand `ui-smoke` run is: `gh workflow enable ui-
 | Gate | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
 | G1 | Clean Release build | Domain, Application and Infrastructure build on .NET 10; the WPF app and Inno Setup EXE require a Windows agent | **Pass** (Windows WPF build not run here) |
-| G2 | All tests pass | 611 pass, 4 Windows-only skipped, 0 fail (557 desktop + 54 service); 16 WPF smoke tests passed on the Windows runner in ui-smoke run 7 (2026-12-05, 16/16) | **Pass** — the local suite and the executed Windows smoke suite are green |
+| G2 | All tests pass | 618 pass, 4 Windows-only skipped, 0 fail (564 desktop + 54 service); 16 WPF smoke tests passed on the Windows runner in ui-smoke run 7 (2026-12-05, 16/16) | **Pass** — the local suite and the executed Windows smoke suite are green |
 | G3 | No unresolved critical or high security issue | `dotnet list package --vulnerable` clean; NuGet advisories fail the build | **Pass** |
 | G4 | Every requirement maps to code and reproducible proof | 160 tracked; 106 Tested, 14 Implemented, 24 Simulated, 6 Partial, 9 Unsupported, 1 Blocked | **Open** — Simulated/Partial cannot be counted as done |
 | G5 | Entra SSO and multi-client tenant-isolated approvals | Service, migration-created store, server RBAC, tenant-isolated approvals, audit and a typed client are tested over HTTP; the WPF screens are not bound to the client and Entra SSO is absent | **Open** (`SRV-07`, `IDN-01`) |
