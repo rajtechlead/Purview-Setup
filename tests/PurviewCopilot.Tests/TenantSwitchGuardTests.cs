@@ -260,11 +260,13 @@ public class TenantSwitchGuardTests
         var assessment = workspace.AssessAsync(AuthConfiguration.Empty, DeploymentMode.AssessmentOnly);
         await collector.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
+        // Activation must finish while the collector is still blocked; otherwise a tenant switch
+        // would hang behind the Graph read.
         var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
+        await activation.WaitAsync(TimeSpan.FromSeconds(5));
         collector.Release.TrySetResult();
 
         await Assert.ThrowsAsync<OperationCanceledException>(async () => await assessment);
-        await activation.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Equal(1, collector.Calls);
         Assert.Null(workspace.Assessment);

@@ -222,14 +222,30 @@ public sealed class GovernanceWorkspace
         CancellationToken cancellationToken = default)
     {
         var generation = _tenantGeneration;
+
+        // Check the starting tenant, then release the gate before the long Graph read. Tenant
+        // activation can then switch and invalidate this run without waiting on the collection.
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             EnsureCurrentTenant(generation);
-            var snapshot = await _collector.CollectAsync(auth, cancellationToken).ConfigureAwait(false);
-            EnsureCurrentTenant(generation);
+        }
+        finally
+        {
+            _assessmentGate.Release();
+        }
 
-            var assessment = await _assessmentService.RunAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
+        var snapshot = await _collector.CollectAsync(auth, cancellationToken).ConfigureAwait(false);
+        EnsureCurrentTenant(generation);
+
+        var assessment = await _assessmentService.RunAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
+        EnsureCurrentTenant(generation);
+
+        // Commit only if the tenant is still current. Activation uses the same gate, so it cannot
+        // clear the state between this check and the assignments.
+        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
             EnsureCurrentTenant(generation);
 
             if (_lastCollected is not null)
