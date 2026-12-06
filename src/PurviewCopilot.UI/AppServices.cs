@@ -89,7 +89,7 @@ public sealed class AppServices
             new KeyVaultCertificateStore(uri, http, tokens.CreateCredential(auth));
 
         var collector = new CompositeTenantCollector(
-            new GraphTenantCollector(tokens, http),
+            GraphCollectorFactory.Create(tokens, http),
             new CompliancePowerShellCollector(Path.Combine(dataDirectory, "scripts")));
 
         var pluginDirectory = Path.Combine(dataDirectory, "plugins");

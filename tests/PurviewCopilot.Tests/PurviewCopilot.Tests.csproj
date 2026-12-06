@@ -21,6 +21,7 @@
       to any of them will fail this build instead of silently going untested.
     -->
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\AboutViewModel.cs" Link="Linked\AboutViewModel.cs" />
+    <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\DeploymentViewModel.cs" Link="Linked\DeploymentViewModel.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\PageViewModel.cs" Link="Linked\PageViewModel.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\Mvvm\ObservableObject.cs" Link="Linked\ObservableObject.cs" />
   </ItemGroup>

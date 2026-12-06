@@ -16,15 +16,21 @@ public sealed class GraphAuthenticationProvisioner : IAuthenticationProvisioning
 {
     public const string MicrosoftGraphAppId = GraphPermissionManifest.MicrosoftGraphAppId;
 
-    private readonly EntraTokenProvider _tokens;
+    private readonly IGraphTokenSource _tokens;
     private readonly ConnectionVerifier _verifier;
     private readonly HttpClient _http;
+    private readonly string? _graphBaseUrl;
 
-    public GraphAuthenticationProvisioner(EntraTokenProvider tokens, ConnectionVerifier verifier, HttpClient? http = null)
+    public GraphAuthenticationProvisioner(
+        IGraphTokenSource tokens,
+        ConnectionVerifier verifier,
+        HttpClient? http = null,
+        string? graphBaseUrl = null)
     {
         _tokens = tokens;
         _verifier = verifier;
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(90) };
+        _graphBaseUrl = graphBaseUrl;
     }
 
     public async Task<(string ApplicationId, string ObjectId)> CreateApplicationAsync(
@@ -203,5 +209,6 @@ public sealed class GraphAuthenticationProvisioner : IAuthenticationProvisioning
         return string.IsNullOrWhiteSpace(text) ? JsonDocument.Parse("{}") : JsonDocument.Parse(text);
     }
 
-    private static string GraphBase(AuthConfiguration bootstrap) => CloudProfiles.For(bootstrap.Cloud).GraphBaseUrl;
+    private string GraphBase(AuthConfiguration bootstrap) =>
+        _graphBaseUrl ?? CloudProfiles.For(bootstrap.Cloud).GraphBaseUrl;
 }

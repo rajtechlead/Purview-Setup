@@ -237,10 +237,7 @@ public sealed class DeploymentViewModel : PageViewModel
             Candidates.Clear();
             Mode = settings.DefaultMode;
 
-            if (Plan is not null && (assessment is null ||
-                                     Plan.TenantId != assessment.TenantId ||
-                                     Plan.CreatedUtc < assessment.RunUtc ||
-                                     Plan.Mode != Mode))
+            if (Plan is not null && !IsPlanCurrent(Plan))
             {
                 ClearPlan();
             }
@@ -609,6 +606,11 @@ public sealed class DeploymentViewModel : PageViewModel
         {
             var plan = await _workspace.CreatePlanAsync(selected, mode, Actor, build.Token).ConfigureAwait(true);
             if (build.IsCancellationRequested) return;
+            if (!IsPlanCurrent(plan))
+            {
+                Status = "Plan discarded because the active assessment or mode changed while it was being built.";
+                return;
+            }
 
             SetPlan(plan);
             Status = $"Change plan {plan.Id:N} created with {plan.Operations.Count} operation(s) and a pre-change backup.";
@@ -635,6 +637,15 @@ public sealed class DeploymentViewModel : PageViewModel
 
             build.Dispose();
         }
+    }
+
+    private bool IsPlanCurrent(ChangePlan plan)
+    {
+        var assessment = _workspace.Assessment;
+        return assessment is not null &&
+               plan.TenantId == assessment.TenantId &&
+               plan.CreatedUtc >= assessment.RunUtc &&
+               plan.Mode == Mode;
     }
 
     /// <summary>

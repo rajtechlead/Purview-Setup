@@ -13,6 +13,11 @@ for that approved run.
 
 ## 4 December 2026 — Windows smoke suite executed
 
+- **`ui-smoke` run 7 passed 16/16 Windows WPF facts** (run `47579222055`, `main` @ `11787cc`, GitHub
+  windows-2025 runner .NET 10, TRX artifact `ui-smoke-results` id `15957334168`). TE-176 confirms the
+  Assessment row-carried Learn command still opened Help with the finding module selected and only
+  that module's references. This supersedes run 6 for the current `main`.
+
 - **`ui-smoke` run 6 passed 16/16 Windows WPF facts** (run `47439660579`, `main` @ `12aa0e8`, GitHub
   windows-2025 runner .NET 10.0.404, TRX artifact `ui-smoke-results`). Every page laid out with its
   real view model and its commands ran; Help search, the module picker, Learn links, onboarding
@@ -53,7 +58,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (106 Tested, 14 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 609 tests / 605 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 615 tests / 611 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -228,21 +233,20 @@ for that approved run.
   code-behind files contain only `InitializeComponent()`, and every view maps to a registered view
   model. Tests: `MvvmTests` (4), TE-133. The WPF windows were not rendered on Linux.
 
-- **ARC-06 REST integrations** now have direct proof: no Graph, Key Vault, RestSharp, Refit or
-  GraphQL SDK is referenced; the Graph collector, connection verifier, Key Vault store and all three
-  AI provider types accept an `HttpClient`; and the Key Vault adapter rejects non-HTTPS or relative
-  vault URIs before a credential is used. Tests: `RestClientTests` (3), TE-132. No tenant or vault
-  was contacted.
+- **ARC-06 REST integrations** now cover everything outside Graph discovery: Key Vault, RestSharp,
+  Refit and GraphQL remain absent; the Graph REST collector, connection verifier, Key Vault store
+  and all three AI provider types accept an `HttpClient`; and the Key Vault adapter rejects
+  non-HTTPS or relative vault URIs before a credential is used. `RestClientTests` (3) allow only
+  `Microsoft.Graph`, which D-11 adopts for discovery. TE-132. No tenant or vault was contacted.
 
-- **ARC-05 is blocked on a requirement conflict, not code.** ARC-05 asks for the Microsoft Graph
-  SDK, but ARC-06 is Tested on the opposite rule: `RestClientTests` fails the build if any project
-  references `Microsoft.Graph` or uses `GraphServiceClient`, and its evidence states Graph is
-  consumed over REST. Adopting the SDK therefore cannot be done without redefining ARC-06 and its
-  passing proof, which is an owner decision; no SDK package was added.
+- **ARC-05 migration started under D-11.** `GraphSdkTenantCollector` reads the same discovery facts
+  through `GraphServiceClient` and typed models. `GraphCollectorFactory` keeps REST as the default
+  and selects the SDK with `PURVIEW_GRAPH_TRANSPORT=sdk`. TE-177 proves parity against the loopback
+  mock; ARC-05 stays Partial until the live tenant run verifies the SDK path.
 
 - **Dependency scanning verified (SEC-07).** The CI gate command was executed here and reported no
   vulnerable packages across nine projects; `DependencyScanTests` (4) checks exact pinning, the
-  failing gate, no audit suppression and that the review lists the eight runtime packages it
+  failing gate, no audit suppression and that the review lists the nine runtime packages it
   claims. A stale "two runtime dependencies" sentence was corrected. TE-144.
 
 - **ARC-10 repository/factory/strategy patterns** now have direct proof: a single `SqliteStore`
@@ -413,8 +417,8 @@ for that approved run.
 
 **No open requirement has a locally verifiable closing piece; dispatch Windows CI.** The six
 remaining Partial rows need interactive Entra sign-in/tenant (`IDN-02`, `IDN-03`, `SRV-07`), a live
-tenant and Windows (`DEP-03`), an unavailable Microsoft API (`DSC-11`), or an owner decision on the
-ARC-05/ARC-06 conflict. The 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
+tenant and Windows (`DEP-03`), an unavailable Microsoft API (`DSC-11`), or live verification of the
+SDK discovery path (`ARC-05`, built and mocked but not tenant-verified). The 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
 access or an external service, and `INS-07` needs the Windows Inno Setup build. Re-enable Actions
 only for the owner-authorised manual runs, dispatch `ui-smoke` on `windows-2025` for the 16 WPF
 facts and the single approved `ci` run that compiles the EXE, record the TRX/artifact receipts, then
@@ -434,7 +438,7 @@ and move `INS-07` to Tested. Do not claim this from Linux.
   `ObservableObject`) are compiled into the desktop test assembly as links to the product files;
   adding a WPF type to any of them fails that build instead of going untested. ABT-01 moves to
   Tested (TE-173); rendering the About page is still the external Windows gap. Desktop tests are
-  now 609 total / 605 pass / 4 Windows-only skipped, and the smoke count stays 16.
+  now 615 total / 611 pass / 4 Windows-only skipped, and the smoke count stays 16.
 
 - **Assessment module rows open Help.** Every finding row now renders the same Learn button as
   the dashboard module rows: it asks `NavigationService` for Help with that finding's module

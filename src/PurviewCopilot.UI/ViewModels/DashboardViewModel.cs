@@ -17,6 +17,16 @@ public sealed record HeatmapCellView(string Module, string Severity, int Count, 
 
 public sealed record TrendBar(string Label, double Height, string Value);
 
+/// <summary>
+/// One rendered module row. It carries its own help command so the Learn button binds through
+/// its DataContext instead of searching for a UserControl ancestor in the visual tree.
+/// </summary>
+public sealed record ModuleRow(ModuleScore ModuleScore, ICommand OpenHelpCommand)
+{
+    public string Module => ModuleScore.Module.ToString();
+    public double Score => ModuleScore.Score;
+}
+
 public sealed class DashboardViewModel : PageViewModel
 {
     private static readonly ModuleKey[] SecurityKeys =
@@ -72,17 +82,23 @@ public sealed class DashboardViewModel : PageViewModel
     /// <summary>Opens the Help Center with one module's Learn references selected.</summary>
     private void OpenModuleHelp(object? parameter)
     {
-        if (parameter is ModuleKey module) _navigation?.OpenModuleHelp(module.ToString());
+        var module = parameter switch
+        {
+            ModuleKey key => key.ToString(),
+            string name when !string.IsNullOrWhiteSpace(name) => name,
+            _ => null
+        };
+        if (module is not null) _navigation?.OpenModuleHelp(module);
     }
 
     public override string Title => "Executive Dashboard";
     public override string Subtitle => "Security, governance, compliance and AI readiness in one view.";
 
     public ObservableCollection<ScoreCard> Scores { get; } = new();
-    public ObservableCollection<ModuleScore> Modules { get; } = new();
-    public ObservableCollection<ModuleScore> SecurityModules { get; } = new();
-    public ObservableCollection<ModuleScore> GovernanceModules { get; } = new();
-    public ObservableCollection<ModuleScore> ComplianceModules { get; } = new();
+    public ObservableCollection<ModuleRow> Modules { get; } = new();
+    public ObservableCollection<ModuleRow> SecurityModules { get; } = new();
+    public ObservableCollection<ModuleRow> GovernanceModules { get; } = new();
+    public ObservableCollection<ModuleRow> ComplianceModules { get; } = new();
     public ObservableCollection<Finding> PrioritisedFindings { get; } = new();
     public ObservableCollection<HeatmapCellView> Heatmap { get; } = new();
     public ObservableCollection<TrendBar> Trend { get; } = new();
@@ -157,7 +173,7 @@ public sealed class DashboardViewModel : PageViewModel
         Modules.Clear();
         foreach (var module in assessment.Scores.Modules.OrderByDescending(m => m.Assessed))
         {
-            Modules.Add(module);
+            Modules.Add(new ModuleRow(module, OpenModuleHelpCommand));
         }
 
         Fill(SecurityModules, SecurityKeys);
@@ -273,10 +289,10 @@ public sealed class DashboardViewModel : PageViewModel
         }
     }
 
-    private void Fill(ObservableCollection<ModuleScore> target, IReadOnlyCollection<ModuleKey> keys)
+    private void Fill(ObservableCollection<ModuleRow> target, IReadOnlyCollection<ModuleKey> keys)
     {
         target.Clear();
-        foreach (var module in Modules.Where(m => keys.Contains(m.Module)))
+        foreach (var module in Modules.Where(m => keys.Contains(m.ModuleScore.Module)))
         {
             target.Add(module);
         }

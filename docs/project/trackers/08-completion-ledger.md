@@ -14,8 +14,8 @@ exercises it; the blocker column says what this repository cannot supply on its 
 ## Offline completion is exhausted (5 December 2026)
 
 No open requirement has a locally verifiable closing piece left. The remaining six Partial rows
-need interactive Entra sign-in, a live tenant, a Windows host, or an owner decision on the
-ARC-05/ARC-06 conflict; the 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
+need interactive Entra sign-in, a live tenant or a Windows host; the ARC-05 SDK path is now built
+and mocked but still needs live tenant verification; the 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
 access or an external service; `INS-07` needs the Windows Inno Setup build. Writing more unverified
 UI wiring would not close any row, and no further status can move without one of those resources.
 
@@ -30,7 +30,7 @@ disable Actions again. Until those receipts exist, the Windows-only rows stay un
 | --- | --- | --- | --- |
 | `DSC-11` | Secure score and Defender XDR incident counts are collected from Graph v1.0; `CPM-09` scores the incident signal. | The Compliance Manager score has no public API at all, so it is reported unavailable rather than estimated, and no supported API enumerates Defender for Cloud Apps connectors. | A Microsoft-published Compliance Manager API and a live tenant run. |
 | `DEP-03` | Review, modify, three-stage approval and pre-change backup are implemented and tested; apply is gated to script generation. | No Windows host, live tenant or signing certificate exists here, so no apply or rollback can be executed and observed. | Execute apply → verify → rollback against a disposable tenant from a Windows host. |
-| `ARC-05` | Graph is consumed through typed `HttpClient` calls to v1.0/beta REST. | ARC-05 asks for the `Microsoft.Graph` SDK, but `ARC-06` is Tested on the opposite rule: `RestClientTests` fails the build if the SDK is referenced. Adopting it requires redefining `ARC-06`, which is an owner decision; no SDK package was added. | Owner decision on ARC-05 versus ARC-06, then migration and a tenant verification. |
+| `ARC-05` | `GraphSdkTenantCollector` uses `Microsoft.Graph` and typed models for the full discovery read; `GraphCollectorFactory` keeps REST as the default and selects the SDK with `PURVIEW_GRAPH_TRANSPORT=sdk`; TE-177 proves parity against the loopback mock. | The SDK path has not been run against a live tenant, so ARC-05 stays Partial until that verification. | A disposable tenant run with the SDK transport selected, compared with the REST snapshot. |
 | `IDN-02` | All seven roles and the permission matrix are enforced by the collaboration service; the desktop uses the same names with legacy `Administrator` values preserved; provisioning now declares the seven enabled, user-assignable app roles with stable GUIDs and only read-only Graph permissions. `UserRoleAlignmentTests` (4), `TenantAccessTests` (5), the SQLite legacy-role reload, `UserRoleClaimsTests` (5) and `ApplicationRoleManifestTests` (4, TE-175) cover the JSON and claim mapping. | No interactive Entra identity exists to assign a role and receive its claim at sign-in. | `IDN-01`, a user assigned to an app role, and the claim wired into the desktop session. |
 | `IDN-03` | Certificate-based app-only automation identity exists. | There is no interactive user identity to separate from the automation registration. | `IDN-01`, then a separation test proving no shared credential or permission set. |
 | `SRV-07` | Typed collaboration client with `If-Match`, staged approval, audit and members, plus `DesktopPublisher` mapping local assessments and plans to the service contract; eleven end-to-end HTTP tests. | The WPF screens still use local services; shared-mode sign-in needs `IDN-01`. | `IDN-01`, then wire sign-in, tenant selection, publish and approve through the client. |

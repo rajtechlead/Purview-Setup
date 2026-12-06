@@ -17,21 +17,29 @@ public sealed class GraphTenantCollector : ITenantCollector
 {
     private const string GlobalAdminRoleTemplateId = "62e90394-69f5-4237-9190-012177145e10";
 
-    private readonly EntraTokenProvider _tokens;
+    private readonly IGraphTokenSource _tokens;
     private readonly HttpClient _http;
+    private readonly string? _graphBaseUrl;
+    private readonly string? _graphBetaUrl;
 
-    public GraphTenantCollector(EntraTokenProvider tokens, HttpClient? http = null)
+    public GraphTenantCollector(
+        IGraphTokenSource tokens,
+        HttpClient? http = null,
+        string? graphBaseUrl = null,
+        string? graphBetaUrl = null)
     {
         _tokens = tokens;
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
+        _graphBaseUrl = graphBaseUrl;
+        _graphBetaUrl = graphBetaUrl;
     }
 
     public async Task<TenantSnapshot> CollectAsync(AuthConfiguration auth, CancellationToken cancellationToken = default)
     {
         var token = await _tokens.GetGraphTokenAsync(auth, cancellationToken).ConfigureAwait(false);
         var profile = CloudProfiles.For(auth.Cloud);
-        var graph = profile.GraphBaseUrl;
-        var graphBeta = profile.GraphBetaUrl;
+        var graph = _graphBaseUrl ?? profile.GraphBaseUrl;
+        var graphBeta = _graphBetaUrl ?? profile.GraphBetaUrl;
         var warnings = new List<string>();
         var snapshot = new TenantSnapshot { CollectedUtc = DateTimeOffset.UtcNow };
 

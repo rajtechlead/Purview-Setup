@@ -9,7 +9,7 @@ namespace PurviewCopilot.Infrastructure.Auth;
 /// Builds the least-privilege credential for the configured auth mode. Certificate auth is the
 /// default; client secret is supported only for lab use and is labelled as such in the UI.
 /// </summary>
-public sealed class EntraTokenProvider
+public sealed class EntraTokenProvider : IGraphTokenSource
 {
     public static readonly string[] GraphScopes = { "https://graph.microsoft.com/.default" };
 

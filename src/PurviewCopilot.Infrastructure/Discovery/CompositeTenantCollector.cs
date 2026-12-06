@@ -9,10 +9,10 @@ namespace PurviewCopilot.Infrastructure.Discovery;
 /// </summary>
 public sealed class CompositeTenantCollector : ITenantCollector
 {
-    private readonly GraphTenantCollector _graph;
+    private readonly ITenantCollector _graph;
     private readonly CompliancePowerShellCollector _compliance;
 
-    public CompositeTenantCollector(GraphTenantCollector graph, CompliancePowerShellCollector compliance)
+    public CompositeTenantCollector(ITenantCollector graph, CompliancePowerShellCollector compliance)
     {
         _graph = graph;
         _compliance = compliance;

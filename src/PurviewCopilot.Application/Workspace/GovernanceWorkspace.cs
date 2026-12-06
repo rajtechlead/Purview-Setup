@@ -309,24 +309,31 @@ public sealed class GovernanceWorkspace
         string actor,
         CancellationToken cancellationToken = default)
     {
-        if (_lastCollected is null)
-            throw new InvalidOperationException("Run an assessment before creating a change plan.");
-
+        // Hold the same gate as assessment and tenant activation so the snapshot cannot change
+        // between building the plan and capturing its pre-change backup.
         var generation = _tenantGeneration;
-        var plan = _planBuilder.Build(_lastCollected, mode, recommendations, actor);
-        EnsureCurrentTenant(generation);
+        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            EnsureCurrentTenant(generation);
+            var snapshot = _lastCollected ??
+                throw new InvalidOperationException("Run an assessment before creating a change plan.");
 
-        await _backups.CaptureAsync(_lastCollected, plan, actor, cancellationToken).ConfigureAwait(false);
-        EnsureCurrentTenant(generation);
-        await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
+            var plan = _planBuilder.Build(snapshot, mode, recommendations, actor);
+            await _backups.CaptureAsync(snapshot, plan, actor, cancellationToken).ConfigureAwait(false);
+            await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
 
-        await _audit.WriteAsync(new AuditEntry(
-            Guid.NewGuid(), _clock.UtcNow, actor, "ChangePlanCreated", plan.Id.ToString(),
-            $"Operations={plan.Operations.Count}; Destructive={plan.DestructiveOperationCount}", null), cancellationToken)
-            .ConfigureAwait(false);
-        EnsureCurrentTenant(generation);
+            await _audit.WriteAsync(new AuditEntry(
+                Guid.NewGuid(), _clock.UtcNow, actor, "ChangePlanCreated", plan.Id.ToString(),
+                $"Operations={plan.Operations.Count}; Destructive={plan.DestructiveOperationCount}", null), cancellationToken)
+                .ConfigureAwait(false);
 
-        return plan;
+            return plan;
+        }
+        finally
+        {
+            _assessmentGate.Release();
+        }
     }
 
     public async Task<ApprovalRequest> StartApprovalAsync(ChangePlan plan, string actor, CancellationToken cancellationToken = default)

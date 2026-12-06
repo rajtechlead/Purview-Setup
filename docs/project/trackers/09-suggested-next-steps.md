@@ -11,7 +11,7 @@ Ordered by the proof each one unlocks:
 | 1 | Run the Windows DPAPI tests | The WPF smoke suite passed 16/16 in ui-smoke run 6 on 2026-12-04; only secret-at-rest behaviour remains unexecuted. | A Windows desktop session with the repository and .NET SDK. |
 | 2 | Run one assessment against a disposable tenant | Turns the Simulated discovery rows into observed read-only behaviour and exercises the certificate path. | A test tenant, app registration, certificate and consent. |
 | 3 | Complete one manually dispatched release | Proves `SEC-17` end to end: SBOM, hashes, provenance attestation and published assets. | Actions enabled, then the `ci` workflow dispatched on a `v*` tag with `publish_release`. |
-| 4 | Decide the Microsoft Graph access strategy | `ARC-05` stays Partial until the SDK question is settled; a decision is cheaper than a migration with no tenant to verify it. | Owner decision, then implementation and tenant verification if adopted. |
+| 4 | Verify the Microsoft Graph SDK path on a tenant | D-11 is in progress: the SDK discovery collector and mock parity test exist, and REST remains the default; `ARC-05` stays Partial until a live run confirms the SDK path. | A disposable tenant and a run with `PURVIEW_GRAPH_TRANSPORT=sdk`. |
 | 5 | Re-check the Compliance Manager API | `DSC-11` cannot close while Microsoft publishes no public API for assessments or improvement actions. | A documented Microsoft API, then a collector and rule update. |
 | 6 | Independent security and accessibility review | Replaces self-attestation for the SDL/OWASP/SSDF rows and the screen-reader gap in `UX-07`. | An independent reviewer and a Windows screen-reader pass. |
 

@@ -322,7 +322,7 @@ internal static class Program
         {
             var tokens = new EntraTokenProvider(new WindowsCertificateService());
             collector = new CompositeTenantCollector(
-                new GraphTenantCollector(tokens, Http),
+                GraphCollectorFactory.Create(tokens, Http),
                 new CompliancePowerShellCollector(Path.Combine(dataDirectory, "scripts")));
         }
         else

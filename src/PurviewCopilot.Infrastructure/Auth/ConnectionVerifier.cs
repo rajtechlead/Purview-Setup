@@ -8,10 +8,10 @@ namespace PurviewCopilot.Infrastructure.Auth;
 /// <summary>Validates that the configured credential can obtain a Graph token and read the organization object.</summary>
 public sealed class ConnectionVerifier
 {
-    private readonly EntraTokenProvider _tokens;
+    private readonly IGraphTokenSource _tokens;
     private readonly HttpClient _http;
 
-    public ConnectionVerifier(EntraTokenProvider tokens, HttpClient? http = null)
+    public ConnectionVerifier(IGraphTokenSource tokens, HttpClient? http = null)
     {
         _tokens = tokens;
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };

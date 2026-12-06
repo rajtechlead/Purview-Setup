@@ -7,9 +7,10 @@ using Xunit;
 namespace PurviewCopilot.Tests;
 
 /// <summary>
-/// ARC-06 claims Graph, Key Vault and every AI provider are called over REST. These tests keep the
-/// SDKs out of the product, prove the remote adapters are built on HttpClient, and prove the Key
-/// Vault adapter refuses a non-HTTPS vault before any credential is used.
+/// D-11 adopts the Microsoft Graph SDK for tenant discovery; D-17 keeps ARC-06's REST rule for
+/// Key Vault and AI providers and permits Microsoft.Graph only for Graph discovery. These tests
+/// allow only that SDK, prove the remote adapters are built on HttpClient, and prove the Key Vault
+/// adapter refuses a non-HTTPS vault before any credential is used.
 /// </summary>
 public class RestClientTests
 {
@@ -17,7 +18,7 @@ public class RestClientTests
 
     private static readonly string[] ForbiddenPackages =
     {
-        "Microsoft.Graph", "Azure.Security.KeyVault", "RestSharp", "Refit", "GraphQL"
+        "Azure.Security.KeyVault", "RestSharp", "Refit", "GraphQL"
     };
 
     private static string FindRepositoryRoot()
@@ -37,7 +38,7 @@ public class RestClientTests
             .Any(constructor => constructor.GetParameters().Any(p => p.ParameterType == typeof(HttpClient)));
 
     [Fact]
-    public void NoGraphKeyVaultOrAiSdkIsReferenced()
+    public void OnlyTheGraphSdkIsReferenced()
     {
         var projects = Directory.GetFiles(Path.Combine(Root, "src"), "*.csproj", SearchOption.AllDirectories);
 
@@ -53,12 +54,19 @@ public class RestClientTests
             }
         }
 
+        var infrastructure = File.ReadAllText(Path.Combine(Root, "src", "PurviewCopilot.Infrastructure", "PurviewCopilot.Infrastructure.csproj"));
+        Assert.Contains("Microsoft.Graph", infrastructure, StringComparison.Ordinal);
+
+        var sdkCollector = File.ReadAllText(Path.Combine(Root, "src", "PurviewCopilot.Infrastructure", "Discovery", "GraphSdkTenantCollector.cs"));
+        Assert.Contains("GraphServiceClient", sdkCollector, StringComparison.Ordinal);
+
         foreach (var file in Directory.GetFiles(Path.Combine(Root, "src"), "*.cs", SearchOption.AllDirectories))
         {
             var text = File.ReadAllText(file);
-            Assert.DoesNotContain("using Microsoft.Graph", text);
-            Assert.DoesNotContain("GraphServiceClient", text);
+            Assert.DoesNotContain("using Azure.Security.KeyVault", text);
             Assert.DoesNotContain("SecretClient", text);
+            Assert.DoesNotContain("using RestSharp", text);
+            Assert.DoesNotContain("using Refit", text);
         }
     }
 
@@ -67,7 +75,7 @@ public class RestClientTests
     {
         foreach (var type in new[]
                  {
-                     typeof(GraphTenantCollector), typeof(ConnectionVerifier), typeof(KeyVaultCertificateStore),
+                     typeof(GraphTenantCollector), typeof(GraphSdkTenantCollector), typeof(ConnectionVerifier), typeof(KeyVaultCertificateStore),
                      typeof(AiProviderFactory), typeof(OpenAiCompatibleProvider), typeof(AnthropicProvider),
                      typeof(GeminiProvider)
                  })
