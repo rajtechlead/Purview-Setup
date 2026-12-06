@@ -95,7 +95,7 @@ public class DeploymentPlanBuildTests
             null!, null!, new NullAuditLog(), clock);
 
         var snapshot = DemoTenant.Create();
-        SetWorkspaceState(workspace, snapshot, AssessmentFor(clock, snapshot, clock.UtcNow.AddMinutes(-1)));
+        SetWorkspaceState(workspace, snapshot, AssessmentFor(snapshot, clock.UtcNow.AddMinutes(-1)));
 
         var viewModel = new DeploymentViewModel(
             workspace, null!, clock, null!, null!, null!, null!, null!);
@@ -104,7 +104,7 @@ public class DeploymentPlanBuildTests
     }
 
     private static AssessmentResult AssessmentFor(
-        TestClock clock, TenantSnapshot snapshot, DateTimeOffset runUtc) =>
+        TenantSnapshot snapshot, DateTimeOffset runUtc) =>
         new(Guid.NewGuid(), snapshot.TenantId, runUtc, "GuidedDeployment",
             ScoreSet.Empty, Array.Empty<Finding>(), new[] { Recommendation() }, 0);
 
@@ -120,6 +120,8 @@ public class DeploymentPlanBuildTests
             .Invoke(workspace, new object?[] { assessment });
     }
 
+    // The public command is async void. Invoke the real private task so the test can await the
+    // actual BuildPlanAsync race through the real view model and workspace collaborators.
     private static Task StartBuild(DeploymentViewModel viewModel) =>
         (Task)typeof(DeploymentViewModel)
             .GetMethod("BuildPlanAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
@@ -158,7 +160,7 @@ public class DeploymentPlanBuildTests
         var build = StartBuild(viewModel);
         await backups.FirstEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
-        var newer = AssessmentFor(clock, workspace.Tenant!, clock.UtcNow.AddMinutes(1));
+        var newer = AssessmentFor(workspace.Tenant!, clock.UtcNow.AddMinutes(1));
         typeof(GovernanceWorkspace)
             .GetProperty(nameof(GovernanceWorkspace.Assessment))!
             .GetSetMethod(nonPublic: true)!

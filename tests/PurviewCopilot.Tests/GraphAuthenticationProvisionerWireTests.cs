@@ -87,6 +87,41 @@ public class GraphAuthenticationProvisionerWireTests
             Assert.Equal("Role", role.GetProperty("type").GetString()));
     }
 
+    [Fact]
+    public async Task GrantGraphAdminConsentPostsEveryResolvedRoleAndTreatsAnExistingAssignmentAsSuccess()
+    {
+        var graphRoles = GraphPermissionManifest.Names
+            .Select(name => new WireGraphRole(name, Guid.NewGuid().ToString()))
+            .ToArray();
+        using var handler = new RecordingHandler(graphRoles, graphRoles[0].Id);
+        using var http = new HttpClient(handler);
+        var tokens = new StubTokenSource();
+        var provisioner = new GraphAuthenticationProvisioner(
+            tokens, new ConnectionVerifier(tokens, http), http);
+
+        await provisioner.GrantGraphAdminConsentAsync("consented-service-principal", Auth());
+
+        var assignments = handler.Requests
+            .Where(request => request.Method == HttpMethod.Post &&
+                request.Uri.EndsWith("/appRoleAssignments", StringComparison.Ordinal))
+            .ToArray();
+
+        var assignedRoleIds = new List<string>();
+        foreach (var assignment in assignments)
+        {
+            using var body = JsonDocument.Parse(assignment.Body!);
+            var root = body.RootElement;
+            Assert.Equal("consented-service-principal", root.GetProperty("principalId").GetString());
+            Assert.Equal("graph-service-principal-id", root.GetProperty("resourceId").GetString());
+            assignedRoleIds.Add(root.GetProperty("appRoleId").GetString()!);
+        }
+
+        Assert.Equal(
+            graphRoles.Select(role => role.Id).OrderBy(id => id, StringComparer.Ordinal),
+            assignedRoleIds.OrderBy(id => id, StringComparer.Ordinal));
+        Assert.Equal(1, handler.ExistingAssignmentResponses);
+    }
+
     private static AuthConfiguration Auth() => new(
         AuthMode.Certificate,
         "11111111-1111-1111-1111-111111111111",
@@ -113,11 +148,17 @@ public class GraphAuthenticationProvisionerWireTests
     private sealed class RecordingHandler : HttpMessageHandler
     {
         private readonly IReadOnlyList<WireGraphRole> _graphRoles;
+        private readonly string? _existingRoleId;
 
-        public RecordingHandler(IReadOnlyList<WireGraphRole> graphRoles) => _graphRoles = graphRoles;
+        public RecordingHandler(IReadOnlyList<WireGraphRole> graphRoles, string? existingRoleId = null)
+        {
+            _graphRoles = graphRoles;
+            _existingRoleId = existingRoleId;
+        }
 
         public List<CapturedRequest> Requests { get; } = new();
         public string? ApplicationBody { get; private set; }
+        public int ExistingAssignmentResponses { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken cancellationToken)
@@ -160,6 +201,20 @@ public class GraphAuthenticationProvisionerWireTests
             {
                 ApplicationBody = body;
                 return Json(new { appId = "new-app-id", id = "new-object-id" }, HttpStatusCode.Created);
+            }
+
+            if (request.Method == HttpMethod.Post && path.EndsWith("/appRoleAssignments", StringComparison.Ordinal))
+            {
+                using var assignment = JsonDocument.Parse(body ?? "{}");
+                var appRoleId = assignment.RootElement.GetProperty("appRoleId").GetString();
+                if (string.Equals(appRoleId, _existingRoleId, StringComparison.Ordinal))
+                {
+                    ExistingAssignmentResponses++;
+                    return Json(new { error = new { message = "Permission being assigned already exists." } },
+                        HttpStatusCode.BadRequest);
+                }
+
+                return Json(new { id = "new-assignment-id" }, HttpStatusCode.Created);
             }
 
             return new HttpResponseMessage(HttpStatusCode.NotFound)

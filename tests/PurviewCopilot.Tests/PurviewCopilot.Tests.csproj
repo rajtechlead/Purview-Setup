@@ -18,7 +18,9 @@
       ABT-01 asks for a view-model assertion for the About page. The UI assembly targets WPF, which
       cannot load on this host, so the three WPF-free sources AboutViewModel needs are compiled into
       this test assembly as links. They are still the product files, not copies; adding a WPF type
-      to any of them will fail this build instead of silently going untested.
+      to any of them will fail this build instead of silently going untested. DeploymentViewModel
+      is linked for the plan-build tests and is not WPF-free: MicrosoftWin32Stubs.cs supplies the
+      minimal Microsoft.Win32 dialog surface it uses.
     -->
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\AboutViewModel.cs" Link="Linked\AboutViewModel.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\DeploymentViewModel.cs" Link="Linked\DeploymentViewModel.cs" />

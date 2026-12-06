@@ -66,7 +66,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (106 Tested, 14 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 624 tests / 620 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 625 tests / 621 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -446,7 +446,7 @@ and move `INS-07` to Tested. Do not claim this from Linux.
   `ObservableObject`) are compiled into the desktop test assembly as links to the product files;
   adding a WPF type to any of them fails that build instead of going untested. ABT-01 moves to
   Tested (TE-173); rendering the About page is still the external Windows gap. Desktop tests are
-  now 624 total / 620 pass / 4 Windows-only skipped, and the smoke count stays 16.
+  now 625 total / 621 pass / 4 Windows-only skipped, and the smoke count stays 16.
 
 - **Assessment module rows open Help.** Every finding row now renders the same Learn button as
   the dashboard module rows: it asks `NavigationService` for Help with that finding's module
