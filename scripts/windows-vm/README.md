@@ -12,14 +12,17 @@ one. Run the harness on a Linux host with QEMU installed.
 
 1. Boots a prepared Windows qcow2 through a reusable overlay, forcing TCG.
 2. Waits for OpenSSH over a host-only forwarded port.
-3. Packs the current working tree and uploads it over SSH.
+3. Packs the current working tree and uploads it, with the guest runner, over SSH.
 4. Installs the .NET 10 SDK in the guest if it is missing.
-5. Restores, builds in Release and runs the smoke project, writing a TRX file.
-6. Copies results back to `artifacts/windows-vm/results/` and shuts the VM down.
+5. Runs the smoke project in Release; `dotnet test` restores and builds it.
+6. Copies the TRX back to `artifacts/windows-vm/results/` and shuts the VM down.
+
+The pack is the working tree, not a Git checkout. Record `git rev-parse HEAD` and
+keep the tree clean when the result is used as evidence.
 
 ## Prerequisites
 
-- `qemu-system-x86_64`, `qemu-img`, `ssh`, `scp`, `tar`, `iconv`, `base64`, `realpath`.
+- `qemu-system-x86_64`, `qemu-img`, `ssh`, `scp`, `tar`, `tee`, `find`, `realpath`.
 - A Windows image with Desktop Experience and OpenSSH Server. Windows Server
   2022/2025 Evaluation is the simplest choice because it needs no TPM.
 - The launcher boots through SeaBIOS (`-machine pc`), so install the guest in
@@ -61,28 +64,23 @@ Keep the image and any credentials outside the repository. The harness creates
 ```bash
 scripts/windows-vm/run-ui-smoke.sh \
   --image /path/to/windows.qcow2 \
-  --user Administrator \
   --ssh-key ~/.ssh/pgc_windows
 ```
 
-Useful options:
+Use `--user NAME` for a non-Administrator guest account and `--port PORT` if
+2222 is taken. The first run is slow: TCG boot and the SDK install can take tens
+of minutes. Later runs reuse the overlay and are much faster.
 
-- `--fresh` discards the overlay and reinstalls the .NET SDK next run.
-- `--keep-running` leaves the VM up for inspection (host port 2222 by default).
-- `--memory 12288 --cpus 6` if the guest is short of memory or slow.
-- `--boot-timeout 3600` for the first TCG boot.
-
-The first run is slow: TCG boot and the SDK install can take tens of minutes.
-Later runs reuse the overlay and are much faster. Results and logs are under
-`artifacts/windows-vm/`; the TRX file is `ui-smoke.trx`, and the guest test
-console output is saved to `logs/smoke.log`.
+Results and logs are under `artifacts/windows-vm/`: the TRX is
+`results/ui-smoke.trx`, the guest console is `logs/smoke.log`, and QEMU writes
+`logs/qemu.log` and `logs/serial.log`. Delete `artifacts/windows-vm/` to discard
+the overlay and reinstall the SDK on the next run.
 
 ## TCG limitations
 
 - Timing and performance are not representative of a native Windows runner.
   Do not use this harness for performance claims.
-- Windows may take several minutes to reach SSH; keep the default timeout for a
-  first run.
+- Windows may take several minutes to reach SSH; the harness waits up to one hour.
 - The suite lays out and renders controls off-screen, so no interactive desktop
   is required, but the guest must have Desktop Experience installed.
 - This is local evidence only. The GitHub `ui-smoke` workflow stays manually

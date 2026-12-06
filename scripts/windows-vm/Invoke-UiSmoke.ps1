@@ -1,14 +1,12 @@
 # Guest-side runner for the Windows-only WPF smoke suite.
-# Called by run-ui-smoke.sh over SSH; can also be run inside the VM by hand.
-[CmdletBinding()]
-param(
-    [string]$RepoRoot = "C:\pgc\repo",
-    [string]$ResultsDirectory = "C:\pgc\results",
-    [string]$Channel = "10.0"
-)
-
+# Uploaded and invoked by run-ui-smoke.sh as C:\pgc-invoke.ps1.
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
+
+$Channel = "10.0"
+$Archive = "C:\pgc-repo.tgz"
+$RepoRoot = "C:\pgc\repo"
+$ResultsDirectory = "C:\pgc\results"
 
 function Get-DotNet {
     $onPath = Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue
@@ -42,12 +40,17 @@ function Get-DotNet {
     return $installed
 }
 
+Write-Host "Extracting the repository..."
+if (Test-Path $RepoRoot) { Remove-Item -Recurse -Force $RepoRoot }
+New-Item -ItemType Directory -Force $RepoRoot | Out-Null
+tar -xzf $Archive -C $RepoRoot
+if ($LASTEXITCODE -ne 0) { throw "Failed to extract $Archive." }
+
 $dotnet = Get-DotNet
 $env:DOTNET_ROOT = Split-Path $dotnet
 $env:PATH = "$(Split-Path $dotnet);$env:PATH"
 $env:DOTNET_NOLOGO = "true"
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = "true"
-$env:DOTNET_SKIP_FIRST_TIME_EXPERIENCE = "true"
 
 $project = Join-Path $RepoRoot "tests\PurviewCopilot.UI.SmokeTests\PurviewCopilot.UI.SmokeTests.csproj"
 if (-not (Test-Path $project)) { throw "Smoke project not found at $project." }
@@ -56,16 +59,8 @@ New-Item -ItemType Directory -Force $ResultsDirectory | Out-Null
 Get-ChildItem $ResultsDirectory -Filter *.trx -ErrorAction SilentlyContinue | Remove-Item -Force
 
 Write-Host "dotnet: $(& $dotnet --version)"
-Write-Host "Restoring $project"
-& $dotnet restore $project
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-Write-Host "Building the smoke suite (Release)"
-& $dotnet build $project -c Release --no-restore
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
 Write-Host "Running the Windows-only WPF smoke suite"
-& $dotnet test $project -c Release --no-build `
+& $dotnet test $project -c Release `
     --logger "trx;LogFileName=ui-smoke.trx" `
     --results-directory $ResultsDirectory
 $code = $LASTEXITCODE
