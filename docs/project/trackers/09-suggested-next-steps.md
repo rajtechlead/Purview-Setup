@@ -13,7 +13,7 @@ Ordered by the proof each one unlocks:
 | 3 | Complete one manually dispatched release | Proves `SEC-17` end to end: SBOM, hashes, provenance attestation and published assets. | Actions enabled, then the `ci` workflow dispatched on a `v*` tag with `publish_release`. |
 | 4 | Verify the Microsoft Graph SDK path on a tenant | D-11 is in progress: the SDK discovery collector and mock parity test exist, and REST remains the default; `ARC-05` stays Partial until a live run confirms the SDK path. | A disposable tenant and a run with `PURVIEW_GRAPH_TRANSPORT=sdk`. |
 | 5 | Re-check the Compliance Manager API | `DSC-11` cannot close while Microsoft publishes no public API for assessments or improvement actions. | A documented Microsoft API, then a collector and rule update. |
-| 6 | Independent security and accessibility review | Replaces self-attestation for the SDL/OWASP/SSDF rows and the screen-reader gap in `UX-07`. | An independent reviewer and a Windows screen-reader pass. |
+| 6 | Independent security review and Windows screen-reader pass | Replaces self-attestation for the SDL/OWASP/SSDF rows and closes the remaining runtime gap in `UX-07`; the static XAML review is recorded in [13](../../13-release-documentation-review.md). | An independent reviewer and a Windows screen-reader pass. |
 
 Do not start these while a tracker row is still Partial, Unsupported or Blocked: closing the named
 blocker is the higher-value work.
