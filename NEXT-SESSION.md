@@ -1,6 +1,6 @@
 # Next session checkpoint
 
-**Date:** 2026-11-30. **Branch:** `main`. **Baseline:** `1ca89cd`.
+**Date:** 2026-12-06. **Branch:** `main`. **Baseline:** `1ca89cd`; latest recorded run `1f93ad0`.
 **State:** buildable, tests green; all work below is committed.
 
 **GitHub Actions policy:** every workflow in `.github/workflows` (`ci`, `codeql`,
@@ -10,6 +10,23 @@ workflow without the owner's explicit approval. When approval is given for a Win
 the `ui-smoke-results` artifact, record the TRX result, then `gh workflow disable ui-smoke.yml` and
 disable Actions again. If the repository-level Actions switch is off, the owner re-enables it only
 for that approved run.
+
+## 6 December 2026 — Windows run 9 and first ci attempt
+
+- **`ui-smoke` run 9 passed 16/16 Windows WPF facts** (run `47603993195`, `main` @ `1f93ad0`, GitHub
+  windows-latest runner .NET 10, TRX artifact `ui-smoke-results` id `15967544717`, archive sha256
+  `23bec6882f6d13b685e98adc5459eb071cc44f9b83de1097f847faff775825e3`). TE-174 and TE-176 now record
+  this run; it supersedes run 8 for the current `main`.
+- **`ci` run 142 executed the full Windows suite green, then failed before the installer.** The
+  build passed, `dotnet test` passed 571 desktop tests, the service suite passed 54 and the WPF smoke
+  suite passed 16, all with 0 failed and 0 skipped. The next step, `Install Inno Setup`, exited 1
+  because the runner already had Inno Setup 6.7.1 and the pinned Chocolatey install of 6.3.3 treats
+  a newer version as a failure. `Build EXE setup`, Trivy, SBOM and provenance were skipped, so no
+  EXE or release artifact exists. The step now uses the installed compiler and only invokes
+  Chocolatey when `ISCC.exe` is missing; the workflow has **not** been rerun and needs new owner
+  approval.
+- **Both workflows were disabled again after the runs.** GitHub reports `disabled_manually` for
+  `ci` and `ui-smoke`. The repository-level Actions switch remains as the owner left it.
 
 ## 6 December 2026 — Assessment Learn smoke re-run
 
@@ -423,19 +440,21 @@ for that approved run.
 
 ## First incomplete task
 
-**No open requirement has a locally verifiable closing piece; dispatch Windows CI.** The six
-remaining Partial rows need interactive Entra sign-in/tenant (`IDN-02`, `IDN-03`, `SRV-07`), a live
-tenant and Windows (`DEP-03`), an unavailable Microsoft API (`DSC-11`), or live verification of the
-SDK discovery path (`ARC-05`, built and mocked but not tenant-verified). The 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
-access or an external service, and `INS-07` needs the Windows Inno Setup build. Re-enable Actions
-only for the owner-authorised manual runs, dispatch `ui-smoke` on `windows-2025` for the 16 WPF
-facts and the single approved `ci` run that compiles the EXE, record the TRX/artifact receipts, then
-disable Actions again. Nothing below should be marked verified from Linux.
+**Current Windows evidence is green; the installer still needs a successful ci run.** `ui-smoke`
+run 9 re-confirmed all 16 WPF facts on `main` @ `1f93ad0`, and `ci` run 142 passed build, 571 desktop
+tests, 54 service tests and the 16 smoke tests on Windows. The run then failed at the Inno Setup
+bootstrap, so the EXE, Trivy payload scan, SBOM and provenance steps never executed. `INS-07`, G10,
+`SEC-17` and G12 stay open. The fix is committed in the workflow; the next step is **one new
+owner-approved `ci` dispatch**, after which the EXE can be installed on a clean Windows VM.
 
-**Compile and verify the EXE setup on Windows CI.** Run the `ci` workflow on `windows-latest`,
-confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced, install it on a clean
-Windows VM, verify shortcuts/uninstall/data preservation, then record the artifact path and result
-and move `INS-07` to Tested. Do not claim this from Linux.
+**Compile and verify the EXE setup on Windows CI.** Dispatch the fixed `ci` workflow on
+`windows-latest`, confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced,
+install it on a clean Windows VM, verify shortcuts/uninstall/data preservation, then record the
+artifact path and result and move `INS-07` to Tested. Do not claim this from Linux. The remaining
+six Partial rows still need interactive Entra sign-in/tenant (`IDN-02`, `IDN-03`, `SRV-07`), a live
+tenant and Windows (`DEP-03`), an unavailable Microsoft API (`DSC-11`), or live SDK discovery
+verification (`ARC-05`); the 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
+access or an external service.
 
 ## Latest UI hardening (4 December 2026)
 

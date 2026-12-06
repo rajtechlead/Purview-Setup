@@ -86,7 +86,18 @@ jobs:
           if-no-files-found: ignore
 
       - name: Install Inno Setup
-        run: choco install innosetup --version=6.3.3 -y --no-progress
+        shell: pwsh
+        run: |
+          # windows-latest ships a newer Inno Setup. Chocolatey treats a pinned older version
+          # as a failed install when a newer one is present, so use the installed compiler and
+          # only install when ISCC.exe is missing.
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0 -and -not (Test-Path $iscc)) { exit $LASTEXITCODE }
+          }
+          if (-not (Test-Path $iscc)) { throw 'ISCC.exe was not found after installing Inno Setup.' }
+          Write-Host "Using $iscc"
 
       - name: Build EXE setup
         shell: pwsh
