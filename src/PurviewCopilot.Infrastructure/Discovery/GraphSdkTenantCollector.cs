@@ -36,68 +36,73 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
         var warnings = new List<string>();
         var snapshot = new TenantSnapshot { CollectedUtc = DateTimeOffset.UtcNow };
 
-        var organization = await GuardAsync(
+        Task<T?> Guard<T>(Func<Task<T?>> read, string name) =>
+            GuardAsync(read, name, warnings, cancellationToken);
+        Task<int> Count<T>(Func<Task<T?>> read, Func<T, long?> odataCount, string name) =>
+            CountAsync(read, odataCount, name, warnings, cancellationToken);
+
+        var organization = await Guard(
             () => client.Organization.GetAsync(config => config.QueryParameters.Select = new[] { "id", "displayName" }, cancellationToken),
-            "organization", warnings, cancellationToken).ConfigureAwait(false);
+            "organization").ConfigureAwait(false);
         var tenant = organization?.Value?.FirstOrDefault();
         snapshot.TenantId = tenant?.Id ?? string.Empty;
         snapshot.TenantName = tenant?.DisplayName ?? string.Empty;
 
-        var domains = await GuardAsync(
+        var domains = await Guard(
             () => client.Domains.GetAsync(config => config.QueryParameters.Select = new[] { "id", "isInitial" }, cancellationToken),
-            "domains", warnings, cancellationToken).ConfigureAwait(false);
+            "domains").ConfigureAwait(false);
         snapshot.TenantDomain = domains?.Value?.FirstOrDefault(domain => domain.IsInitial == true)?.Id ?? string.Empty;
 
-        snapshot.UsersEnabled = await CountAsync(() => client.Users.GetAsync(config =>
+        snapshot.UsersEnabled = await Count(() => client.Users.GetAsync(config =>
             {
                 config.QueryParameters.Filter = "accountEnabled eq true";
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "enabled users", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "enabled users").ConfigureAwait(false);
 
-        snapshot.Guests = await CountAsync(() => client.Users.GetAsync(config =>
+        snapshot.Guests = await Count(() => client.Users.GetAsync(config =>
             {
                 config.QueryParameters.Filter = "userType eq 'Guest'";
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "guest users", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "guest users").ConfigureAwait(false);
 
-        snapshot.Groups = await CountAsync(() => client.Groups.GetAsync(config =>
+        snapshot.Groups = await Count(() => client.Groups.GetAsync(config =>
             {
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "groups", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "groups").ConfigureAwait(false);
 
-        snapshot.ServicePrincipals = await CountAsync(() => client.ServicePrincipals.GetAsync(config =>
+        snapshot.ServicePrincipals = await Count(() => client.ServicePrincipals.GetAsync(config =>
             {
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "service principals", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "service principals").ConfigureAwait(false);
 
-        snapshot.SharePointSites = await CountAsync(() => client.Sites.GetAsync(config =>
+        snapshot.SharePointSites = await Count(() => client.Sites.GetAsync(config =>
             {
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "sites", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "sites").ConfigureAwait(false);
 
-        snapshot.TeamsCount = await CountAsync(() => client.Teams.GetAsync(config =>
+        snapshot.TeamsCount = await Count(() => client.Teams.GetAsync(config =>
             {
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "teams", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "teams").ConfigureAwait(false);
 
-        snapshot.DevicesOnboarded = await CountAsync(() => client.DeviceManagement.ManagedDevices.GetAsync(config =>
+        snapshot.DevicesOnboarded = await Count(() => client.DeviceManagement.ManagedDevices.GetAsync(config =>
             {
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "managed devices", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "managed devices").ConfigureAwait(false);
 
-        var policies = await GuardAsync(
+        var policies = await Guard(
             () => beta.Identity.ConditionalAccess.Policies.GetAsync(config =>
             {
                 config.QueryParameters.Select = new[] { "id", "state", "grantControls" };
                 config.QueryParameters.Top = 999;
-            }, cancellationToken), "conditional access", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), "conditional access").ConfigureAwait(false);
 
         if (policies?.Value is { } policyValues)
         {
@@ -110,31 +115,31 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
                     string.Equals(control.ToString(), "mfa", StringComparison.OrdinalIgnoreCase)) == true);
         }
 
-        snapshot.DirectoryRoles = await CountAsync(() => client.DirectoryRoles.GetAsync(config =>
+        snapshot.DirectoryRoles = await Count(() => client.DirectoryRoles.GetAsync(config =>
             {
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "directory roles", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "directory roles").ConfigureAwait(false);
 
-        snapshot.DirectoryRoleAssignments = await CountAsync(() => client.RoleManagement.Directory.RoleAssignments.GetAsync(config =>
+        snapshot.DirectoryRoleAssignments = await Count(() => client.RoleManagement.Directory.RoleAssignments.GetAsync(config =>
             {
                 config.QueryParameters.Filter = "assignmentType eq 'Assigned'";
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "role assignments", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "role assignments").ConfigureAwait(false);
 
-        snapshot.PimEnabled = await CountAsync(() => client.RoleManagement.Directory.RoleEligibilitySchedules.GetAsync(config =>
+        snapshot.PimEnabled = await Count(() => client.RoleManagement.Directory.RoleEligibilitySchedules.GetAsync(config =>
             {
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "PIM eligibility", warnings, cancellationToken).ConfigureAwait(false) > 0;
+            }, cancellationToken), response => response.OdataCount, "PIM eligibility").ConfigureAwait(false) > 0;
 
-        var mfaRegistered = await CountAsync(() => client.Reports.AuthenticationMethods.UserRegistrationDetails.GetAsync(config =>
+        var mfaRegistered = await Count(() => client.Reports.AuthenticationMethods.UserRegistrationDetails.GetAsync(config =>
             {
                 config.QueryParameters.Filter = "isMfaRegistered eq true";
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "MFA registration", warnings, cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), response => response.OdataCount, "MFA registration").ConfigureAwait(false);
 
         if (mfaRegistered > 0 && snapshot.UsersEnabled > 0)
             snapshot.MfaRegistrationPercent = Math.Round(mfaRegistered * 100.0 / snapshot.UsersEnabled, 1);
@@ -161,15 +166,11 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
                 config.QueryParameters.Select = new[] { "skuPartNumber", "consumedUnits", "prepaidUnits" },
                 cancellationToken), "licenses", warnings, cancellationToken).ConfigureAwait(false);
 
-        var licenses = new List<LicenseSku>();
-        foreach (var sku in skus?.Value ?? new List<SubscribedSku>())
-        {
-            if (string.IsNullOrWhiteSpace(sku.SkuPartNumber)) continue;
-            licenses.Add(new LicenseSku(sku.SkuPartNumber, sku.ConsumedUnits ?? 0, sku.PrepaidUnits?.Enabled ?? 0));
-        }
-
-        snapshot.Licenses = licenses;
-        snapshot.CopilotLicenses = licenses
+        snapshot.Licenses = (skus?.Value ?? [])
+            .Where(sku => !string.IsNullOrWhiteSpace(sku.SkuPartNumber))
+            .Select(sku => new LicenseSku(sku.SkuPartNumber!, sku.ConsumedUnits ?? 0, sku.PrepaidUnits?.Enabled ?? 0))
+            .ToList();
+        snapshot.CopilotLicenses = snapshot.Licenses
             .Where(license => license.PartNumber.Contains("COPILOT", StringComparison.OrdinalIgnoreCase))
             .Sum(license => license.Consumed);
     }
@@ -180,33 +181,35 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             () => client.Security.SecureScores.GetAsync(config => config.QueryParameters.Top = 1, cancellationToken),
             "secure score", warnings, cancellationToken).ConfigureAwait(false);
 
-        var score = scores?.Value?.FirstOrDefault();
-        if (score is { MaxScore: > 0 })
+        if (scores?.Value?.FirstOrDefault() is { MaxScore: > 0 } score)
             snapshot.SecureScorePercent = Math.Round((score.CurrentScore ?? 0) * 100.0 / score.MaxScore.Value, 1);
     }
 
     private async Task ReadDefenderSignalsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
-        var active = await CountOrNullAsync(() => client.Security.Incidents.GetAsync(config =>
-            {
-                config.QueryParameters.Filter = "status eq 'active'";
-                config.QueryParameters.Top = 1;
-                config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "active incidents", warnings, cancellationToken).ConfigureAwait(false);
+        var active = await CountIncidentsAsync(client, "status eq 'active'", "active incidents", warnings, cancellationToken).ConfigureAwait(false);
         if (active is null) return;
 
-        var high = await CountOrNullAsync(() => client.Security.Incidents.GetAsync(config =>
-            {
-                config.QueryParameters.Filter = "status eq 'active' and severity eq 'high'";
-                config.QueryParameters.Top = 1;
-                config.QueryParameters.Count = true;
-            }, cancellationToken), response => response.OdataCount, "high incidents", warnings, cancellationToken).ConfigureAwait(false);
+        var high = await CountIncidentsAsync(client, "status eq 'active' and severity eq 'high'", "high incidents", warnings, cancellationToken).ConfigureAwait(false);
         if (high is null) return;
 
         snapshot.DefenderActiveIncidents = active.Value;
         snapshot.DefenderHighSeverityIncidents = high.Value;
         snapshot.DefenderSignalsCollected = true;
     }
+
+    private static Task<int?> CountIncidentsAsync(
+        GraphServiceClient client,
+        string filter,
+        string name,
+        List<string> warnings,
+        CancellationToken cancellationToken) =>
+        CountOrNullAsync(() => client.Security.Incidents.GetAsync(config =>
+            {
+                config.QueryParameters.Filter = filter;
+                config.QueryParameters.Top = 1;
+                config.QueryParameters.Count = true;
+            }, cancellationToken), response => response.OdataCount, name, warnings, cancellationToken);
 
     private async Task ReadApplicationsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
@@ -253,44 +256,38 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
 
     private async Task ReadWorkloadReportsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
-        try
+        if (await ReadReportRowsAsync(
+                () => client.Reports.GetMailboxUsageDetailWithPeriod("D7").GetAsync(cancellationToken: cancellationToken),
+                "mailbox usage", warnings, cancellationToken).ConfigureAwait(false) is { } mailboxes)
         {
-            var mailboxStream = await client.Reports.GetMailboxUsageDetailWithPeriod("D7")
-                .GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (mailboxStream is null)
-            {
-                warnings.Add("Graph SDK mailbox usage report returned no content.");
-            }
-            else
-            {
-                using var mailbox = mailboxStream;
-                using var mailboxReader = new StreamReader(mailbox);
-                snapshot.ExchangeMailboxes = WorkloadReportCsv.CountRows(await mailboxReader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            warnings.Add($"Graph SDK mailbox usage report failed: {ex.Message}");
+            snapshot.ExchangeMailboxes = mailboxes;
         }
 
+        if (await ReadReportRowsAsync(
+                () => client.Reports.GetOneDriveUsageAccountDetailWithPeriod("D7").GetAsync(cancellationToken: cancellationToken),
+                "OneDrive usage", warnings, cancellationToken).ConfigureAwait(false) is { } accounts)
+        {
+            snapshot.OneDriveAccounts = accounts;
+        }
+    }
+
+    private static async Task<int?> ReadReportRowsAsync(
+        Func<Task<Stream?>> read,
+        string name,
+        List<string> warnings,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            var oneDriveStream = await client.Reports.GetOneDriveUsageAccountDetailWithPeriod("D7")
-                .GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (oneDriveStream is null)
+            using var stream = await read().ConfigureAwait(false);
+            if (stream is null)
             {
-                warnings.Add("Graph SDK OneDrive usage report returned no content.");
+                warnings.Add($"Graph SDK {name} report returned no content.");
+                return null;
             }
-            else
-            {
-                using var oneDrive = oneDriveStream;
-                using var oneDriveReader = new StreamReader(oneDrive);
-                snapshot.OneDriveAccounts = WorkloadReportCsv.CountRows(await oneDriveReader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
-            }
+
+            using var reader = new StreamReader(stream);
+            return WorkloadReportCsv.CountRows(await reader.ReadToEndAsync(cancellationToken).ConfigureAwait(false));
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -298,7 +295,8 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
         }
         catch (Exception ex)
         {
-            warnings.Add($"Graph SDK OneDrive usage report failed: {ex.Message}");
+            warnings.Add($"Graph SDK {name} report failed: {ex.Message}");
+            return null;
         }
     }
 
