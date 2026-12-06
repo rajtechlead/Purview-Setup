@@ -19,7 +19,7 @@ one. Run the harness on a Linux host with QEMU installed.
 
 ## Prerequisites
 
-- `qemu-system-x86_64`, `qemu-img`, `ssh`, `scp`, `tar`, `iconv`, `base64`.
+- `qemu-system-x86_64`, `qemu-img`, `ssh`, `scp`, `tar`, `iconv`, `base64`, `realpath`.
 - A Windows image with Desktop Experience and OpenSSH Server. Windows Server
   2022/2025 Evaluation is the simplest choice because it needs no TPM.
 - The launcher boots through SeaBIOS (`-machine pc`), so install the guest in
@@ -74,7 +74,8 @@ Useful options:
 
 The first run is slow: TCG boot and the SDK install can take tens of minutes.
 Later runs reuse the overlay and are much faster. Results and logs are under
-`artifacts/windows-vm/`; the TRX file is `ui-smoke.trx`.
+`artifacts/windows-vm/`; the TRX file is `ui-smoke.trx`, and the guest test
+console output is saved to `logs/smoke.log`.
 
 ## TCG limitations
 

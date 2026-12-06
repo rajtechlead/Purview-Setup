@@ -11,7 +11,7 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 function Get-DotNet {
-    $onPath = Get-Command dotnet -ErrorAction SilentlyContinue
+    $onPath = Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue
     if ($onPath) {
         $sdks = & $onPath.Source --list-sdks 2>$null
         if ($sdks -match "^$([regex]::Escape($Channel))\.") {
@@ -30,8 +30,15 @@ function Get-DotNet {
     Write-Host "Installing the .NET $Channel SDK..."
     $installer = Join-Path $env:TEMP "dotnet-install.ps1"
     Invoke-WebRequest -UseBasicParsing https://dot.net/v1/dotnet-install.ps1 -OutFile $installer
-    & powershell -NoProfile -ExecutionPolicy Bypass -File $installer -Channel $Channel -InstallDir C:\dotnet
+    # Out-Host keeps installer output out of this function's success stream, which
+    # must contain only the dotnet.exe path.
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $installer -Channel $Channel -InstallDir C:\dotnet | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "dotnet-install.ps1 failed with exit code $LASTEXITCODE." }
+    if (-not (Test-Path $installed)) { throw "dotnet-install.ps1 did not create $installed." }
+    $sdks = & $installed --list-sdks 2>$null
+    if (-not ($sdks -match "^$([regex]::Escape($Channel))\.")) {
+        throw "The installed SDK at $installed does not provide .NET $Channel."
+    }
     return $installed
 }
 

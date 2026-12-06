@@ -64,6 +64,9 @@ command -v qemu-img >/dev/null || { echo "qemu-img is not installed." >&2; exit 
 command -v ssh >/dev/null || { echo "ssh is not installed." >&2; exit 2; }
 command -v scp >/dev/null || { echo "scp is not installed." >&2; exit 2; }
 command -v tar >/dev/null || { echo "tar is not installed." >&2; exit 2; }
+command -v iconv >/dev/null || { echo "iconv is not installed." >&2; exit 2; }
+command -v base64 >/dev/null || { echo "base64 is not installed." >&2; exit 2; }
+command -v realpath >/dev/null || { echo "realpath is not installed." >&2; exit 2; }
 
 WORK="$ROOT/artifacts/windows-vm"
 OVERLAY="$WORK/overlay.qcow2"
@@ -151,8 +154,9 @@ ENCODED="$(printf '%s' "$PS" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
 
 echo "Running the WPF smoke suite in the guest..."
 set +e
-ssh "${SSH_OPTS[@]}" "$TARGET" "powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand $ENCODED"
-SSH_STATUS=$?
+ssh "${SSH_OPTS[@]}" "$TARGET" "powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand $ENCODED" 2>&1 \
+  | tee "$WORK/logs/smoke.log"
+SSH_STATUS=${PIPESTATUS[0]}
 set -e
 
 rm -rf "$WORK/results"
