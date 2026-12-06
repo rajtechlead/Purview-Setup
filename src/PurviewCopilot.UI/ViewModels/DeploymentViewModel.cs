@@ -9,6 +9,7 @@ using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Modules;
 using PurviewCopilot.Application.Safety;
 using PurviewCopilot.Application.Workspace;
+using PurviewCopilot.Collaboration;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Auth;
 using PurviewCopilot.UI.Mvvm;
@@ -50,6 +51,10 @@ public sealed class DeploymentViewModel : PageViewModel
     private readonly ILiveDeploymentExecutor _liveExecutor;
     private readonly ObjectBackupService _objectBackups;
     private readonly ConnectionVerifier _verifier;
+    private readonly ISharedSession? _sharedSession;
+    private SharedPlanView? _sharedPlan;
+    private SharedApprovalView? _sharedApproval;
+    private string _sharedStatus = "Not published to a shared service.";
     private DeploymentPhaseDefinition _selectedPhase = DeploymentPhases.All[0];
     private PhaseExecution? _phaseExecution;
     private bool _phaseSimulated;
@@ -81,7 +86,8 @@ public sealed class DeploymentViewModel : PageViewModel
         PhasedDeploymentService phased,
         ILiveDeploymentExecutor liveExecutor,
         ObjectBackupService objectBackups,
-        ConnectionVerifier verifier)
+        ConnectionVerifier verifier,
+        ISharedSession? sharedSession = null)
     {
         _workspace = workspace;
         _settings = settings;
@@ -91,6 +97,7 @@ public sealed class DeploymentViewModel : PageViewModel
         _liveExecutor = liveExecutor;
         _objectBackups = objectBackups;
         _verifier = verifier;
+        _sharedSession = sharedSession;
         BackupObjectsCommand = new AsyncRelayCommand(BackupObjectsAsync, () => !Busy && Plan is not null);
 
         PreparePhaseCommand = new AsyncRelayCommand(PreparePhaseAsync, () => !Busy && Plan is not null);
@@ -112,6 +119,18 @@ public sealed class DeploymentViewModel : PageViewModel
         SaveIaCTemplatesCommand = new AsyncRelayCommand(SaveInfrastructureTemplatesAsync);
         ApplyCommand = new AsyncRelayCommand(ApplyAsync, () => !Busy && Plan is not null);
         ExportDecisionPackCommand = new AsyncRelayCommand(ExportDecisionPackAsync, () => !Busy && Plan is not null);
+        PublishSharedPlanCommand = new AsyncRelayCommand(PublishSharedPlanAsync,
+            () => !Busy && SharedEnabled && Plan is not null);
+        StartSharedApprovalCommand = new AsyncRelayCommand(StartSharedApprovalAsync,
+            () => !Busy && SharedEnabled && SharedPlan is not null);
+        LoadSharedApprovalCommand = new AsyncRelayCommand(LoadSharedApprovalAsync,
+            () => !Busy && SharedEnabled && SharedPlan is not null);
+        ApproveSharedCommand = new AsyncRelayCommand(() => DecideSharedAsync(ApprovalDecision.Approve),
+            () => !Busy && SharedEnabled && SharedApproval is not null);
+        RejectSharedCommand = new AsyncRelayCommand(() => DecideSharedAsync(ApprovalDecision.Reject),
+            () => !Busy && SharedEnabled && SharedApproval is not null);
+        RequestSharedChangesCommand = new AsyncRelayCommand(() => DecideSharedAsync(ApprovalDecision.RequestChanges),
+            () => !Busy && SharedEnabled && SharedApproval is not null);
     }
 
     public override string Title => "Deployment";
@@ -202,6 +221,11 @@ public sealed class DeploymentViewModel : PageViewModel
     public bool Busy { get => _busy; private set => SetProperty(ref _busy, value); }
     public ChangePlan? Plan { get; private set; }
     public ApprovalRequest? Approval { get; private set; }
+    public bool SharedEnabled => _sharedSession is not null;
+    public string SharedTenant => _sharedSession?.TenantId ?? string.Empty;
+    public SharedPlanView? SharedPlan { get => _sharedPlan; private set => SetProperty(ref _sharedPlan, value); }
+    public SharedApprovalView? SharedApproval { get => _sharedApproval; private set => SetProperty(ref _sharedApproval, value); }
+    public string SharedStatus { get => _sharedStatus; private set => SetProperty(ref _sharedStatus, value); }
 
     public ICommand PreparePhaseCommand { get; }
     public ICommand ApprovePhaseCommand { get; }
@@ -222,6 +246,12 @@ public sealed class DeploymentViewModel : PageViewModel
     public ICommand SaveIaCTemplatesCommand { get; }
     public ICommand ApplyCommand { get; }
     public ICommand ExportDecisionPackCommand { get; }
+    public ICommand PublishSharedPlanCommand { get; }
+    public ICommand StartSharedApprovalCommand { get; }
+    public ICommand LoadSharedApprovalCommand { get; }
+    public ICommand ApproveSharedCommand { get; }
+    public ICommand RejectSharedCommand { get; }
+    public ICommand RequestSharedChangesCommand { get; }
 
     public override async Task RefreshAsync()
     {
@@ -659,6 +689,9 @@ public sealed class DeploymentViewModel : PageViewModel
         SimulationLog = string.Empty;
         Approval = null;
         ApprovalState = "No approval request.";
+        SharedPlan = null;
+        SharedApproval = null;
+        SharedStatus = SharedEnabled ? "Not published to a shared service." : string.Empty;
         PhaseExecution = null;
         PhaseStatusText = "No phase prepared.";
         PhaseLog = string.Empty;
@@ -682,6 +715,9 @@ public sealed class DeploymentViewModel : PageViewModel
 
         Approval = null;
         ApprovalState = "Plan ready. Simulation and approval are required before apply.";
+        SharedPlan = null;
+        SharedApproval = null;
+        SharedStatus = SharedEnabled ? "Not published to a shared service." : string.Empty;
     }
 
     private void RefreshPlanCommands()
@@ -691,7 +727,20 @@ public sealed class DeploymentViewModel : PageViewModel
             (command as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         }
 
+        RefreshSharedCommands();
         RefreshPhaseCommands();
+    }
+
+    private void RefreshSharedCommands()
+    {
+        foreach (var command in new[]
+                 {
+                     PublishSharedPlanCommand, StartSharedApprovalCommand, LoadSharedApprovalCommand,
+                     ApproveSharedCommand, RejectSharedCommand, RequestSharedChangesCommand
+                 })
+        {
+            (command as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
     }
 
     private async Task ExportPackageAsync()
@@ -849,6 +898,99 @@ public sealed class DeploymentViewModel : PageViewModel
         finally
         {
             Busy = false;
+        }
+    }
+
+    private async Task PublishSharedPlanAsync()
+    {
+        if (Plan is null || _sharedSession is null) return;
+
+        Busy = true;
+        try
+        {
+            SharedPlan = await _sharedSession.PublishPlanAsync(Plan).ConfigureAwait(true);
+            SharedApproval = null;
+            SharedStatus =
+                $"Published plan {SharedPlan.Id:N} to {SharedPlan.TenantId} · {SharedPlan.OperationCount} operation(s), state {SharedPlan.State}.";
+        }
+        catch (Exception ex)
+        {
+            SharedStatus = $"Shared plan publish failed: {ex.Message}";
+        }
+        finally
+        {
+            Busy = false;
+            RefreshSharedCommands();
+        }
+    }
+
+    private async Task StartSharedApprovalAsync()
+    {
+        if (Plan is null || _sharedSession is null) return;
+
+        Busy = true;
+        try
+        {
+            SharedApproval = await _sharedSession.StartApprovalAsync(Plan.Id, ApproverComment).ConfigureAwait(true);
+            SharedStatus = $"Shared approval started for plan {Plan.Id:N} · state {SharedApproval.State}.";
+            ApproverComment = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            SharedStatus = $"Shared approval start failed: {ex.Message}";
+        }
+        finally
+        {
+            Busy = false;
+            RefreshSharedCommands();
+        }
+    }
+
+    private async Task LoadSharedApprovalAsync()
+    {
+        if (Plan is null || _sharedSession is null) return;
+
+        Busy = true;
+        try
+        {
+            SharedApproval = await _sharedSession.GetApprovalAsync(Plan.Id).ConfigureAwait(true);
+            SharedStatus = SharedApproval is null
+                ? $"No shared approval exists for plan {Plan.Id:N}."
+                : $"Shared approval loaded · state {SharedApproval.State}, {SharedApproval.HistoryCount} decision(s).";
+        }
+        catch (Exception ex)
+        {
+            SharedStatus = $"Shared approval load failed: {ex.Message}";
+        }
+        finally
+        {
+            Busy = false;
+            RefreshSharedCommands();
+        }
+    }
+
+    private async Task DecideSharedAsync(ApprovalDecision decision)
+    {
+        if (Plan is null || _sharedSession is null || SharedApproval is null) return;
+
+        Busy = true;
+        try
+        {
+            SharedApproval = await _sharedSession.DecideAsync(
+                Plan.Id, decision, ApproverComment, SharedApproval.ConcurrencyStamp).ConfigureAwait(true);
+            SharedStatus = decision == ApprovalDecision.Approve
+                ? $"Shared approval recorded · state {SharedApproval.State}."
+                : $"Shared decision {decision} recorded · state {SharedApproval.State}.";
+            ApproverComment = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            SharedStatus = $"Shared approval decision failed: {ex.Message}";
+        }
+        finally
+        {
+            Busy = false;
+            RefreshSharedCommands();
         }
     }
 

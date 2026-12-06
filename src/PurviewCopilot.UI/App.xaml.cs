@@ -45,6 +45,8 @@ public partial class App : System.Windows.Application
             var pages = new PageViewModel[]
             {
                 new DashboardViewModel(services.Workspace, services.Store, services.Store, navigation),
+                // Shared mode needs an authenticated ISharedSession. Until IDN-01 supplies interactive
+                // Entra sign-in, the desktop runs with no shared session and keeps its local store.
                 new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock, navigation),
                 new DeploymentViewModel(services.Workspace, services.Store, services.Clock, services.Registry, services.PhasedDeployment, services.LiveExecutor, services.ObjectBackups, services.Verifier),
                 new MonitoringViewModel(services.Workspace, services.Store, services.Store, services.Alerts),

@@ -11,19 +11,44 @@ This ledger exists so no Partial, Unsupported or Blocked requirement is left imp
 next action is unambiguous. A requirement may only leave this list with real code and a test that
 exercises it; the blocker column says what this repository cannot supply on its own.
 
-## Offline completion is exhausted (6 December 2026)
+## Local evidence remains for two Simulated rows (6 December 2026)
 
-No open requirement has a locally verifiable closing piece left. The remaining six Partial rows
-need interactive Entra sign-in, a live tenant or a Windows host; the ARC-05 SDK path is now built
-and mocked but still needs live tenant verification; the 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
-access or an external service; `INS-07` needs the Windows Inno Setup build. Writing more unverified
-UI wiring would not close any row, and no further status can move without one of those resources.
+No open requirement can be **closed** in this environment, but it is not true that no local evidence
+work remains. Two Simulated rows have locally verifiable proof increments that stop short of their
+acceptance criteria:
+
+- `OFF-03` — the Commercial, GCC, GCC High and DoD authority, Graph, scope, compliance and consent
+  endpoint contracts are executed locally by `CloudProfileTests` and `AdminConsentLinkTests`
+  (TE-04, 12 tests). That proves endpoint selection, not sovereign-cloud behaviour. The criterion now
+  requires a live tenant in each supported cloud to acquire a token, read Graph and open the
+  compliance connection where defined; that still needs GCC High/DoD tenants, certificates and
+  consent.
+- `AUT-08` — the provisioning validation flow is locally testable and tested with the fake gateway
+  (TE-22, `ProvisioningTests`): the dry-run plan, separation-of-duties and lifetime rules, and the
+  `Validate authentication` step are orchestrated in order. `ConnectionVerifierTests` (TE-182) also
+  prove the real verifier sends the Bearer token to `/organization?$select=id,displayName`, parses
+  the displayed tenant name and reports a 403 as missing `Organization.Read.All` consent. That is
+  response handling, not the live check: a real token and `/organization` response still need a
+  live tenant, certificate and admin consent.
+
+Neither row can move status locally, but local contract tests can still reduce risk. That is
+different from the genuinely external work: `IDN-02`/`IDN-03` need an interactive Entra identity,
+`DEP-03` needs a live tenant and Windows host, `ARC-05` needs live SDK discovery, `DSC-11` needs a
+Microsoft API that does not exist, and `INS-07` needs a successful Windows installer run.
+
+`SRV-07` now has the local shared wiring: the Assessment and Deployment view models accept an
+injected `ISharedSession`, publish an assessment or plan through `CollaborationClient` and
+start/decide the service's staged approval with its `If-Match` stamp. A local service test drives
+that session through the real in-process collaboration host for all four operations. What it does
+not prove: the WPF controls were only compiled here, no production session is constructed, and
+interactive Entra sign-in (`IDN-01`) is not implemented or live-verified. The desktop therefore
+still defaults to local storage and `SRV-07` stays Partial.
 
 The approved Windows runs on 6 December 2026 changed the evidence without moving an open row:
 `ui-smoke` run 9 passed 16/16, and `ci` run 142 passed all 571 desktop, 54 service and 16 smoke
 tests on Windows (including the four DPAPI facts) before failing at the Inno Setup bootstrap. No EXE
-or release artifact exists. The bootstrap is fixed; the only next move is **one new owner-approved
-`ci` dispatch**, not more local work. Until that receipt exists, `INS-07` stays Blocked.
+or release artifact exists. The bootstrap is fixed; **one new owner-approved `ci` dispatch** remains
+the next step for `INS-07`. Until that receipt exists, `INS-07` stays Blocked.
 
 ## Partial (6)
 
@@ -34,7 +59,7 @@ or release artifact exists. The bootstrap is fixed; the only next move is **one 
 | `ARC-05` | `GraphSdkTenantCollector` uses `Microsoft.Graph` and typed models for the full discovery read; `GraphCollectorFactory` keeps REST as the default and selects the SDK with `PURVIEW_GRAPH_TRANSPORT=sdk`; TE-177 proves parity against the in-process mock. | The SDK path has not been run against a live tenant, so ARC-05 stays Partial until that verification. | A disposable tenant run with the SDK transport selected, compared with the REST snapshot. |
 | `IDN-02` | All seven roles and the permission matrix are enforced by the collaboration service; the desktop uses the same names with legacy `Administrator` values preserved; provisioning now declares the seven enabled, user-assignable app roles with stable GUIDs and only read-only Graph permissions. `UserRoleAlignmentTests` (4), `TenantAccessTests` (5), the SQLite legacy-role reload, `UserRoleClaimsTests` (5) and `ApplicationRoleManifestTests` (4, TE-175) cover the JSON and claim mapping. | No interactive Entra identity exists to assign a role and receive its claim at sign-in. | `IDN-01`, a user assigned to an app role, and the claim wired into the desktop session. |
 | `IDN-03` | Certificate-based app-only automation identity exists. | There is no interactive user identity to separate from the automation registration. | `IDN-01`, then a separation test proving no shared credential or permission set. |
-| `SRV-07` | Typed collaboration client with `If-Match`, staged approval, audit and members, plus `DesktopPublisher` mapping local assessments and plans to the service contract; eleven end-to-end HTTP tests. | The WPF screens still use local services; shared-mode sign-in needs `IDN-01`. | `IDN-01`, then wire sign-in, tenant selection, publish and approve through the client. |
+| `SRV-07` | Typed client with `If-Match`, staged approval, audit and members; `DesktopSharedSession` publishes assessments/plans and starts/decides approvals; Assessment and Deployment view models accept an injectable session; one local test drives the session against the real collaboration test host. | The WPF controls were compiled but not executed here; no production session is constructed, and interactive sign-in (`IDN-01`) is not implemented or live-verified. | `IDN-01`, then construct a session from the signed-in identity and run the desktop publish/approve flow on Windows. |
 
 ## Unsupported (9)
 

@@ -83,7 +83,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (106 Tested, 14 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 625 tests / 621 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 630 tests / 626 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -157,11 +157,15 @@ for that approved run.
   that onboarding stays reachable from navigation either way. It compiles here but has not run on
   this host (TE-164), so 13 WPF smoke tests remain defined and unexecuted.
 
-- **SRV-07 desktop publish mapping.** `DesktopPublisher` maps the desktop's local `AssessmentResult`
-  (scores, finding count, full payload JSON) and `ChangePlan` to the service contract and publishes
-  both through `CollaborationClient`, refusing a record whose tenant is not the selected shared
-  tenant. Three end-to-end service tests (TE-172) run here. SRV-07 stays Partial: the WPF screens
-  still use local services and interactive sign-in needs IDN-01.
+- **SRV-07 desktop publish and approval wiring.** `DesktopPublisher` maps the desktop's local
+  `AssessmentResult` and `ChangePlan` to the service contract, refusing a record whose tenant is not
+  the selected shared tenant (TE-172). `DesktopSharedSession` wraps that mapping and the client for
+  an already-authenticated shared tenant; the Assessment and Deployment view models accept an
+  injectable `ISharedSession` and expose publish-assessment, publish-plan, start/load-approval and
+  approve/reject/request-changes commands. A local service test (TE-183) drives the session through
+  the real in-process collaboration host for assessment publish, plan publish, approval start and
+  approval with the returned stamp. SRV-07 stays Partial: the WPF controls were compiled but not
+  executed here, no production session is constructed, and interactive Entra sign-in needs IDN-01.
 
 - **CHG-05 import hardening.** `ConfigurationPackage.Import` now treats a package as untrusted:
   any `Delete` operation is forced destructive and irreversible unless the package explicitly
@@ -450,11 +454,24 @@ owner-approved `ci` dispatch**, after which the EXE can be installed on a clean 
 **Compile and verify the EXE setup on Windows CI.** Dispatch the fixed `ci` workflow on
 `windows-latest`, confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced,
 install it on a clean Windows VM, verify shortcuts/uninstall/data preservation, then record the
-artifact path and result and move `INS-07` to Tested. Do not claim this from Linux. The remaining
-six Partial rows still need interactive Entra sign-in/tenant (`IDN-02`, `IDN-03`, `SRV-07`), a live
-tenant and Windows (`DEP-03`), an unavailable Microsoft API (`DSC-11`), or live SDK discovery
-verification (`ARC-05`); the 24 Simulated rows need a live tenant, Windows certificate/DPAPI/store
-access or an external service.
+artifact path and result and move `INS-07` to Tested. Do not claim this from Linux.
+
+**Local evidence versus external gates.** No open row can close locally, but two Simulated rows
+still have useful local proof increments: `OFF-03` proves Commercial/GCC/GCC High/DoD endpoint and
+consent-link selection with `CloudProfileTests` and `AdminConsentLinkTests` (TE-04); `AUT-08` proves
+the dry-run, separation-of-duties, lifetime and validation-step orchestration with the fake gateway
+(TE-22) and the `/organization` success/403 response handling with a fake HTTP handler (TE-182).
+Neither reaches its live acceptance criterion: `OFF-03` now explicitly requires a live tenant in
+each supported government cloud, with a token, Graph read and compliance connection where defined;
+that needs sovereign tenants, certificates and consent. `AUT-08` needs a real token and a real
+`/organization` response; the fake handler proves only the response contract. Apart from `SRV-07`,
+the Partial rows are externally gated: `IDN-02`/`IDN-03` need interactive Entra identity,
+`DEP-03` needs a live tenant and Windows host, `ARC-05` needs live SDK discovery, and `DSC-11` needs
+a Microsoft API that does not exist. `SRV-07` now has the local shared wiring: the Assessment and
+Deployment view models accept an injected `ISharedSession` and can publish and approve through the
+client, with TE-183 driving that session against the real test host. It still cannot close here: no
+production session is constructed, the WPF controls were not executed, and end-to-end sign-in and
+tenant selection depend on `IDN-01`.
 
 ## Latest UI hardening (4 December 2026)
 

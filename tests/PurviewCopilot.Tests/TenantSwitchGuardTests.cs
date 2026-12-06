@@ -62,13 +62,20 @@ public class TenantSwitchGuardTests
 
     private sealed class PlanStore : IChangePlanStore
     {
+        public bool BlockSave { get; init; }
+        public TaskCompletionSource SaveEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource ReleaseSave { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int SaveCalls => Volatile.Read(ref _saveCalls);
         private int _saveCalls;
 
-        public Task SaveAsync(ChangePlan plan, CancellationToken cancellationToken = default)
+        public async Task SaveAsync(ChangePlan plan, CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _saveCalls);
-            return Task.CompletedTask;
+
+            if (!BlockSave) return;
+
+            SaveEntered.TrySetResult();
+            await ReleaseSave.Task.WaitAsync(cancellationToken);
         }
 
         public Task<ChangePlan?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
@@ -297,6 +304,58 @@ public class TenantSwitchGuardTests
         Assert.Equal(0, plans.SaveCalls);
         Assert.Null(workspace.Assessment);
         Assert.Equal("tenant-b", workspace.ActiveProfile!.TenantId);
+    }
+
+    [Fact]
+    public async Task TenantActivationDoesNotWaitForBackupCapture()
+    {
+        var clock = new TestClock();
+        var backups = new BackupStore { BlockSave = true };
+        var plans = new PlanStore();
+        var workspace = CreateWorkspace(clock, new SettingsStore(), backups, plans, new Collector());
+        await workspace.AssessSampleAsync();
+
+        var plan = workspace.CreatePlanAsync(
+            new[] { Recommendation() }, DeploymentMode.GuidedDeployment, "operator");
+        await backups.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // A long backup capture must not hold the gate activation needs to switch tenants.
+        await workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator")
+            .WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("tenant-b", workspace.ActiveProfile!.TenantId);
+
+        backups.Release.TrySetResult();
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await plan);
+
+        Assert.Equal(0, plans.SaveCalls);
+        Assert.Null(workspace.Assessment);
+    }
+
+    [Fact]
+    public async Task PlanSaveInFlightCompletesBeforeTenantActivationInvalidates()
+    {
+        var clock = new TestClock();
+        var plans = new PlanStore { BlockSave = true };
+        var workspace = CreateWorkspace(
+            clock, new SettingsStore(), new BackupStore(), plans, new Collector());
+        await workspace.AssessSampleAsync();
+
+        var plan = workspace.CreatePlanAsync(
+            new[] { Recommendation() }, DeploymentMode.GuidedDeployment, "operator");
+        await plans.SaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Activation starts while the store is still writing. It must wait for that boundary
+        // instead of bumping the generation underneath the save.
+        var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
+        Assert.False(activation.IsCompleted);
+
+        plans.ReleaseSave.TrySetResult();
+        await plan.WaitAsync(TimeSpan.FromSeconds(5));
+        await activation.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(1, plans.SaveCalls);
+        Assert.Equal("tenant-b", workspace.ActiveProfile!.TenantId);
+        Assert.Null(workspace.Assessment);
     }
 
     [Fact]

@@ -10,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\PurviewCopilot.Application\PurviewCopilot.Application.csproj" />
+    <ProjectReference Include="..\PurviewCopilot.Collaboration\PurviewCopilot.Collaboration.csproj" />
     <ProjectReference Include="..\PurviewCopilot.Infrastructure\PurviewCopilot.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

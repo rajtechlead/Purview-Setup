@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Windows.Input;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Workspace;
+using PurviewCopilot.Collaboration;
 using PurviewCopilot.Domain;
 using PurviewCopilot.UI.Mvvm;
 
@@ -49,7 +50,9 @@ public sealed class AssessmentViewModel : PageViewModel
     private readonly IFindingActionStore _actions;
     private readonly IClock _clock;
     private readonly NavigationService? _navigation;
+    private readonly ISharedSession? _sharedSession;
     private string _status = "Not started.";
+    private string _sharedStatus = "Not published to a shared service.";
     private string _search = string.Empty;
     private ActionRow? _selectedActionRow;
     private string _actionOwner = string.Empty;
@@ -65,18 +68,21 @@ public sealed class AssessmentViewModel : PageViewModel
         ISettingsStore settings,
         IFindingActionStore actions,
         IClock clock,
-        NavigationService? navigation = null)
+        NavigationService? navigation = null,
+        ISharedSession? sharedSession = null)
     {
         _workspace = workspace;
         _settings = settings;
         _actions = actions;
         _clock = clock;
         _navigation = navigation;
+        _sharedSession = sharedSession;
 
         RunLiveCommand = new AsyncRelayCommand(() => RunAsync(false), () => !Busy);
         RunSampleCommand = new AsyncRelayCommand(() => RunAsync(true), () => !Busy);
         SaveActionCommand = new AsyncRelayCommand(SaveActionAsync);
         OpenModuleHelpCommand = new RelayCommand(OpenModuleHelp);
+        PublishSharedCommand = new AsyncRelayCommand(PublishSharedAsync, () => !Busy && SharedEnabled);
     }
 
     /// <summary>Opens the Help Center with the finding's module Learn links preselected.</summary>
@@ -101,6 +107,8 @@ public sealed class AssessmentViewModel : PageViewModel
     public IReadOnlyList<ActionStatus> ActionStatuses { get; } = Enum.GetValues<ActionStatus>();
 
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
+    public bool SharedEnabled => _sharedSession is not null;
+    public string SharedStatus { get => _sharedStatus; private set => SetProperty(ref _sharedStatus, value); }
     public bool Busy { get => _busy; private set => SetProperty(ref _busy, value); }
     public bool ShowOnlyGaps { get => _showOnlyGaps; set { if (SetProperty(ref _showOnlyGaps, value)) ApplyFilter(); } }
 
@@ -138,6 +146,7 @@ public sealed class AssessmentViewModel : PageViewModel
     public ICommand RunSampleCommand { get; }
     public ICommand SaveActionCommand { get; }
     public ICommand OpenModuleHelpCommand { get; }
+    public ICommand PublishSharedCommand { get; }
 
     public override async Task RefreshAsync()
     {
@@ -194,6 +203,38 @@ public sealed class AssessmentViewModel : PageViewModel
         catch (Exception ex)
         {
             Status = $"Assessment failed: {ex.Message}";
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    private async Task PublishSharedAsync()
+    {
+        var assessment = _workspace.Assessment;
+        if (_sharedSession is null)
+        {
+            SharedStatus = "Shared mode is not configured for this session.";
+            return;
+        }
+
+        if (assessment is null)
+        {
+            SharedStatus = "Run an assessment before publishing to the shared service.";
+            return;
+        }
+
+        Busy = true;
+        try
+        {
+            var published = await _sharedSession.PublishAssessmentAsync(assessment).ConfigureAwait(true);
+            SharedStatus =
+                $"Published assessment {published.Id:N} to {published.TenantId} · overall {published.Overall:0.#}/100.";
+        }
+        catch (Exception ex)
+        {
+            SharedStatus = $"Shared publish failed: {ex.Message}";
         }
         finally
         {

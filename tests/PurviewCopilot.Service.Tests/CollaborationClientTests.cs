@@ -114,6 +114,38 @@ public class CollaborationClientTests
     }
 
     [Fact]
+    public async Task DesktopSharedSessionPublishesBothRecordsAndApprovesThroughTheService()
+    {
+        using var factory = new ServiceFactory();
+        await factory.SeedAsync(Tenant, "analyst", CollaborationRole.Analyst);
+        await factory.SeedAsync(Tenant, "designer", CollaborationRole.Designer);
+        await factory.SeedAsync(Tenant, "operator", CollaborationRole.Operator);
+        await factory.SeedAsync(Tenant, "approver", CollaborationRole.Approver);
+
+        var analyst = new DesktopSharedSession(Tenant, Client(factory, "analyst"));
+        var publishedAssessment = await analyst.PublishAssessmentAsync(LocalAssessment(Tenant));
+
+        var designer = new DesktopSharedSession(Tenant, Client(factory, "designer"));
+        var publishedPlan = await designer.PublishPlanAsync(LocalPlan(Tenant));
+
+        var operatorSession = new DesktopSharedSession(Tenant, Client(factory, "operator"));
+        var started = await operatorSession.StartApprovalAsync(publishedPlan.Id, "ready for review");
+
+        var approver = new DesktopSharedSession(Tenant, Client(factory, "approver"));
+        var decided = await approver.DecideAsync(
+            publishedPlan.Id, ApprovalDecision.Approve, "looks good", started.ConcurrencyStamp);
+
+        var loaded = await designer.GetApprovalAsync(publishedPlan.Id);
+
+        Assert.Equal(Tenant, publishedAssessment.TenantId);
+        Assert.Equal(Tenant, publishedPlan.TenantId);
+        Assert.Equal("PendingCompliance", decided.State);
+        Assert.NotNull(loaded);
+        Assert.Equal(decided.State, loaded!.State);
+        Assert.Equal(1, loaded.HistoryCount);
+    }
+
+    [Fact]
     public async Task MissingCredential_IsReportedAsSignInRequired()
     {
         using var factory = new ServiceFactory();

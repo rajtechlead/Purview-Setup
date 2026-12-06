@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PurviewCopilot.Domain\PurviewCopilot.Domain.csproj" />
     <ProjectReference Include="..\..\src\PurviewCopilot.Application\PurviewCopilot.Application.csproj" />
+    <ProjectReference Include="..\..\src\PurviewCopilot.Collaboration\PurviewCopilot.Collaboration.csproj" />
     <ProjectReference Include="..\..\src\PurviewCopilot.Infrastructure\PurviewCopilot.Infrastructure.csproj" />
     <!--
       ABT-01 asks for a view-model assertion for the About page. The UI assembly targets WPF, which

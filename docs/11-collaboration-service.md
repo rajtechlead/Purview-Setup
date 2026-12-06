@@ -1,9 +1,12 @@
 # 11 — Collaboration service
 
 > **Client status.** `PurviewCopilot.Collaboration.CollaborationClient` is the supported typed client
-> for this API and is verified against the running service by `CollaborationClientTests`. The WPF
-> screens are not bound to it yet, so shared mode is currently available to the CLI and tests only;
-> desktop sign-in still requires `IDN-01`.
+> for this API and is verified against the running service by `CollaborationClientTests`.
+> `DesktopSharedSession` supplies the desktop's already-authenticated shared tenant, and the
+> Assessment and Deployment view models accept it as an injectable `ISharedSession`. The shared
+> controls were compiled but not executed on Linux, and no production session is constructed until
+> interactive Entra sign-in (`IDN-01`) is implemented and live-verified; the desktop otherwise
+> keeps local storage.
 
 ## Approval quorum
 
@@ -83,8 +86,9 @@ configured, or when `SqlServer` is selected without a connection string.
 2. Define app roles `Viewer`, `Analyst`, `Designer`, `Operator`, `Approver`, `Auditor` and
    `ApplicationAdministrator`. Token roles are informational: **authorisation comes from the
    membership table**, so an Entra role alone grants nothing.
-3. Grant the desktop client permission to request that scope. The client integration is not built
-   yet (tracked as SRV-07), so today the API is exercised by tests and by direct HTTPS calls.
+3. Grant the desktop client permission to request that scope. The typed client and shared session
+   are built, but interactive sign-in is not; today the API is exercised by tests and by direct
+   HTTPS calls (`SRV-07` remains Partial until sign-in and a desktop run are verified).
 4. Set `AzureAd:Authority` and `AzureAd:Audience` on the service host.
 
 The API validates issuer, audience, lifetime and signing key, with a two-minute clock skew. It never
@@ -195,14 +199,15 @@ enabled. The script never installs a certificate for you.
 | API tests (`WebApplicationFactory`) | 16 pass: 401/403, cross-tenant denial, body tenant spoofing, role denial, full approval journey, self-approval, stale `If-Match`, audit verification, membership rules, `/api/me`, bootstrap admin, fail-closed startup |
 | SQL Server | Not run — no instance available |
 | Live Entra token | Not run — no tenant available |
-| Desktop client integration | Typed client implemented and HTTP-tested; the WPF app does not call it yet (SRV-07) |
+| Desktop client integration | Typed client, `DesktopSharedSession` and injectable WPF view-model wiring implemented; one local test drives publish/approve through the test host. Desktop controls not executed; interactive sign-in not verified (SRV-07 Partial) |
 | Windows service install | Script provided; not executed on a clean Windows host here |
 
 ## Known gaps
 
 - No SQL Server instance has been used to validate the provider or the copy tool end to end; both were exercised between SQLite files only.
-- No desktop client wiring: the collaboration API is reachable and tested but the WPF app still
-  stores locally.
+- No production desktop session: the WPF view models accept an injectable `ISharedSession`, but
+  the app does not construct one until interactive Entra sign-in exists. It still stores locally by
+  default.
 - No rate limiting beyond Kestrel request-size limits.
 - The audit sequence is serialised per tenant inside a serialisable transaction; very high write
   rates on SQL Server should be load-tested before adoption.

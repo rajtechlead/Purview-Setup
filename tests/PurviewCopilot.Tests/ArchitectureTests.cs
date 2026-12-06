@@ -22,7 +22,10 @@ public class ArchitectureTests
         ["PurviewCopilot.Application"] = new[] { "PurviewCopilot.Domain" },
         ["PurviewCopilot.Infrastructure"] = new[] { "PurviewCopilot.Application" },
         ["PurviewCopilot.Collaboration"] = new[] { "PurviewCopilot.Application", "PurviewCopilot.Domain" },
-        ["PurviewCopilot.UI"] = new[] { "PurviewCopilot.Application", "PurviewCopilot.Infrastructure" },
+        ["PurviewCopilot.UI"] = new[]
+        {
+            "PurviewCopilot.Application", "PurviewCopilot.Collaboration", "PurviewCopilot.Infrastructure"
+        },
         ["PurviewCopilot.Cli"] = new[]
         {
             "PurviewCopilot.Application", "PurviewCopilot.Infrastructure", "PurviewCopilot.Collaboration"

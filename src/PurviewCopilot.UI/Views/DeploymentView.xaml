@@ -139,6 +139,27 @@
                     </StackPanel>
                 </Border>
 
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12"
+                        Visibility="{Binding SharedEnabled, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="Shared collaboration" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Text="Publish this plan and decide its staged approval through the authenticated collaboration service, scoped to the selected shared tenant." />
+                        <TextBlock Text="{Binding SharedTenant}" Style="{StaticResource Muted}" Margin="0,0,0,8" />
+                        <WrapPanel Margin="0,0,0,6">
+                            <Button Content="Publish plan" Command="{Binding PublishSharedPlanCommand}" Margin="0,0,8,6" />
+                            <Button Content="Start shared approval" Command="{Binding StartSharedApprovalCommand}" Margin="0,0,8,6" />
+                            <Button Content="Refresh shared approval" Command="{Binding LoadSharedApprovalCommand}" Margin="0,0,8,6" />
+                        </WrapPanel>
+                        <WrapPanel Margin="0,0,0,6">
+                            <Button Content="Approve (shared)" Style="{StaticResource PrimaryButton}" Command="{Binding ApproveSharedCommand}" Margin="0,0,8,6" />
+                            <Button Content="Reject (shared)" Command="{Binding RejectSharedCommand}" Margin="0,0,8,6" />
+                            <Button Content="Request changes (shared)" Command="{Binding RequestSharedChangesCommand}" Margin="0,0,8,6" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding SharedStatus}" FontSize="12" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <TextBlock Text="Simulation output" Style="{StaticResource SectionHeader}" />

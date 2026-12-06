@@ -33,6 +33,9 @@ public sealed class GovernanceWorkspace
     private readonly OfflineSetupService _offlineSetup;
 
     private readonly SemaphoreSlim _assessmentGate = new(1, 1);
+    // Serializes a plan's final generation check and its store write against the first generation
+    // bump of a tenant activation, so a plan cannot commit after activation has invalidated it.
+    private readonly SemaphoreSlim _persistenceGate = new(1, 1);
     private int _tenantGeneration;
     private TenantSnapshot? _lastCollected;
     private TenantSnapshot? _baseline;
@@ -163,8 +166,18 @@ public sealed class GovernanceWorkspace
         if (!TenantAccessPolicy.CanOperate(profile, actor))
             throw new InvalidOperationException("This role cannot activate a customer tenant; Operator or higher is required.");
 
-        // Invalidate work already running before waiting for it to release the gate.
-        _tenantGeneration++;
+        // Invalidate work already running before waiting for it to release the gate. Wait for any
+        // plan write in progress first: activation must not bump the generation between a plan's
+        // final check and its store write.
+        await _persistenceGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            _tenantGeneration++;
+        }
+        finally
+        {
+            _persistenceGate.Release();
+        }
 
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -335,23 +348,48 @@ public sealed class GovernanceWorkspace
         string actor,
         CancellationToken cancellationToken = default)
     {
-        // Hold the same gate as assessment and tenant activation so the snapshot cannot change
-        // between building the plan and capturing its pre-change backup.
+        // Capture the snapshot under the gate, then release it for the long backup capture so a
+        // tenant activation is not blocked behind the backup. The generation checks make the
+        // backup and the store write conditional on that tenant still being current.
         var generation = _tenantGeneration;
+        TenantSnapshot snapshot;
+        ChangePlan plan;
+
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             EnsureCurrentTenant(generation);
-            var snapshot = _lastCollected ??
+            snapshot = _lastCollected ??
                 throw new InvalidOperationException("Run an assessment before creating a change plan.");
 
-            var plan = _planBuilder.Build(snapshot, mode, recommendations, actor);
+            plan = _planBuilder.Build(snapshot, mode, recommendations, actor);
+            EnsureCurrentTenant(generation);
+        }
+        finally
+        {
+            _assessmentGate.Release();
+        }
+
+        await _backups.CaptureAsync(snapshot, plan, actor, cancellationToken).ConfigureAwait(false);
+        EnsureCurrentTenant(generation);
+
+        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
             EnsureCurrentTenant(generation);
 
-            await _backups.CaptureAsync(snapshot, plan, actor, cancellationToken).ConfigureAwait(false);
-            EnsureCurrentTenant(generation);
-            await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
-            EnsureCurrentTenant(generation);
+            // The generation check and the write are one boundary: activation cannot invalidate
+            // this plan between them, so a committed plan is never reported as cancelled.
+            await _persistenceGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                EnsureCurrentTenant(generation);
+                await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
+            }
+            finally
+            {
+                _persistenceGate.Release();
+            }
 
             await _audit.WriteAsync(new AuditEntry(
                 Guid.NewGuid(), _clock.UtcNow, actor, "ChangePlanCreated", plan.Id.ToString(),
