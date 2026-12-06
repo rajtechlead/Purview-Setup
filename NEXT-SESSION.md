@@ -62,7 +62,7 @@ for that approved run.
   hooks are being removed; Windows runs on the owner's host via Bottles/Wine (this sandbox has no
   KVM or privilege escalation); the commercial tenant consents once through `/adminconsent`; the
   Graph SDK, WAM SSO, live apply, desktop/service wiring, one manual `ci` run and independent review
-  are scheduled. Current counts: 106 Tested, 14 Implemented, 24 Simulated, 6 Partial, 9 Unsupported,
+  are scheduled. Current counts: 108 Tested, 12 Implemented, 24 Simulated, 6 Partial, 9 Unsupported,
   1 Blocked.
 
 ## Completed
@@ -82,8 +82,8 @@ for that approved run.
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Thirteen disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 160 requirements (106 Tested, 14 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 631 tests / 627 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+- **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
+  9 Unsupported, 1 Blocked); 633 tests / 629 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a

@@ -17,6 +17,10 @@ public sealed class ConnectionVerifier
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
     }
 
+    public Task<(bool Ok, string Message)> ValidateAsync(
+        AuthConfiguration auth, CancellationToken cancellationToken = default) =>
+        VerifyAsync(auth, cancellationToken);
+
     public async Task<(bool Ok, string Message)> VerifyAsync(AuthConfiguration auth, CancellationToken cancellationToken = default)
     {
         try

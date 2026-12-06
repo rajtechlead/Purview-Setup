@@ -44,6 +44,32 @@ public class MockGraphTests
     }
 
     [Fact]
+    public async Task ConnectionValidationReadsTheOrganizationThroughTheMockGraph()
+    {
+        using var graph = new MockGraph();
+        using var http = new HttpClient(graph, disposeHandler: false);
+        var verifier = new ConnectionVerifier(new StubTokenSource(), http);
+
+        var (ok, message) = await verifier.ValidateAsync(Auth());
+
+        Assert.True(ok);
+        Assert.Equal("Connected to Contoso Ltd. Token and Graph permissions validated.", message);
+    }
+
+    [Fact]
+    public async Task ConnectionValidationReportsDeniedOrganizationRead()
+    {
+        using var graph = new MockGraph(denyOrganizationRead: true);
+        using var http = new HttpClient(graph, disposeHandler: false);
+        var verifier = new ConnectionVerifier(new StubTokenSource(), http);
+
+        var (ok, message) = await verifier.ValidateAsync(Auth());
+
+        Assert.False(ok);
+        Assert.Equal("Token acquired, but Graph returned 403. Confirm Organization.Read.All consent.", message);
+    }
+
+    [Fact]
     public async Task ProvisioningCreatesTheAppCertificateRolesAndAdminConsentAssignments()
     {
         using var graph = new MockGraph();

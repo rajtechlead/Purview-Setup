@@ -22,14 +22,16 @@ public sealed class MockGraph : HttpMessageHandler
     private readonly List<MockRoleAssignment> _assignments = new();
     private readonly int _activeIncidents;
     private readonly int _highSeverityIncidents;
+    private readonly bool _denyOrganizationRead;
 
-    public MockGraph(int activeIncidents = 3, int highSeverityIncidents = 1)
+    public MockGraph(int activeIncidents = 3, int highSeverityIncidents = 1, bool denyOrganizationRead = false)
     {
         _graphRoles = GraphPermissionManifest.Names
             .Select(name => new MockGraphRole(Guid.NewGuid().ToString(), name))
             .ToArray();
         _activeIncidents = activeIncidents;
         _highSeverityIncidents = highSeverityIncidents;
+        _denyOrganizationRead = denyOrganizationRead;
     }
 
     public IReadOnlyCollection<MockApplication> Applications => _applications.Values.ToArray();
@@ -79,8 +81,13 @@ public sealed class MockGraph : HttpMessageHandler
 
         return route switch
         {
-            "/organization" => Json(HttpStatusCode.OK,
-                new { value = new[] { new { id = "tenant-0001", displayName = "Contoso Ltd" } } }),
+            "/organization" => _denyOrganizationRead
+                ? Json(HttpStatusCode.Forbidden, new
+                {
+                    error = new { code = "Authorization_RequestDenied", message = "Insufficient privileges." }
+                })
+                : Json(HttpStatusCode.OK,
+                    new { value = new[] { new { id = "tenant-0001", displayName = "Contoso Ltd" } } }),
             "/domains" => Json(HttpStatusCode.OK, new
             {
                 value = new[]

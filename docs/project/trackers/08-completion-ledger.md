@@ -1,6 +1,6 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 6 December 2026: 106 Tested, 14 Implemented, 24 Simulated, **6 Partial**,
+Status counts on 6 December 2026: 108 Tested, 12 Implemented, 24 Simulated, **6 Partial**,
 **9 Unsupported**, **1 Blocked** (160 total). Owner decisions D-06 to D-16 record the .NET 10
 supersession, the gate-only change-safety design, waived code signing, the Windows/Bottles route,
 the adminconsent model and the live-tenant test authorisations. The product-owner decision of
@@ -11,10 +11,17 @@ This ledger exists so no Partial, Unsupported or Blocked requirement is left imp
 next action is unambiguous. A requirement may only leave this list with real code and a test that
 exercises it; the blocker column says what this repository cannot supply on its own.
 
-## Local evidence remains for two Simulated rows (6 December 2026)
+## What can and cannot close locally (6 December 2026)
 
-No open requirement can be **closed** in this environment, but it is not true that no local evidence
-work remains. Two Simulated rows have locally verifiable proof increments that stop short of their
+No remaining Partial, Unsupported or Blocked row can be closed without external input. The last two
+Implemented rows with a locally verifiable missing proof were `PLT-02` and `ARC-03`: the current
+Windows smoke run rendered the shell and every page and exercised their commands, so both are now
+Tested (TE-174, with TE-176 for the Assessment Learn path). The other Implemented rows still need
+an independent design/security/threat review, tenant evidence for the CIS mapping, live Intune/MECM
+execution, a desktop composition run with no service, an offline published run, a screen-reader
+pass or the manual release job.
+
+Two Simulated rows still have locally verifiable proof increments that stop short of their
 acceptance criteria:
 
 - `OFF-03` — the Commercial, GCC, GCC High and DoD authority, Graph, scope, compliance and consent
@@ -27,8 +34,8 @@ acceptance criteria:
   (TE-22, `ProvisioningTests`): the dry-run plan, separation-of-duties and lifetime rules, and the
   `Validate authentication` step are orchestrated in order. `ConnectionVerifierTests` (TE-182) also
   prove the real verifier sends the Bearer token to `/organization?$select=id,displayName`, parses
-  the displayed tenant name and reports a 403 as missing `Organization.Read.All` consent. That is
-  response handling, not the live check: a real token and `/organization` response still need a
+  the displayed tenant name and reports a 403 as missing `Organization.Read.All` consent; the same
+  200/403 paths run through the in-process MockGraph (TE-185). That is response handling, not the live check: a real token and `/organization` response still need a
   live tenant, certificate and admin consent.
 
 Neither row can move status locally, but local contract tests can still reduce risk. That is
@@ -44,8 +51,8 @@ not prove: the WPF controls were only compiled here, no production session is co
 interactive Entra sign-in (`IDN-01`) is not implemented or live-verified. The desktop therefore
 still defaults to local storage and `SRV-07` stays Partial.
 
-The approved Windows runs on 6 December 2026 changed the evidence without moving an open row:
-`ui-smoke` run 9 passed 16/16, and `ci` run 142 passed all 571 desktop, 54 service and 16 smoke
+The approved Windows runs on 6 December 2026 changed the evidence and closed the two Implemented
+UI rows above. `ui-smoke` run 9 passed 16/16, and `ci` run 142 passed all 571 desktop, 54 service and 16 smoke
 tests on Windows (including the four DPAPI facts) before failing at the Inno Setup bootstrap. No EXE
 or release artifact exists. The bootstrap is fixed; **one new owner-approved `ci` dispatch** remains
 the next step for `INS-07`. Until that receipt exists, `INS-07` stays Blocked.
