@@ -20,27 +20,19 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
 
     private readonly IGraphTokenSource _tokens;
     private readonly HttpClient _http;
-    private readonly string? _graphBaseUrl;
-    private readonly string? _graphBetaUrl;
 
-    public GraphSdkTenantCollector(
-        IGraphTokenSource tokens,
-        HttpClient? http = null,
-        string? graphBaseUrl = null,
-        string? graphBetaUrl = null)
+    public GraphSdkTenantCollector(IGraphTokenSource tokens, HttpClient? http = null)
     {
         _tokens = tokens;
         _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-        _graphBaseUrl = graphBaseUrl;
-        _graphBetaUrl = graphBetaUrl;
     }
 
     public async Task<TenantSnapshot> CollectAsync(AuthConfiguration auth, CancellationToken cancellationToken = default)
     {
         var token = await _tokens.GetGraphTokenAsync(auth, cancellationToken).ConfigureAwait(false);
         var profile = CloudProfiles.For(auth.Cloud);
-        var client = CreateClient(token, _graphBaseUrl ?? profile.GraphBaseUrl);
-        var beta = CreateClient(token, _graphBetaUrl ?? profile.GraphBetaUrl);
+        var client = CreateClient(token, profile.GraphBaseUrl);
+        var beta = CreateClient(token, profile.GraphBetaUrl);
         var warnings = new List<string>();
         var snapshot = new TenantSnapshot { CollectedUtc = DateTimeOffset.UtcNow };
 

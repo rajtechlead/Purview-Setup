@@ -4,7 +4,7 @@ namespace PurviewCopilot.Application.Auth;
 
 /// <summary>
 /// Supplies a Microsoft Graph access token. Production uses <c>EntraTokenProvider</c>; the local
-/// mock Graph endpoint substitutes a fixed token so provisioning and discovery can run offline.
+/// mock Graph transport substitutes a fixed token so provisioning and discovery can run offline.
 /// </summary>
 public interface IGraphTokenSource
 {

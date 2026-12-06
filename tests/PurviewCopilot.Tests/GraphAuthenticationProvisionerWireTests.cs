@@ -24,7 +24,7 @@ public class GraphAuthenticationProvisionerWireTests
         using var http = new HttpClient(handler);
         var tokens = new StubTokenSource();
         var provisioner = new GraphAuthenticationProvisioner(
-            tokens, new ConnectionVerifier(tokens, http), http, "https://graph.test/v1.0");
+            tokens, new ConnectionVerifier(tokens, http), http);
 
         var (applicationId, objectId) = await provisioner.CreateApplicationAsync("Purview wire test app", Auth());
 
