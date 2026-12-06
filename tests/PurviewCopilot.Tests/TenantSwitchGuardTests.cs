@@ -1,8 +1,10 @@
 using System.Reflection;
 using PurviewCopilot.Application.Abstractions;
+using PurviewCopilot.Application.Assessment;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Demo;
+using PurviewCopilot.Application.Modules;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.UI.ViewModels;
@@ -14,122 +16,38 @@ public class TenantSwitchGuardTests
 {
     private sealed class TestClock : IClock
     {
-        public DateTimeOffset UtcNow { get; } = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
+        public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
     }
 
-    private sealed class ImmediateBackupStore : IBackupStore
-    {
-        public Task SaveAsync(ConfigurationBackup backup, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-
-        public Task<ConfigurationBackup?> GetLatestAsync(string tenantId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<ConfigurationBackup?>(null);
-
-        public Task<IReadOnlyList<ConfigurationBackup>> ListAsync(
-            string tenantId, int take = 20, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ConfigurationBackup>>(Array.Empty<ConfigurationBackup>());
-    }
-
-    private sealed class MemoryPlanStore : IChangePlanStore
-    {
-        public Task SaveAsync(ChangePlan plan, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public Task<ChangePlan?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult<ChangePlan?>(null);
-
-        public Task<IReadOnlyList<ChangePlan>> ListAsync(
-            string tenantId, int take = 50, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ChangePlan>>(Array.Empty<ChangePlan>());
-
-        public Task UpdateStateAsync(Guid planId, string state, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-    }
-
-    private sealed class FakeSettingsStore : ISettingsStore
+    private sealed class SettingsStore : ISettingsStore
     {
         public AppSettings Settings { get; } = new() { DefaultMode = DeploymentMode.GuidedDeployment };
-
-        public Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(Settings);
-
-        public Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-    }
-
-    private sealed class BlockingSettingsStore : ISettingsStore
-    {
+        public bool BlockSave { get; init; }
         public TaskCompletionSource SaveEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource ReleaseSave { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new AppSettings { DefaultMode = DeploymentMode.GuidedDeployment });
+            Task.FromResult(Settings);
 
         public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
         {
+            if (!BlockSave) return;
+
             SaveEntered.TrySetResult();
             await ReleaseSave.Task.WaitAsync(cancellationToken);
         }
     }
 
-    private sealed class EmptyProfileStore : ITenantProfileStore
+    private sealed class BackupStore : IBackupStore
     {
-        public Task SaveAsync(TenantProfile profile, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-
-        public Task<IReadOnlyList<TenantProfile>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<TenantProfile>>(Array.Empty<TenantProfile>());
-
-        public Task DeleteAsync(string tenantId, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-    }
-
-    private sealed class NullAuditLog : IAuditLog
-    {
-        public Task WriteAsync(AuditEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public Task<IReadOnlyList<AuditEntry>> ReadAsync(int take = 200, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<AuditEntry>>(Array.Empty<AuditEntry>());
-
-        public Task<AuditChainStatus> VerifyAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(new AuditChainStatus(true, 0, null, "ok"));
-    }
-
-    private sealed class RecordingCollector : ITenantCollector
-    {
-        public int Calls => Volatile.Read(ref _calls);
-        private int _calls;
-
-        public Task<TenantSnapshot> CollectAsync(AuthConfiguration auth, CancellationToken cancellationToken = default)
-        {
-            Interlocked.Increment(ref _calls);
-            return Task.FromResult(DemoTenant.Create());
-        }
-    }
-
-    private sealed class BlockingCollector : ITenantCollector
-    {
-        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public int Calls => Volatile.Read(ref _calls);
-        private int _calls;
-
-        public async Task<TenantSnapshot> CollectAsync(
-            AuthConfiguration auth, CancellationToken cancellationToken = default)
-        {
-            Interlocked.Increment(ref _calls);
-            Entered.TrySetResult();
-            await Release.Task.WaitAsync(cancellationToken);
-            return DemoTenant.Create();
-        }
-    }
-
-    private sealed class BlockingBackupStore : IBackupStore
-    {
+        public bool BlockSave { get; init; }
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public async Task SaveAsync(ConfigurationBackup backup, CancellationToken cancellationToken = default)
         {
+            if (!BlockSave) return;
+
             Entered.TrySetResult();
             await Release.Task.WaitAsync(cancellationToken);
         }
@@ -142,7 +60,7 @@ public class TenantSwitchGuardTests
             Task.FromResult<IReadOnlyList<ConfigurationBackup>>(Array.Empty<ConfigurationBackup>());
     }
 
-    private sealed class CountingPlanStore : IChangePlanStore
+    private sealed class PlanStore : IChangePlanStore
     {
         public int SaveCalls => Volatile.Read(ref _saveCalls);
         private int _saveCalls;
@@ -164,6 +82,65 @@ public class TenantSwitchGuardTests
             Task.CompletedTask;
     }
 
+    private sealed class Collector : ITenantCollector
+    {
+        public bool Block { get; init; }
+        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int Calls => Volatile.Read(ref _calls);
+        private int _calls;
+
+        public async Task<TenantSnapshot> CollectAsync(
+            AuthConfiguration auth, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _calls);
+
+            if (Block)
+            {
+                Entered.TrySetResult();
+                await Release.Task.WaitAsync(cancellationToken);
+            }
+
+            return DemoTenant.Create();
+        }
+    }
+
+    private sealed class EmptyProfileStore : ITenantProfileStore
+    {
+        public Task SaveAsync(TenantProfile profile, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<IReadOnlyList<TenantProfile>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<TenantProfile>>(Array.Empty<TenantProfile>());
+
+        public Task DeleteAsync(string tenantId, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+    }
+
+    private sealed class NullAssessmentStore : IAssessmentStore
+    {
+        public Task SaveAsync(AssessmentResult result, CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<AssessmentResult?> GetLatestAsync(string tenantId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<AssessmentResult?>(null);
+
+        public Task<IReadOnlyList<AssessmentResult>> ListAsync(
+            string tenantId, int take = 50, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AssessmentResult>>(Array.Empty<AssessmentResult>());
+    }
+
+    private sealed class NullAuditLog : IAuditLog
+    {
+        public Task WriteAsync(AuditEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<AuditEntry>> ReadAsync(int take = 200, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<AuditEntry>>(Array.Empty<AuditEntry>());
+
+        public Task<AuditChainStatus> VerifyAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(new AuditChainStatus(true, 0, null, "ok"));
+    }
+
     private static TenantProfile Profile(string tenantId, string owner, IClock clock) =>
         new(tenantId, tenantId, new AuthConfiguration(
             AuthMode.Certificate, tenantId, "client", "thumbprint", null, null), clock.UtcNow, owner);
@@ -178,39 +155,45 @@ public class TenantSwitchGuardTests
             Severity.High, "Low", "Low", new[] { "E3" }, new[] { operation });
     }
 
-    private static AssessmentResult AssessmentFor(IClock clock, TenantSnapshot snapshot, DateTimeOffset runUtc) =>
-        new(Guid.NewGuid(), snapshot.TenantId, runUtc, "GuidedDeployment",
-            ScoreSet.Empty, Array.Empty<Finding>(), new[] { Recommendation() }, 0);
-
-    private static void SetWorkspaceState(
-        GovernanceWorkspace workspace, TenantSnapshot snapshot, AssessmentResult assessment)
+    private static GovernanceWorkspace CreateWorkspace(
+        IClock clock,
+        ISettingsStore settings,
+        IBackupStore backups,
+        IChangePlanStore plans,
+        ITenantCollector collector)
     {
-        typeof(GovernanceWorkspace)
-            .GetField("_lastCollected", BindingFlags.Instance | BindingFlags.NonPublic)!
-            .SetValue(workspace, snapshot);
-        typeof(GovernanceWorkspace)
-            .GetProperty(nameof(GovernanceWorkspace.Assessment))!
-            .GetSetMethod(nonPublic: true)!
-            .Invoke(workspace, new object?[] { assessment });
+        var assessments = new NullAssessmentStore();
+        var audit = new NullAuditLog();
+        return new GovernanceWorkspace(
+            collector,
+            new AssessmentService(collector, new ModuleRegistry(), assessments, audit, clock),
+            new ChangePlanBuilder(clock),
+            new BackupService(backups, clock),
+            assessments,
+            new EmptyProfileStore(),
+            plans,
+            null!,
+            Array.Empty<IReportExporter>(),
+            settings,
+            null!,
+            audit,
+            clock);
     }
 
+    // The command is async void, so invoke the real private task to await the build itself.
     private static Task StartBuild(DeploymentViewModel viewModel) =>
         (Task)typeof(DeploymentViewModel)
             .GetMethod("BuildPlanAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
             .Invoke(viewModel, null)!;
 
     private static async Task<(DeploymentViewModel ViewModel, GovernanceWorkspace Workspace,
-        FakeSettingsStore Settings, TestClock Clock)> CreatePlannedSubject()
+        SettingsStore Settings, TestClock Clock)> CreatePlannedSubject()
     {
         var clock = new TestClock();
-        var settings = new FakeSettingsStore();
-        var workspace = new GovernanceWorkspace(
-            null!, null!, new ChangePlanBuilder(clock), new BackupService(new ImmediateBackupStore(), clock),
-            null!, new EmptyProfileStore(), new MemoryPlanStore(), null!, Array.Empty<IReportExporter>(),
-            settings, null!, new NullAuditLog(), clock);
-
-        var snapshot = DemoTenant.Create();
-        SetWorkspaceState(workspace, snapshot, AssessmentFor(clock, snapshot, clock.UtcNow.AddMinutes(-1)));
+        var settings = new SettingsStore();
+        var workspace = CreateWorkspace(
+            clock, settings, new BackupStore(), new PlanStore(), new Collector());
+        await workspace.AssessSampleAsync();
 
         var viewModel = new DeploymentViewModel(
             workspace, settings, clock, null!, null!, null!, null!, null!);
@@ -224,12 +207,9 @@ public class TenantSwitchGuardTests
     public async Task QueuedAssessmentDoesNotPublishAfterTenantActivation()
     {
         var clock = new TestClock();
-        var settings = new BlockingSettingsStore();
-        var collector = new RecordingCollector();
-        var workspace = new GovernanceWorkspace(
-            collector, null!, new ChangePlanBuilder(clock), new BackupService(new ImmediateBackupStore(), clock),
-            null!, null!, new MemoryPlanStore(), null!, Array.Empty<IReportExporter>(),
-            settings, null!, new NullAuditLog(), clock);
+        var settings = new SettingsStore { BlockSave = true };
+        var collector = new Collector();
+        var workspace = CreateWorkspace(clock, settings, new BackupStore(), new PlanStore(), collector);
 
         var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
         await settings.SaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -251,11 +231,9 @@ public class TenantSwitchGuardTests
     public async Task InFlightAssessmentDoesNotPublishAfterTenantActivation()
     {
         var clock = new TestClock();
-        var collector = new BlockingCollector();
-        var workspace = new GovernanceWorkspace(
-            collector, null!, new ChangePlanBuilder(clock), new BackupService(new ImmediateBackupStore(), clock),
-            null!, null!, new MemoryPlanStore(), null!, Array.Empty<IReportExporter>(),
-            new FakeSettingsStore(), null!, new NullAuditLog(), clock);
+        var collector = new Collector { Block = true };
+        var workspace = CreateWorkspace(
+            clock, new SettingsStore(), new BackupStore(), new PlanStore(), collector);
 
         var assessment = workspace.AssessAsync(AuthConfiguration.Empty, DeploymentMode.AssessmentOnly);
         await collector.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -278,13 +256,10 @@ public class TenantSwitchGuardTests
     public async Task QueuedPlanBuildDoesNotPersistAfterTenantActivation()
     {
         var clock = new TestClock();
-        var settings = new BlockingSettingsStore();
-        var plans = new CountingPlanStore();
-        var workspace = new GovernanceWorkspace(
-            null!, null!, new ChangePlanBuilder(clock), new BackupService(new ImmediateBackupStore(), clock),
-            null!, null!, plans, null!, Array.Empty<IReportExporter>(), settings, null!, new NullAuditLog(), clock);
-        var snapshot = DemoTenant.Create();
-        SetWorkspaceState(workspace, snapshot, AssessmentFor(clock, snapshot, clock.UtcNow.AddMinutes(-1)));
+        var settings = new SettingsStore { BlockSave = true };
+        var plans = new PlanStore();
+        var workspace = CreateWorkspace(clock, settings, new BackupStore(), plans, new Collector());
+        await workspace.AssessSampleAsync();
 
         var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
         await settings.SaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -295,6 +270,7 @@ public class TenantSwitchGuardTests
 
         await activation.WaitAsync(TimeSpan.FromSeconds(5));
         await Assert.ThrowsAsync<OperationCanceledException>(async () => await plan);
+
         Assert.Equal(0, plans.SaveCalls);
         Assert.Null(workspace.Assessment);
     }
@@ -303,14 +279,10 @@ public class TenantSwitchGuardTests
     public async Task InFlightPlanBuildDoesNotPersistAfterTenantActivation()
     {
         var clock = new TestClock();
-        var backups = new BlockingBackupStore();
-        var plans = new CountingPlanStore();
-        var workspace = new GovernanceWorkspace(
-            null!, null!, new ChangePlanBuilder(clock), new BackupService(backups, clock),
-            null!, null!, plans, null!, Array.Empty<IReportExporter>(), new FakeSettingsStore(),
-            null!, new NullAuditLog(), clock);
-        var snapshot = DemoTenant.Create();
-        SetWorkspaceState(workspace, snapshot, AssessmentFor(clock, snapshot, clock.UtcNow.AddMinutes(-1)));
+        var backups = new BackupStore { BlockSave = true };
+        var plans = new PlanStore();
+        var workspace = CreateWorkspace(clock, new SettingsStore(), backups, plans, new Collector());
+        await workspace.AssessSampleAsync();
 
         var plan = workspace.CreatePlanAsync(
             new[] { Recommendation() }, DeploymentMode.GuidedDeployment, "operator");
@@ -343,10 +315,8 @@ public class TenantSwitchGuardTests
     public async Task StalePlanIsClearedWhenAssessmentChanges()
     {
         var subject = await CreatePlannedSubject();
-        var snapshot = subject.Workspace.Tenant!;
-        SetWorkspaceState(
-            subject.Workspace, snapshot,
-            AssessmentFor(subject.Clock, snapshot, subject.Clock.UtcNow.AddMinutes(1)));
+        subject.Clock.UtcNow = subject.Clock.UtcNow.AddMinutes(1);
+        await subject.Workspace.AssessSampleAsync();
 
         await subject.ViewModel.RefreshAsync();
 
