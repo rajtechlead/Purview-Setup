@@ -11,6 +11,14 @@ the `ui-smoke-results` artifact, record the TRX result, then `gh workflow disabl
 disable Actions again. If the repository-level Actions switch is off, the owner re-enables it only
 for that approved run.
 
+## 6 December 2026 — Assessment Learn smoke re-run
+
+- **`ui-smoke` run 8 passed 16/16 Windows WPF facts** (run `47591563332`, `main` @ `f3e74e5`, GitHub
+  windows-latest runner .NET 10, TRX artifact `ui-smoke-results` id `15963295698`). The passing TRX
+  includes `AssessmentPageRendersAndRunsTheSampleTenant` and
+  `HelpPageRendersLearnReferencesAndFiltersThem`, so the row-carried Assessment Learn command was
+  actually exercised on Windows. TE-176 records this run; it supersedes run 7 for the current `main`.
+
 ## 4 December 2026 — Windows smoke suite executed
 
 - **`ui-smoke` run 7 passed 16/16 Windows WPF facts** (run `47579222055`, `main` @ `11787cc`, GitHub
