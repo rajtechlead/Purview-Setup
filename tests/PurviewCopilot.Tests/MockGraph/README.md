@@ -32,4 +32,6 @@ var snapshot = await collector.CollectAsync(auth);
 provisioning run (application, certificate, owner, seven app roles and 14 consent assignments,
 granted twice to prove idempotency).
 
-The transport is test-only. It is never referenced by the product or by GitHub Actions.
+To serve the same routes over loopback for manual checks, run
+`dotnet run --project tools/MockGraphHost`; see that project's README. The transport itself is
+test-only and is never referenced by the product or by GitHub Actions.
