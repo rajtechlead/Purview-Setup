@@ -20,15 +20,20 @@ public sealed class MockGraph : HttpMessageHandler
     private readonly IReadOnlyList<MockGraphRole> _graphRoles;
     private readonly ConcurrentDictionary<string, MockApplication> _applications = new(StringComparer.Ordinal);
     private readonly List<MockRoleAssignment> _assignments = new();
+    private readonly int _activeIncidents;
+    private readonly int _highSeverityIncidents;
 
-    public MockGraph()
+    public MockGraph(int activeIncidents = 3, int highSeverityIncidents = 1)
     {
         _graphRoles = GraphPermissionManifest.Names
             .Select(name => new MockGraphRole(Guid.NewGuid().ToString(), name))
             .ToArray();
+        _activeIncidents = activeIncidents;
+        _highSeverityIncidents = highSeverityIncidents;
     }
 
     public IReadOnlyCollection<MockApplication> Applications => _applications.Values.ToArray();
+    public string? LastConsistencyLevel { get; private set; }
     public IReadOnlyList<MockRoleAssignment> Assignments
     {
         get { lock (_assignments) return _assignments.ToArray(); }
@@ -39,6 +44,9 @@ public sealed class MockGraph : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        LastConsistencyLevel = request.Headers.TryGetValues("ConsistencyLevel", out var consistency)
+            ? string.Join(",", consistency)
+            : null;
         var path = Uri.UnescapeDataString(request.RequestUri?.AbsolutePath ?? "/").TrimEnd('/');
         var beta = path.StartsWith("/beta/", StringComparison.Ordinal);
         var route = path.StartsWith("/v1.0/", StringComparison.Ordinal) ? path["/v1.0".Length..]
@@ -126,7 +134,8 @@ public sealed class MockGraph : HttpMessageHandler
             }),
             "/security/secureScores" => Json(HttpStatusCode.OK,
                 new { value = new[] { new { currentScore = 70.0, maxScore = 100.0 } } }),
-            "/security/incidents" => Count(filter.Contains("severity eq 'high'", StringComparison.OrdinalIgnoreCase) ? 1 : 3),
+            "/security/incidents" => Count(filter.Contains("severity eq 'high'", StringComparison.OrdinalIgnoreCase)
+                ? _highSeverityIncidents : _activeIncidents),
             "/applications" => Json(HttpStatusCode.OK, new
             {
                 value = new[] { new { id = "app-seeded-1", passwordCredentials = new[] { new { keyId = "11111111-1111-1111-1111-111111111111", displayName = "mock secret", hint = "abc", startDateTime = "2025-01-01T00:00:00Z", endDateTime = "2027-01-01T00:00:00Z" } } } }

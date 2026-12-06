@@ -187,23 +187,24 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
 
     private async Task ReadDefenderSignalsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
-        var active = await CountAsync(() => client.Security.Incidents.GetAsync(config =>
+        var active = await CountOrNullAsync(() => client.Security.Incidents.GetAsync(config =>
             {
                 config.QueryParameters.Filter = "status eq 'active'";
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
             }, cancellationToken), response => response.OdataCount, "active incidents", warnings, cancellationToken).ConfigureAwait(false);
+        if (active is null) return;
 
-        var high = await CountAsync(() => client.Security.Incidents.GetAsync(config =>
+        var high = await CountOrNullAsync(() => client.Security.Incidents.GetAsync(config =>
             {
                 config.QueryParameters.Filter = "status eq 'active' and severity eq 'high'";
                 config.QueryParameters.Top = 1;
                 config.QueryParameters.Count = true;
             }, cancellationToken), response => response.OdataCount, "high incidents", warnings, cancellationToken).ConfigureAwait(false);
+        if (high is null) return;
 
-        if (active == 0 && high == 0) return;
-        snapshot.DefenderActiveIncidents = active;
-        snapshot.DefenderHighSeverityIncidents = high;
+        snapshot.DefenderActiveIncidents = active.Value;
+        snapshot.DefenderHighSeverityIncidents = high.Value;
         snapshot.DefenderSignalsCollected = true;
     }
 
@@ -306,10 +307,18 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
         Func<T, long?> odataCount,
         string name,
         List<string> warnings,
+        CancellationToken cancellationToken) =>
+        await CountOrNullAsync(read, odataCount, name, warnings, cancellationToken).ConfigureAwait(false) ?? 0;
+
+    private static async Task<int?> CountOrNullAsync<T>(
+        Func<Task<T?>> read,
+        Func<T, long?> odataCount,
+        string name,
+        List<string> warnings,
         CancellationToken cancellationToken)
     {
         var response = await GuardAsync(read, name, warnings, cancellationToken).ConfigureAwait(false);
-        return response is null ? 0 : (int)(odataCount(response) ?? 0);
+        return response is null ? null : (int)(odataCount(response) ?? 0);
     }
 
     private static async Task<T?> GuardAsync<T>(
@@ -341,6 +350,9 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             CancellationToken cancellationToken = default)
         {
             request.Headers.Add("Authorization", new[] { $"Bearer {token}" });
+            // Advanced directory $count queries require eventual consistency; Graph accepts
+            // the header on the other discovery reads too.
+            request.Headers.Add("ConsistencyLevel", new[] { "eventual" });
             return Task.CompletedTask;
         }
     }

@@ -29,6 +29,21 @@ public class MockGraphTests
     }
 
     [Fact]
+    public async Task SdkDiscoverySendsConsistencyLevelAndReportsZeroIncidentsAsCollected()
+    {
+        using var graph = new MockGraph(activeIncidents: 0, highSeverityIncidents: 0);
+        using var http = new HttpClient(graph, disposeHandler: false);
+        var collector = new GraphSdkTenantCollector(new StubTokenSource(), http);
+
+        var snapshot = await collector.CollectAsync(Auth());
+
+        Assert.Equal("eventual", graph.LastConsistencyLevel);
+        Assert.True(snapshot.DefenderSignalsCollected);
+        Assert.Equal(0, snapshot.DefenderActiveIncidents);
+        Assert.Equal(0, snapshot.DefenderHighSeverityIncidents);
+    }
+
+    [Fact]
     public async Task ProvisioningCreatesTheAppCertificateRolesAndAdminConsentAssignments()
     {
         using var graph = new MockGraph();
