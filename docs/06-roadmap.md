@@ -2,7 +2,7 @@
 
 Status source of truth: [00 — Project dashboard](project/trackers/00-dashboard.md). This page explains sequencing and why anything is still open.
 
-**Current position (30 November 2026):** See the [project dashboard](project/trackers/00-dashboard.md) for current requirement and test counts. Build succeeds on .NET 10. The EXE setup definition is in place; no setup was compiled in this Linux sandbox. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
+**Current position (6 December 2026):** See the [project dashboard](project/trackers/00-dashboard.md) for current requirement and test counts. Build succeeds on .NET 10. The first approved Windows CI run passed the release build and every test, then stopped at the Inno Setup bootstrap, so the EXE setup is still uncompiled. No live tenant, signing certificate, Key Vault, webhook or AI key was available, so tenant-dependent paths remain unverified rather than claimed.
 
 ## Completed phases
 
@@ -36,7 +36,7 @@ Complete.
 - **Licence optimisation** — exact utilisation plus optional per-SKU pricing for monetary opportunity.
 - **Greenfield and mode differentiation** — empty-tenant detection and distinct behaviour for all six modes.
 - **Entra and workload discovery** — role/PIM/CA/service-principal signals plus Graph usage-report mailbox and OneDrive counts.
-- **Installer** — per-user EXE setup defined with Start Menu/optional desktop shortcuts, uninstall registration, data-preserving upgrade and optional signing. It has not been compiled on Windows in this sandbox; CI is configured to build it.
+- **Installer** — per-user EXE setup defined with Start Menu/optional desktop shortcuts, uninstall registration, data-preserving upgrade and optional signing. It has not been compiled on Windows: ci run 142 reached the step but failed at the Inno Setup bootstrap, which is now fixed; an approved rerun is still needed.
 - **Per-module lifecycle** — complete: discovery rules, assessment, recommendations, module-tagged deployment operations, module-scoped validation, reporting, rollback traversal and module-tagged drift signals. The depth of DSPM/Defender evidence is tracked separately under DSC-08/DSC-11.
 
 ## Phase 2 — Remaining engineering

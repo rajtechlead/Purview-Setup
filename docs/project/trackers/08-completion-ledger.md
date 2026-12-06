@@ -1,6 +1,6 @@
 # Completion ledger — Partial, Unsupported and Blocked requirements
 
-Status counts on 5 December 2026: 106 Tested, 14 Implemented, 24 Simulated, **6 Partial**,
+Status counts on 6 December 2026: 106 Tested, 14 Implemented, 24 Simulated, **6 Partial**,
 **9 Unsupported**, **1 Blocked** (160 total). Owner decisions D-06 to D-16 record the .NET 10
 supersession, the gate-only change-safety design, waived code signing, the Windows/Bottles route,
 the adminconsent model and the live-tenant test authorisations. The product-owner decision of
@@ -11,7 +11,7 @@ This ledger exists so no Partial, Unsupported or Blocked requirement is left imp
 next action is unambiguous. A requirement may only leave this list with real code and a test that
 exercises it; the blocker column says what this repository cannot supply on its own.
 
-## Offline completion is exhausted (5 December 2026)
+## Offline completion is exhausted (6 December 2026)
 
 No open requirement has a locally verifiable closing piece left. The remaining six Partial rows
 need interactive Entra sign-in, a live tenant or a Windows host; the ARC-05 SDK path is now built
@@ -19,10 +19,11 @@ and mocked but still needs live tenant verification; the 24 Simulated rows need 
 access or an external service; `INS-07` needs the Windows Inno Setup build. Writing more unverified
 UI wiring would not close any row, and no further status can move without one of those resources.
 
-The next move is a **Windows CI dispatch**, not more local work: re-enable GitHub Actions only for
-the owner-authorised manual run, dispatch `ui-smoke` on `windows-2025` for the 16 WPF facts and the
-single approved `ci` run that compiles the EXE setup, record the TRX and artifact receipts, then
-disable Actions again. Until those receipts exist, the Windows-only rows stay unproven.
+The approved Windows runs on 6 December 2026 changed the evidence without moving an open row:
+`ui-smoke` run 9 passed 16/16, and `ci` run 142 passed all 571 desktop, 54 service and 16 smoke
+tests on Windows (including the four DPAPI facts) before failing at the Inno Setup bootstrap. No EXE
+or release artifact exists. The bootstrap is fixed; the only next move is **one new owner-approved
+`ci` dispatch**, not more local work. Until that receipt exists, `INS-07` stays Blocked.
 
 ## Partial (6)
 
@@ -53,4 +54,4 @@ disable Actions again. Until those receipts exist, the Windows-only rows stay un
 
 | Requirement | Blocker |
 | --- | --- |
-| `INS-07` | No Windows host or Inno Setup compiler exists in this sandbox, so the EXE setup has not been compiled. CI installs Inno Setup 6.3.3 and builds it on windows-latest; that artifact and an install result must be recorded before this is complete. |
+| `INS-07` | No Windows host or Inno Setup compiler exists in this sandbox, so the EXE setup has not been compiled. ci run 142 reached the installer step on windows-latest but failed because the runner already had Inno Setup 6.7.1 while the workflow pinned 6.3.3; no EXE was produced. The bootstrap is fixed, and a successful rerun plus an install result are still required. |
