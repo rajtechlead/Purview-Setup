@@ -601,9 +601,10 @@ public class UiSmokeTests
             AuthProvisioning = new AuthenticationProvisioningService(
                 new GraphAuthenticationProvisioner(tokens, Verifier, _http), Certificates, Store, Clock);
 
-            var orchestrator = new AiFailoverOrchestrator(
-                new AiProviderFactory(_http, new EnvironmentSecretResolver()), Store, Clock);
+            var factory = new AiProviderFactory(_http, new EnvironmentSecretResolver());
+            var orchestrator = new AiFailoverOrchestrator(factory, Store, Clock);
             Copilot = new CopilotService(orchestrator, Store, Store, Clock);
+            ProviderTester = new AiProviderConnectionTester(factory);
 
             Notifier = new AlertNotifier(_http);
         }
@@ -620,6 +621,7 @@ public class UiSmokeTests
         public ConnectionVerifier Verifier { get; }
         public AuthenticationProvisioningService AuthProvisioning { get; }
         public CopilotService Copilot { get; }
+        public AiProviderConnectionTester ProviderTester { get; }
         public AlertNotifier Notifier { get; }
 
         /// <summary>Never called: the Settings page only stores the factory.</summary>
