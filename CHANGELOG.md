@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Added (database page encryption, SEC-14)
+
+- **The local SQLite database is encrypted page-by-page, not just in selected payload columns.** `SqliteStore` generates a random 256-bit key per data directory, protects it through the existing secret protector, and opens the database with that key. Existing plaintext databases are copied into an encrypted file in SQLite before the store opens, and a wrong key is rejected. `DatabaseEncryptionTests` (3, TE-186) cover encryption, migration and wrong-key rejection. SQLite3MC 2.7.1 on SQLite 3.54.1 replaces the deprecated SQLCipher NuGet bundle, which is older than the 3.50.2 fix for CVE-2025-6965.
+
 ### Changed (SAF-06 is Tested; Windows screen remains an external gap)
 
 - **SAF-06 is promoted from Simulated to Tested.** The acceptance criterion is the disclaimer acknowledgement and production-use gate, all local policy behaviour: version/user/time binding, unclassified or invalid environment blocking, production confirmation, sandbox validation or a documented exception, and one-shot confirmation consumption. Three new `DisclaimerPolicyTests` cover a case-insensitive same-user match, acknowledgement version/time stamping and that a documented exception does not replace the production confirmation; the existing nine tests already cover the rest, including every live executor and provisioning path. The WPF acknowledgement screen has still not been rendered on Windows and remains an external UI gap, not proof for this row.

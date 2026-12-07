@@ -40,7 +40,7 @@ public class FindingActionTests
 
             Assert.Equal("bob", Assert.Single(tenantB).Owner);
 
-            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False");
+            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Password={store.DatabaseKey};Pooling=False");
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT notes FROM finding_actions WHERE tenant_id='tenant-a'";

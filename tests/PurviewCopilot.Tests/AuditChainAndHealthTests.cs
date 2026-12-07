@@ -3,6 +3,7 @@ using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Ai;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Data;
+using PurviewCopilot.Infrastructure.Security;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
@@ -87,7 +88,7 @@ public class AuditChainAndHealthTests
 
         try
         {
-            using var store = new SqliteStore(directory);
+            using var store = new SqliteStore(directory, InMemorySecretProtector.Default);
 
             var empty = await store.VerifyAsync();
             Assert.True(empty.IsValid);
@@ -119,7 +120,7 @@ public class AuditChainAndHealthTests
 
         try
         {
-            using var store = new SqliteStore(directory);
+            using var store = new SqliteStore(directory, InMemorySecretProtector.Default);
 
             for (var i = 0; i < 3; i++)
             {
@@ -128,7 +129,7 @@ public class AuditChainAndHealthTests
                     "tester", "assess", "tenant", $"detail {i}", null));
             }
 
-            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False"))
+            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Password={store.DatabaseKey};Pooling=False"))
             {
                 connection.Open();
                 using var command = connection.CreateCommand();
@@ -168,7 +169,7 @@ public class AuditChainAndHealthTests
 
             await store.SaveAsync(settings);
 
-            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False"))
+            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Password={store.DatabaseKey};Pooling=False"))
             {
                 connection.Open();
                 using var command = connection.CreateCommand();

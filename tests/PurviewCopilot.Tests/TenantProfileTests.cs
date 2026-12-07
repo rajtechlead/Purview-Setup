@@ -72,7 +72,7 @@ public class TenantProfileTests
 
             using (var store = new SqliteStore(directory, InMemorySecretProtector.Default))
             {
-                using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False");
+                using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Password={store.DatabaseKey};Pooling=False");
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -120,7 +120,7 @@ public class TenantProfileTests
             Assert.Equal("tenant-a", profiles[0].Auth.TenantId);
             Assert.Equal("tenant-a-secret", profiles[0].Auth.ClientSecret);
 
-            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False");
+            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Password={store.DatabaseKey};Pooling=False");
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT payload FROM tenant_profiles WHERE tenant_id='tenant-a'";

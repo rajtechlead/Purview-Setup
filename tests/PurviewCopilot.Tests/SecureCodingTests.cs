@@ -3,6 +3,7 @@ using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Data;
 using PurviewCopilot.Infrastructure.Discovery;
+using PurviewCopilot.Infrastructure.Security;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
@@ -81,7 +82,7 @@ public class SecureCodingTests
 
         try
         {
-            using var store = new SqliteStore(directory);
+            using var store = new SqliteStore(directory, InMemorySecretProtector.Default);
             var usage = (IAiUsageStore)store;
             const string hostile = "o'brien; DROP TABLE ai_usage;--";
 

@@ -8,7 +8,7 @@ Status source of truth: [00 — Project dashboard](project/trackers/00-dashboard
 
 ### Phase 1.1 — Safety baseline
 
-Complete. DPAPI payload encryption, hash-chained audit log with Settings verification, provider health probing and cooldown, and DPAPI-protected lab secrets are implemented and tested. Database page encryption (SQLCipher) remains open and is tracked under Phase 2.
+Complete. DPAPI payload encryption, SQLite3MC database page encryption with a protected per-data-directory key, plaintext-database migration, hash-chained audit log with Settings verification, provider health probing and cooldown, and DPAPI-protected lab secrets are implemented and tested.
 
 ### Phase 1.2 — Deployment depth
 
@@ -48,7 +48,7 @@ Ordered by risk to a commercial claim.
 2. **Automated rollback restore (DEP-03, SAF-02).** Implement a reviewed restore of the exported object backup against a live tenant, execute it through the fail-closed executor, validate post-restore state and record the result. Blocked without a tenant; must not be faked.
 3. **DSPM and AI-governance discovery (DSC-08) and Defender/Compliance Manager ingestion (DSC-11).** DSPM readiness is now evidence-based (licence, audit, collected signals, attributed attestation, staleness) and reports Unknown instead of failing when nothing was read; live E5 tenant verification remains external. Defender XDR incident counts are now read from Graph v1.0 (`/security/incidents`, `SecurityIncident.Read.All`) and scored by `CPM-09`; Compliance Manager scores still have no public API at all, so the compliance-score half remains blocked and is reported as unavailable rather than guessed.
 4. **Graph SDK and optional SQL Server (ARC-05, ARC-08).** The Microsoft Graph SDK discovery collector is implemented behind `PURVIEW_GRAPH_TRANSPORT=sdk`, with REST still the default; mock parity is proved, but live tenant verification remains outstanding. The collaboration service already selects SQL Server through `Collaboration:Provider` and its EF model is verified without a connection; a migration and round-trip against a real instance are still outstanding.
-5. **SQLCipher page encryption (SEC-14).** Payloads are DPAPI-encrypted; database pages and indexed metadata are not. Adding SQLCipher changes the storage dependency and migration path.
+5. ~~**Database page encryption (SEC-14).**~~ Complete: SQLite3MC 2.7.1 encrypts database pages with a random key protected by the existing secret protector. Existing plaintext databases migrate on open. SQLCipher's NuGet bundle was rejected because it is unmaintained and bundles SQLite older than 3.50.2.
 6. **WinUI 3 shell (ARC-02).** Not buildable in this environment. The Application layer is UI-agnostic, so a second shell remains feasible without rewriting domain logic.
 7. **Security Copilot (AIA-02).** No generally available tenant-licensed API surface was available to integrate; do not invent one.
 

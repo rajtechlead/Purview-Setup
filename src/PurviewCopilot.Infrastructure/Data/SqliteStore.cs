@@ -28,7 +28,9 @@ public sealed class SqliteStore :
     IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static ReadOnlySpan<byte> PlaintextHeader => "SQLite format 3\0"u8;
     private readonly string _connectionString;
+    private readonly string _databaseKey;
     private readonly object _auditGate = new();
     private readonly ISecretProtector _protector;
     private bool _disposed;
@@ -47,11 +49,14 @@ public sealed class SqliteStore :
 
         Directory.CreateDirectory(dataDirectory);
         var databasePath = Path.Combine(dataDirectory, "purviewcopilot.db");
+        _databaseKey = LoadOrCreateKey(Path.Combine(dataDirectory, "purviewcopilot.key"));
+        EncryptExistingDatabase(databasePath, _databaseKey);
 
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
+            Password = _databaseKey,
             // Windows keeps a pooled or shared-cache connection's file handle open after the using
             // scope ends, so deleting or moving the database fails with "being used by another
             // process". Connections here are short-lived, and WAL already serialises readers and
@@ -64,6 +69,140 @@ public sealed class SqliteStore :
     }
 
     public string DatabasePath => new SqliteConnectionStringBuilder(_connectionString).DataSource;
+
+    /// <summary>Test seam: direct connections must supply the same database key.</summary>
+    internal string DatabaseKey => _databaseKey;
+
+    /// <summary>
+    /// The database key is random per data directory and protected by the same secret protector as
+    /// the payloads. A copied database without the key file (or another Windows profile's DPAPI
+    /// key) cannot be opened.
+    /// </summary>
+    private string LoadOrCreateKey(string keyPath)
+    {
+        if (!File.Exists(keyPath))
+        {
+            var created = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            File.WriteAllText(keyPath, _protector.Protect(created));
+            return created;
+        }
+
+        var stored = File.ReadAllText(keyPath).Trim();
+        if (!_protector.IsProtected(stored))
+        {
+            throw new InvalidOperationException(
+                $"The database key file {keyPath} is not protected; refusing to open the database.");
+        }
+
+        var key = _protector.Unprotect(stored);
+        return string.IsNullOrWhiteSpace(key)
+            ? throw new InvalidOperationException(
+                $"The database key file {keyPath} cannot be unprotected for this Windows profile.")
+            : key;
+    }
+
+    /// <summary>
+    /// One-time upgrade for databases written before page encryption: copy the schema and rows into
+    /// a new encrypted file, then replace the original. The copy runs inside SQLite, so types and
+    /// values are preserved without re-serialising them. The plaintext backup exists only until the
+    /// replace succeeds.
+    /// </summary>
+    private static void EncryptExistingDatabase(string databasePath, string key)
+    {
+        if (!File.Exists(databasePath) || !IsPlaintextDatabase(databasePath)) return;
+
+        var encryptedPath = databasePath + ".encrypting";
+        var backupPath = databasePath + ".plaintext-backup";
+        try
+        {
+            if (File.Exists(encryptedPath)) File.Delete(encryptedPath);
+            if (File.Exists(backupPath)) File.Delete(backupPath);
+
+            var destination = new SqliteConnectionStringBuilder
+            {
+                DataSource = encryptedPath,
+                Mode = SqliteOpenMode.ReadWriteCreate,
+                Password = key,
+                Cache = SqliteCacheMode.Private,
+                Pooling = false
+            }.ToString();
+
+            using (var connection = new SqliteConnection(destination))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    $"ATTACH DATABASE '{Escape(databasePath)}' AS source KEY '';" +
+                    "PRAGMA foreign_keys=OFF;";
+                command.ExecuteNonQuery();
+
+                var objects = new List<(string Type, string Name, string Sql)>();
+                command.CommandText =
+                    "SELECT type, name, sql FROM source.sqlite_master " +
+                    "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid";
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        objects.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
+                    }
+                }
+
+                using var transaction = connection.BeginTransaction();
+                command.Transaction = transaction;
+
+                foreach (var item in objects.Where(item => item.Type == "table"))
+                {
+                    command.CommandText = item.Sql;
+                    command.ExecuteNonQuery();
+                }
+
+                foreach (var table in objects.Where(item => item.Type == "table"))
+                {
+                    command.CommandText = "INSERT INTO main." + Quote(table.Name) +
+                        " SELECT * FROM source." + Quote(table.Name);
+                    command.ExecuteNonQuery();
+                }
+
+                foreach (var item in objects.Where(item => item.Type != "table"))
+                {
+                    command.CommandText = item.Sql;
+                    command.ExecuteNonQuery();
+                }
+
+                transaction.Commit();
+                command.Transaction = null;
+                command.CommandText = "DETACH DATABASE source;";
+                command.ExecuteNonQuery();
+            }
+
+            foreach (var suffix in new[] { "-wal", "-shm" })
+            {
+                var sidecar = databasePath + suffix;
+                if (File.Exists(sidecar)) File.Delete(sidecar);
+            }
+
+            File.Replace(encryptedPath, databasePath, backupPath);
+            File.Delete(backupPath);
+        }
+        finally
+        {
+            if (File.Exists(encryptedPath)) File.Delete(encryptedPath);
+            if (File.Exists(backupPath)) File.Delete(backupPath);
+        }
+    }
+
+    private static string Escape(string value) => value.Replace("'", "''", StringComparison.Ordinal);
+
+    private static string Quote(string identifier) =>
+        "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+
+    private static bool IsPlaintextDatabase(string path)
+    {
+        using var stream = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[16];
+        return stream.Read(header) == header.Length && header.SequenceEqual(PlaintextHeader);
+    }
 
     /// <summary>
     /// Ends this store's lifetime. Every connection is private and unpooled, so disposing closes

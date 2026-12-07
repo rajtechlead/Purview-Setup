@@ -72,7 +72,7 @@ public class SecretProtectorTests
 
             await store.SaveAsync(Assessment(marker));
 
-            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False");
+            using var connection = new SqliteConnection($"Data Source={store.DatabasePath};Password={store.DatabaseKey};Pooling=False");
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT payload FROM assessments WHERE tenant_id='tenant-secret'";
@@ -102,7 +102,7 @@ public class SecretProtectorTests
             using var store = new SqliteStore(directory, InMemorySecretProtector.Default);
             await store.SaveAsync(Assessment("tamper-target"));
 
-            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Pooling=False"))
+            using (var connection = new SqliteConnection($"Data Source={store.DatabasePath};Password={store.DatabaseKey};Pooling=False"))
             {
                 connection.Open();
                 using var update = connection.CreateCommand();

@@ -48,7 +48,7 @@ WinUI 3 was considered (and remains the preferred future shell), but the verifie
 
 Dependency rule: Domain ← Application ← Infrastructure, and UI → Application (never Infrastructure types in view models, except the composition root which may reference both). The CLI is a second composition root: it references Application and Infrastructure, constructs the same `GovernanceWorkspace`, and shares the SQLite store, scoring, approval and reporting code with the desktop shell.
 
-`PurviewCopilot.Domain` has zero package references. `Application` has zero package references. `Infrastructure` has exactly two: `Azure.Identity` (credential chain) and `Microsoft.Data.Sqlite` (local store). This keeps the supply-chain and vulnerability surface small and makes dependency scanning meaningful.
+`PurviewCopilot.Domain` has zero package references. `Application` has zero package references. `Infrastructure` has four: `Azure.Identity` (credential chain), `Microsoft.Data.Sqlite.Core` (local store), `Microsoft.Graph` (SDK discovery) and `SQLite3MC.PCLRaw.bundle` (database page encryption). This keeps the supply-chain and vulnerability surface small and makes dependency scanning meaningful.
 
 ## 3. Folder structure
 

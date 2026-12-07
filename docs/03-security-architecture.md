@@ -89,7 +89,7 @@ Every threat carries its STRIDE category, so a missing category is visible rathe
 | T-03 | Tampering | Malicious change plan applied | Crafted operation payload | Tenant outage | Live apply disabled; simulation; 3-stage approval; backup; destructive flag | Low in this build |
 | T-04 | Elevation of privilege | Approval bypass | UI or direct DB edit | Unauthorised change | State machine rejects invalid transitions; history append-only; plan state mirrored | Medium — local DB is user-writable |
 | T-05 | Tampering | Prompt injection via assessed content | Crafted display name in context | Misleading AI output | AI output is advisory only; no tool execution from model output; prompts instruct not to invent facts | Low |
-| T-06 | Tampering | Supply-chain compromise | NuGet dependency | Code execution | Two dependencies only, pinned versions, CI vulnerability scan, no post-install scripts | Medium |
+| T-06 | Tampering | Supply-chain compromise | NuGet dependency | Code execution | Minimal pinned dependencies, CI vulnerability scan, no post-install scripts | Medium |
 | T-07 | Tampering | Tampering with reports/evidence | Local file edit | False compliance evidence | Reports are derived, not authoritative; audit log records generation; evidence store is external | Medium |
 | T-08 | Information disclosure | TLS interception | Malicious proxy | Token/credential theft | Platform TLS validation, no custom callback disabling validation | Low |
 | T-09 | Elevation of privilege | Over-broad permissions | App registration | Excess read access | Documented minimum permissions; read-only scopes; no write Graph scopes requested | Low |
@@ -120,7 +120,7 @@ Out of scope: physical access, compromised administrator account, malicious Micr
 | Threat modelling | This document, §5 |
 | Least privilege | Read-only discovery; per-user install; no elevation; minimum scopes |
 | Secure defaults | Certificate auth; review-before-send; cloud AI optional; live apply off |
-| Dependency management | 13 direct NuGet references, all pinned to exact versions; `dotnet list package --vulnerable --include-transitive` gates CI |
+| Dependency management | 11 direct NuGet references (9 distinct runtime packages), all pinned to exact versions; `dotnet list package --vulnerable --include-transitive` gates CI |
 | Static analysis | .NET analyzers enabled (`AnalysisLevel=latest`); warnings surfaced in build |
 | Secrets management | Environment variables (providers), Windows store (cert), no secrets in git; `.gitignore` blocks `.env`/PFX |
 | Code signing | **Waived** — owner decision D-08; releases ship SHA-256, SBOM and provenance and are labelled unsigned |
@@ -163,7 +163,7 @@ CIS 3.13 (data protection), 4.1 (secure configuration), 5.4 (restrict admin priv
 | ID | Severity | Finding | Recommendation |
 | --- | --- | --- | --- |
 | S-01 | High | Live tenant execution is disabled, which is safe but incomplete for "one-click deployment" | Implement a signed, separately-installed executor profile with its own approval gate |
-| S-02 | Low | Assessment, plan, approval and backup payloads are DPAPI-encrypted at rest; SQLite pages, tenant ids, timestamps, scores and the audit log remain plaintext | Add SQLCipher page encryption (or move evidence to a protected location) and encrypt the audit detail column without breaking the hash chain |
+| S-02 | Closed | Assessment, plan, approval and backup payloads are DPAPI-encrypted at rest; database pages are encrypted by SQLite3MC with a random per-data-directory key protected by DPAPI, and plaintext databases are migrated on open (TE-186) | Remaining: the audit detail column is inside the encrypted database but is not individually encrypted; keep the hash chain intact |
 | S-03 | Medium | Gemini requires the API key in the query string | Prefer header-based auth if Google adds it; redact URLs in logs |
 | S-04 | Medium | Client-secret mode stores the secret in the local DB | Restrict to lab builds or move to DPAPI-protected storage |
 | S-05 | Low | No signed binaries (waived by owner decision D-08) | Publish checksums and SBOM/provenance; label artifacts unsigned |

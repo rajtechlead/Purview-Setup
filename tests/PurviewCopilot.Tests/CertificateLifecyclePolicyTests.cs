@@ -2,6 +2,7 @@ using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Data;
+using PurviewCopilot.Infrastructure.Security;
 using Xunit;
 
 namespace PurviewCopilot.Tests;
@@ -59,7 +60,7 @@ public class CertificateLifecyclePolicyTests
         var directory = Path.Combine(Path.GetTempPath(), $"pgc-settings-{Guid.NewGuid():N}");
         try
         {
-            using var store = new SqliteStore(directory);
+            using var store = new SqliteStore(directory, InMemorySecretProtector.Default);
             var settings = AppSettings.CreateDefault();
             settings.CertificateExpiryWarningDays = 45;
 

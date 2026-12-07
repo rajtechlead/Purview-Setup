@@ -5,12 +5,15 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Azure.Identity" Version="1.13.1" />
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
     <PackageReference Include="Microsoft.Graph" Version="6.12.0" />
-    <!-- Pinned above Microsoft.Data.Sqlite's transitive 2.1.11, which carries GHSA-2m69-gcr7-jv3q (high). -->
-    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
+    <!-- SQLite3MC encrypts the database pages; its native engine tracks current SQLite. -->
+    <PackageReference Include="SQLite3MC.PCLRaw.bundle" Version="2.7.1" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PurviewCopilot.Application\PurviewCopilot.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PurviewCopilot.Tests" />
   </ItemGroup>
 </Project>
