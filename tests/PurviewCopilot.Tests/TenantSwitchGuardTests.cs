@@ -4,6 +4,7 @@ using PurviewCopilot.Application.Assessment;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Modules;
+using PurviewCopilot.Application.Offline;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.UI.ViewModels;
@@ -178,6 +179,57 @@ public class TenantSwitchGuardTests
         Assert.Equal("tenant-b", workspace.ActiveProfile!.TenantId);
         Assert.Null(workspace.Assessment);
         Assert.Null(workspace.Tenant);
+    }
+
+    [Fact]
+    public async Task OfflineAssessmentSaveInFlightCompletesBeforeTenantActivationInvalidates()
+    {
+        var clock = new TestClock();
+        var assessments = new TestAssessmentStore { BlockSave = true };
+        var workspace = CreateWorkspace(
+            clock, new TestSettingsStore(), new TestBackupStore(), new TestPlanStore(),
+            new TestTenantCollector(), assessments);
+
+        var offline = workspace.RunOfflineSetupAsync(OfflineScenarios.All[0]);
+        await assessments.SaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // The deferred offline save holds the same gate as a live assessment, so activation must
+        // wait for it rather than clear the tenant underneath the write.
+        var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
+        Assert.False(activation.IsCompleted);
+
+        assessments.ReleaseSave.TrySetResult();
+        await offline.WaitAsync(TimeSpan.FromSeconds(5));
+        await activation.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(1, assessments.SaveCalls);
+        Assert.Equal("tenant-b", workspace.ActiveProfile!.TenantId);
+        Assert.Null(workspace.Assessment);
+    }
+
+    [Fact]
+    public async Task QueuedOfflineSetupDoesNotPersistAfterTenantActivation()
+    {
+        var clock = new TestClock();
+        var settings = new TestSettingsStore { BlockSave = true };
+        var assessments = new TestAssessmentStore();
+        var workspace = CreateWorkspace(
+            clock, settings, new TestBackupStore(), new TestPlanStore(),
+            new TestTenantCollector(), assessments);
+
+        var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
+        await settings.SaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // The offline run finishes its local work, then queues for the gate while activation holds it.
+        var offline = workspace.RunOfflineSetupAsync(OfflineScenarios.All[0]);
+        settings.ReleaseSave.TrySetResult();
+
+        await activation.WaitAsync(TimeSpan.FromSeconds(5));
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await offline);
+
+        Assert.Equal(0, assessments.SaveCalls);
+        Assert.Null(workspace.Assessment);
+        Assert.Equal("tenant-b", workspace.ActiveProfile!.TenantId);
     }
 
     [Fact]
