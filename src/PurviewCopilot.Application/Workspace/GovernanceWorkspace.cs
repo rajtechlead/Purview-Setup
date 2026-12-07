@@ -33,9 +33,6 @@ public sealed class GovernanceWorkspace
     private readonly OfflineSetupService _offlineSetup;
 
     private readonly SemaphoreSlim _assessmentGate = new(1, 1);
-    // Serializes a plan's final generation check and its store write against the first generation
-    // bump of a tenant activation, so a plan cannot commit after activation has invalidated it.
-    private readonly SemaphoreSlim _persistenceGate = new(1, 1);
     private int _tenantGeneration;
     private TenantSnapshot? _lastCollected;
     private TenantSnapshot? _baseline;
@@ -166,19 +163,6 @@ public sealed class GovernanceWorkspace
         if (!TenantAccessPolicy.CanOperate(profile, actor))
             throw new InvalidOperationException("This role cannot activate a customer tenant; Operator or higher is required.");
 
-        // Invalidate work already running before waiting for it to release the gate. Wait for any
-        // plan write in progress first: activation must not bump the generation between a plan's
-        // final check and its store write.
-        await _persistenceGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            _tenantGeneration++;
-        }
-        finally
-        {
-            _persistenceGate.Release();
-        }
-
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
@@ -198,8 +182,8 @@ public sealed class GovernanceWorkspace
         }
         finally
         {
-            // Also invalidate work that queued behind this activation. The bump is in finally so
-            // even a failed activation cannot leave queued work believing the old tenant is current.
+            // Invalidate both work already running and work queued behind this activation. The
+            // bump is before the release, so nothing can observe the old tenant after the switch.
             _tenantGeneration++;
             _assessmentGate.Release();
         }
@@ -378,18 +362,9 @@ public sealed class GovernanceWorkspace
         {
             EnsureCurrentTenant(generation);
 
-            // The generation check and the write are one boundary: activation cannot invalidate
-            // this plan between them, so a committed plan is never reported as cancelled.
-            await _persistenceGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                EnsureCurrentTenant(generation);
-                await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
-            }
-            finally
-            {
-                _persistenceGate.Release();
-            }
+            // The generation check and the write are one boundary under the gate activation
+            // uses, so the save either completes before the switch or sees the bumped generation.
+            await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
 
             await _audit.WriteAsync(new AuditEntry(
                 Guid.NewGuid(), _clock.UtcNow, actor, "ChangePlanCreated", plan.Id.ToString(),
