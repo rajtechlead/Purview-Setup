@@ -35,6 +35,7 @@ public sealed class MockGraph : HttpMessageHandler
     }
 
     public IReadOnlyCollection<MockApplication> Applications => _applications.Values.ToArray();
+    public Uri? LastRequestUri { get; private set; }
     public string? LastConsistencyLevel { get; private set; }
     public IReadOnlyList<MockRoleAssignment> Assignments
     {
@@ -46,6 +47,7 @@ public sealed class MockGraph : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request, CancellationToken cancellationToken)
     {
+        LastRequestUri = request.RequestUri;
         LastConsistencyLevel = request.Headers.TryGetValues("ConsistencyLevel", out var consistency)
             ? string.Join(",", consistency)
             : null;

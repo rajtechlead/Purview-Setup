@@ -8,6 +8,10 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Added (CLI MockGraphHost switch)
+
+- **The CLI can exercise Graph discovery and provisioning against the local MockGraphHost without touching Entra.** `--mock-graph` accepts only a loopback HTTP(S) origin, rewrites the Graph v1.0 and beta hosts for every cloud profile, uses a dev bearer token and the in-memory secret protector. The override is scoped to the CLI async flow; without the flag the production cloud endpoints are unchanged. A live CLI assessment against the host collected the seeded tenant and wrote a report.
+
 ### Added (database page encryption, SEC-14)
 
 - **The local SQLite database is encrypted page-by-page, not just in selected payload columns.** `SqliteStore` generates a random 256-bit key per data directory, protects it through the existing secret protector, and opens the database with that key. Existing plaintext databases are copied into an encrypted file in SQLite before the store opens, and a wrong key is rejected. `DatabaseEncryptionTests` (3, TE-186) cover encryption, migration and wrong-key rejection. SQLite3MC 2.7.1 on SQLite 3.54.1 replaces the deprecated SQLCipher NuGet bundle, which is older than the 3.50.2 fix for CVE-2025-6965.

@@ -3,6 +3,7 @@ using System.Text.Json;
 using PurviewCopilot.Application.Analytics;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Assessment;
+using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Deployment;
 using PurviewCopilot.Application.Modules;
 using PurviewCopilot.Application.Release;
@@ -14,6 +15,7 @@ using PurviewCopilot.Infrastructure.Auth;
 using PurviewCopilot.Infrastructure.Data;
 using PurviewCopilot.Infrastructure.Deployment;
 using PurviewCopilot.Infrastructure.Discovery;
+using PurviewCopilot.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace PurviewCopilot.Cli;
@@ -39,6 +41,12 @@ internal static class Program
         try
         {
             var options = ParseOptions(args.Skip(1).ToArray());
+
+            if (options.TryGetValue("mock-graph", out var mockGraph))
+            {
+                GraphEndpointOverride.UseMock(mockGraph);
+                Console.WriteLine($"Graph       : mock host {GraphEndpointOverride.BaseUrl} (dev only)");
+            }
 
             return command switch
             {
@@ -315,12 +323,17 @@ internal static class Program
         Directory.CreateDirectory(dataDirectory);
 
         var clock = new SystemClock();
-        var store = new SqliteStore(dataDirectory);
+        var mockGraph = GraphEndpointOverride.IsEnabled;
+        var store = new SqliteStore(dataDirectory, mockGraph ? InMemorySecretProtector.Default : null);
 
         ITenantCollector collector;
         if (live)
         {
-            var tokens = new EntraTokenProvider(new WindowsCertificateService());
+            // MockGraphHost accepts any bearer token, so a dev run must not try to acquire a real
+            // Entra token or require a certificate. Provisioning uses the same token source seam.
+            IGraphTokenSource tokens = mockGraph
+                ? new DevGraphTokenSource()
+                : new EntraTokenProvider(new WindowsCertificateService());
             collector = new CompositeTenantCollector(
                 GraphCollectorFactory.Create(tokens, Http),
                 new CompliancePowerShellCollector(Path.Combine(dataDirectory, "scripts")));
@@ -351,6 +364,14 @@ internal static class Program
             clock);
 
         return (workspace, store);
+    }
+
+    /// <summary>Dev-only token for MockGraphHost; it never contacts Entra.</summary>
+    private sealed class DevGraphTokenSource : IGraphTokenSource
+    {
+        public Task<string> GetGraphTokenAsync(
+            AuthConfiguration auth, CancellationToken cancellationToken = default) =>
+            Task.FromResult("dev-token");
     }
 
     /// <summary>Keeps offline commands (demo assessment, decision pack) runnable off Windows.</summary>
@@ -449,6 +470,9 @@ internal static class Program
               pgc audit-insights --file <audit-log.csv|json> [--format md|json] [--out path]
               pgc rollback-rehearse --backup <backup.json> --plan <plan.json> [--out report.json]
               pgc store-copy --source <sqlite.db> --target "<connection string>" [--target-provider SqlServer|Sqlite]
+
+            Dev only:
+              --mock-graph [http://127.0.0.1:5005]  Point Graph discovery/provisioning at MockGraphHost
 
             Options:
               --format   Html, Json, Csv, Markdown, Pdf, Docx or Xlsx (default Json)

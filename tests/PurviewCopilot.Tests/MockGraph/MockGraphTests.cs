@@ -19,6 +19,34 @@ public class MockGraphTests
     }
 
     [Fact]
+    public async Task DiscoveryAndProvisioningUseTheLoopbackGraphOverride()
+    {
+        GraphEndpointOverride.UseMock("http://127.0.0.1:5005");
+        try
+        {
+            using var graph = new MockGraph();
+            using var http = new HttpClient(graph, disposeHandler: false);
+            var tokens = new StubTokenSource();
+
+            var collector = GraphCollectorFactory.Create(tokens, http, "rest");
+            AssertSeededSnapshot(await collector.CollectAsync(Auth()));
+            Assert.StartsWith("http://127.0.0.1:5005/v1.0/", graph.LastRequestUri!.ToString(), StringComparison.Ordinal);
+
+            var provisioner = new GraphAuthenticationProvisioner(
+                tokens, new ConnectionVerifier(tokens, http), http);
+            var (appId, objectId) = await provisioner.CreateApplicationAsync("Override app", Auth());
+
+            Assert.False(string.IsNullOrWhiteSpace(appId));
+            Assert.False(string.IsNullOrWhiteSpace(objectId));
+            Assert.StartsWith("http://127.0.0.1:5005/v1.0/", graph.LastRequestUri!.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            GraphEndpointOverride.Clear();
+        }
+    }
+
+    [Fact]
     public async Task SdkDiscoveryMatchesTheRestCollector()
     {
         using var graph = new MockGraph();

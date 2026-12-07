@@ -44,10 +44,23 @@ public static class CloudProfiles
         "https://l5.ps.compliance.protection.office365.us/powershell-liveid/",
         "https://login.microsoftonline.us/organizations");
 
-    public static CloudProfile For(CloudEnvironment cloud) => cloud switch
+    public static CloudProfile For(CloudEnvironment cloud)
     {
-        CloudEnvironment.GccHigh => GccHigh,
-        CloudEnvironment.Dod => Dod,
-        _ => Worldwide
-    };
+        var profile = cloud switch
+        {
+            CloudEnvironment.GccHigh => GccHigh,
+            CloudEnvironment.Dod => Dod,
+            _ => Worldwide
+        };
+
+        // A dev-only loopback origin replaces both the v1.0 and beta hosts; the scope and
+        // compliance endpoints stay on the selected cloud profile.
+        return GraphEndpointOverride.BaseUrl is { } mock
+            ? profile with
+            {
+                GraphBaseUrl = $"{mock.AbsoluteUri.TrimEnd('/')}/v1.0",
+                GraphBetaUrl = $"{mock.AbsoluteUri.TrimEnd('/')}/beta"
+            }
+            : profile;
+    }
 }
