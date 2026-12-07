@@ -123,7 +123,11 @@ jobs:
             -p:DebugType=None -p:DebugSymbols=false -o $scan
           if ($LASTEXITCODE -ne 0) { throw "Payload publish for scanning failed ($LASTEXITCODE)." }
           Copy-Item dist/Purview-Deployment-Governance-Assistant-Setup.exe $scan
-          trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress $scan
+          # setup-trivy adds a POSIX path to GITHUB_PATH on Windows, which PowerShell cannot resolve.
+          # Invoke the installed executable directly instead of relying on PATH.
+          $trivy = Join-Path $env:USERPROFILE '.local\bin\trivy-bin\trivy.exe'
+          if (-not (Test-Path $trivy)) { throw 'trivy.exe was not found after setup-trivy.' }
+          & $trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress $scan
           if ($LASTEXITCODE -ne 0) { throw "Release payload scan found fixable HIGH/CRITICAL vulnerabilities ($LASTEXITCODE)." }
           Get-ChildItem $scan -Filter '*.exe' | ForEach-Object { Get-FileHash $_.FullName -Algorithm SHA256 } | Format-Table -AutoSize
 
