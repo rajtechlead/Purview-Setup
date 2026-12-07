@@ -54,9 +54,9 @@ still defaults to local storage and `SRV-07` stays Partial.
 The approved Windows runs on 6 December 2026 closed the two Implemented UI rows above.
 `ui-smoke` run 9 passed 16/16, and `ci` run 142 passed all 571 desktop, 54 service and 16 smoke
 tests on Windows (including the four DPAPI facts) before failing at the Inno Setup bootstrap. On 7
-December `ci` run 144 passed 587/587 desktop, 55/55 service and 16/16 smoke tests, compiled and
+December `ci` run 145 passed 587/587 desktop, 55/55 service and 16/16 smoke tests, compiled and
 uploaded the EXE (SHA-256
-`b45a9bec8c72b9556bec7015ff148d5661bb7d4886142fd20cc72de801ea809c`), passed the Trivy scan with 0
+`f27c9e4214276c4689d7f348fee428b52f213e4403088d8776dfcc6e791caa14`), passed the Trivy scan with 0
 findings, and uploaded the CycloneDX SBOM and release manifest. The installer has still not been
 installed, upgraded or uninstalled, and no GitHub release or attestation was published, so `INS-07`
 stays Blocked and `SEC-17` remains Implemented.
@@ -90,4 +90,4 @@ stays Blocked and `SEC-17` remains Implemented.
 
 | Requirement | Blocker |
 | --- | --- |
-| `INS-07` | The sandbox has no Windows host or Inno Setup compiler, so the EXE must come from CI. ci run 142 failed at the Inno Setup bootstrap; the fixed step passed in ci run 144, which uploaded `Purview-Deployment-Governance-Assistant-Setup.exe` (54,400,017 bytes, SHA-256 `b45a9bec8c72b9556bec7015ff148d5661bb7d4886142fd20cc72de801ea809c`, artifact `16093610342`) after a clean Trivy scan. The installer has not been installed, upgraded or uninstalled, so the requirement stays Blocked. |
+| `INS-07` | The sandbox has no Windows host or Inno Setup compiler, so the EXE must come from CI. ci run 142 failed at the Inno Setup bootstrap; the fixed step passed in ci run 145, which uploaded `Purview-Deployment-Governance-Assistant-Setup.exe` (54,437,315 bytes, SHA-256 `f27c9e4214276c4689d7f348fee428b52f213e4403088d8776dfcc6e791caa14`, artifact `16095102315`) after a clean Trivy scan. The installer has not been installed, upgraded or uninstalled, so the requirement stays Blocked. |
