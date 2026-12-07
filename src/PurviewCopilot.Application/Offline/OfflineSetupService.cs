@@ -43,9 +43,16 @@ public sealed class OfflineSetupService
         _clock = clock;
     }
 
-    public async Task<OfflineSetupResult> RunAsync(
+    public Task<OfflineSetupResult> RunAsync(
         OfflineScenario scenario,
         string actor = "offline-operator",
+        CancellationToken cancellationToken = default) =>
+        RunAsync(scenario, actor, persistAssessment: true, cancellationToken);
+
+    public async Task<OfflineSetupResult> RunAsync(
+        OfflineScenario scenario,
+        string actor,
+        bool persistAssessment,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scenario);
@@ -54,9 +61,11 @@ public sealed class OfflineSetupService
             throw new InvalidOperationException("Offline setup only accepts synthetic scenarios.");
         }
 
-        var assessment = await _assessment
-            .RunAsync(scenario.Snapshot, DeploymentMode.AssessmentOnly, cancellationToken)
-            .ConfigureAwait(false);
+        var assessment = persistAssessment
+            ? await _assessment.RunAsync(scenario.Snapshot, DeploymentMode.AssessmentOnly, cancellationToken)
+                .ConfigureAwait(false)
+            : await _assessment.EvaluateAsync(scenario.Snapshot, DeploymentMode.AssessmentOnly, cancellationToken)
+                .ConfigureAwait(false);
 
         var selected = SelectRecommendations(scenario, assessment.Recommendations);
         var plan = selected.Count == 0

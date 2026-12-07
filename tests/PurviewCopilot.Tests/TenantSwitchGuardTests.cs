@@ -3,7 +3,6 @@ using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Assessment;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Deployment;
-using PurviewCopilot.Application.Demo;
 using PurviewCopilot.Application.Modules;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
@@ -19,99 +18,6 @@ public class TenantSwitchGuardTests
         public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
     }
 
-    private sealed class SettingsStore : ISettingsStore
-    {
-        public AppSettings Settings { get; } = new() { DefaultMode = DeploymentMode.GuidedDeployment };
-        public bool BlockSave { get; init; }
-        public TaskCompletionSource SaveEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource ReleaseSave { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(Settings);
-
-        public async Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
-        {
-            if (!BlockSave) return;
-
-            SaveEntered.TrySetResult();
-            await ReleaseSave.Task.WaitAsync(cancellationToken);
-        }
-    }
-
-    private sealed class BackupStore : IBackupStore
-    {
-        public bool BlockSave { get; init; }
-        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public async Task SaveAsync(ConfigurationBackup backup, CancellationToken cancellationToken = default)
-        {
-            if (!BlockSave) return;
-
-            Entered.TrySetResult();
-            await Release.Task.WaitAsync(cancellationToken);
-        }
-
-        public Task<ConfigurationBackup?> GetLatestAsync(string tenantId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<ConfigurationBackup?>(null);
-
-        public Task<IReadOnlyList<ConfigurationBackup>> ListAsync(
-            string tenantId, int take = 20, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ConfigurationBackup>>(Array.Empty<ConfigurationBackup>());
-    }
-
-    private sealed class PlanStore : IChangePlanStore
-    {
-        public bool BlockSave { get; init; }
-        public TaskCompletionSource SaveEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource ReleaseSave { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public int SaveCalls => Volatile.Read(ref _saveCalls);
-        private int _saveCalls;
-
-        public async Task SaveAsync(ChangePlan plan, CancellationToken cancellationToken = default)
-        {
-            Interlocked.Increment(ref _saveCalls);
-
-            if (!BlockSave) return;
-
-            SaveEntered.TrySetResult();
-            await ReleaseSave.Task.WaitAsync(cancellationToken);
-        }
-
-        public Task<ChangePlan?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult<ChangePlan?>(null);
-
-        public Task<IReadOnlyList<ChangePlan>> ListAsync(
-            string tenantId, int take = 50, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ChangePlan>>(Array.Empty<ChangePlan>());
-
-        public Task UpdateStateAsync(Guid planId, string state, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-    }
-
-    private sealed class Collector : ITenantCollector
-    {
-        public bool Block { get; init; }
-        public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public int Calls => Volatile.Read(ref _calls);
-        private int _calls;
-
-        public async Task<TenantSnapshot> CollectAsync(
-            AuthConfiguration auth, CancellationToken cancellationToken = default)
-        {
-            Interlocked.Increment(ref _calls);
-
-            if (Block)
-            {
-                Entered.TrySetResult();
-                await Release.Task.WaitAsync(cancellationToken);
-            }
-
-            return DemoTenant.Create();
-        }
-    }
-
     private sealed class EmptyProfileStore : ITenantProfileStore
     {
         public Task SaveAsync(TenantProfile profile, CancellationToken cancellationToken = default) =>
@@ -122,19 +28,6 @@ public class TenantSwitchGuardTests
 
         public Task DeleteAsync(string tenantId, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
-    }
-
-    private sealed class NullAssessmentStore : IAssessmentStore
-    {
-        public Task SaveAsync(AssessmentResult result, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-
-        public Task<AssessmentResult?> GetLatestAsync(string tenantId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<AssessmentResult?>(null);
-
-        public Task<IReadOnlyList<AssessmentResult>> ListAsync(
-            string tenantId, int take = 50, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<AssessmentResult>>(Array.Empty<AssessmentResult>());
     }
 
     private sealed class NullAuditLog : IAuditLog
@@ -167,9 +60,10 @@ public class TenantSwitchGuardTests
         ISettingsStore settings,
         IBackupStore backups,
         IChangePlanStore plans,
-        ITenantCollector collector)
+        ITenantCollector collector,
+        IAssessmentStore? assessments = null)
     {
-        var assessments = new NullAssessmentStore();
+        assessments ??= new TestAssessmentStore();
         var audit = new NullAuditLog();
         return new GovernanceWorkspace(
             collector,
@@ -194,12 +88,12 @@ public class TenantSwitchGuardTests
             .Invoke(viewModel, null)!;
 
     private static async Task<(DeploymentViewModel ViewModel, GovernanceWorkspace Workspace,
-        SettingsStore Settings, TestClock Clock)> CreatePlannedSubject()
+        TestSettingsStore Settings, TestClock Clock)> CreatePlannedSubject()
     {
         var clock = new TestClock();
-        var settings = new SettingsStore();
+        var settings = new TestSettingsStore();
         var workspace = CreateWorkspace(
-            clock, settings, new BackupStore(), new PlanStore(), new Collector());
+            clock, settings, new TestBackupStore(), new TestPlanStore(), new TestTenantCollector());
         await workspace.AssessSampleAsync();
 
         var viewModel = new DeploymentViewModel(
@@ -214,9 +108,9 @@ public class TenantSwitchGuardTests
     public async Task QueuedAssessmentDoesNotPublishAfterTenantActivation()
     {
         var clock = new TestClock();
-        var settings = new SettingsStore { BlockSave = true };
-        var collector = new Collector();
-        var workspace = CreateWorkspace(clock, settings, new BackupStore(), new PlanStore(), collector);
+        var settings = new TestSettingsStore { BlockSave = true };
+        var collector = new TestTenantCollector();
+        var workspace = CreateWorkspace(clock, settings, new TestBackupStore(), new TestPlanStore(), collector);
 
         var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
         await settings.SaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -238,9 +132,9 @@ public class TenantSwitchGuardTests
     public async Task InFlightAssessmentDoesNotPublishAfterTenantActivation()
     {
         var clock = new TestClock();
-        var collector = new Collector { Block = true };
+        var collector = new TestTenantCollector { Block = true };
         var workspace = CreateWorkspace(
-            clock, new SettingsStore(), new BackupStore(), new PlanStore(), collector);
+            clock, new TestSettingsStore(), new TestBackupStore(), new TestPlanStore(), collector);
 
         var assessment = workspace.AssessAsync(AuthConfiguration.Empty, DeploymentMode.AssessmentOnly);
         await collector.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
@@ -260,12 +154,39 @@ public class TenantSwitchGuardTests
     }
 
     [Fact]
+    public async Task AssessmentSaveInFlightCompletesBeforeTenantActivationInvalidates()
+    {
+        var clock = new TestClock();
+        var assessments = new TestAssessmentStore { BlockSave = true };
+        var workspace = CreateWorkspace(
+            clock, new TestSettingsStore(), new TestBackupStore(), new TestPlanStore(),
+            new TestTenantCollector(), assessments);
+
+        var assessment = workspace.AssessAsync(AuthConfiguration.Empty, DeploymentMode.AssessmentOnly);
+        await assessments.SaveEntered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Activation starts while the assessment store is still writing. It must wait for that
+        // persistence boundary instead of clearing the tenant underneath the save.
+        var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
+        Assert.False(activation.IsCompleted);
+
+        assessments.ReleaseSave.TrySetResult();
+        await assessment.WaitAsync(TimeSpan.FromSeconds(5));
+        await activation.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.Equal(1, assessments.SaveCalls);
+        Assert.Equal("tenant-b", workspace.ActiveProfile!.TenantId);
+        Assert.Null(workspace.Assessment);
+        Assert.Null(workspace.Tenant);
+    }
+
+    [Fact]
     public async Task QueuedPlanBuildDoesNotPersistAfterTenantActivation()
     {
         var clock = new TestClock();
-        var settings = new SettingsStore { BlockSave = true };
-        var plans = new PlanStore();
-        var workspace = CreateWorkspace(clock, settings, new BackupStore(), plans, new Collector());
+        var settings = new TestSettingsStore { BlockSave = true };
+        var plans = new TestPlanStore();
+        var workspace = CreateWorkspace(clock, settings, new TestBackupStore(), plans, new TestTenantCollector());
         await workspace.AssessSampleAsync();
 
         var activation = workspace.ActivateTenantAsync(Profile("tenant-b", "operator", clock), "operator");
@@ -286,9 +207,9 @@ public class TenantSwitchGuardTests
     public async Task InFlightPlanBuildDoesNotPersistAfterTenantActivation()
     {
         var clock = new TestClock();
-        var backups = new BackupStore { BlockSave = true };
-        var plans = new PlanStore();
-        var workspace = CreateWorkspace(clock, new SettingsStore(), backups, plans, new Collector());
+        var backups = new TestBackupStore { BlockSave = true };
+        var plans = new TestPlanStore();
+        var workspace = CreateWorkspace(clock, new TestSettingsStore(), backups, plans, new TestTenantCollector());
         await workspace.AssessSampleAsync();
 
         var plan = workspace.CreatePlanAsync(
@@ -310,9 +231,9 @@ public class TenantSwitchGuardTests
     public async Task TenantActivationDoesNotWaitForBackupCapture()
     {
         var clock = new TestClock();
-        var backups = new BackupStore { BlockSave = true };
-        var plans = new PlanStore();
-        var workspace = CreateWorkspace(clock, new SettingsStore(), backups, plans, new Collector());
+        var backups = new TestBackupStore { BlockSave = true };
+        var plans = new TestPlanStore();
+        var workspace = CreateWorkspace(clock, new TestSettingsStore(), backups, plans, new TestTenantCollector());
         await workspace.AssessSampleAsync();
 
         var plan = workspace.CreatePlanAsync(
@@ -335,9 +256,9 @@ public class TenantSwitchGuardTests
     public async Task PlanSaveInFlightCompletesBeforeTenantActivationInvalidates()
     {
         var clock = new TestClock();
-        var plans = new PlanStore { BlockSave = true };
+        var plans = new TestPlanStore { BlockSave = true };
         var workspace = CreateWorkspace(
-            clock, new SettingsStore(), new BackupStore(), plans, new Collector());
+            clock, new TestSettingsStore(), new TestBackupStore(), plans, new TestTenantCollector());
         await workspace.AssessSampleAsync();
 
         var plan = workspace.CreatePlanAsync(

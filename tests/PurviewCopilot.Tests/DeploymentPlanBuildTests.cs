@@ -16,53 +16,6 @@ public class DeploymentPlanBuildTests
         public DateTimeOffset UtcNow { get; } = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
     }
 
-    private sealed class BlockingBackupStore : IBackupStore
-    {
-        private int _calls;
-
-        public TaskCompletionSource FirstEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource SecondEntered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource ReleaseFirst { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public TaskCompletionSource ReleaseSecond { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public int SaveCalls => Volatile.Read(ref _calls);
-
-        public async Task SaveAsync(ConfigurationBackup backup, CancellationToken cancellationToken = default)
-        {
-            var call = Interlocked.Increment(ref _calls);
-            if (call == 1)
-            {
-                FirstEntered.TrySetResult();
-                await ReleaseFirst.Task.WaitAsync(cancellationToken);
-                return;
-            }
-
-            SecondEntered.TrySetResult();
-            await ReleaseSecond.Task.WaitAsync(cancellationToken);
-        }
-
-        public Task<ConfigurationBackup?> GetLatestAsync(string tenantId, CancellationToken cancellationToken = default) =>
-            Task.FromResult<ConfigurationBackup?>(null);
-
-        public Task<IReadOnlyList<ConfigurationBackup>> ListAsync(
-            string tenantId, int take = 20, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ConfigurationBackup>>(Array.Empty<ConfigurationBackup>());
-    }
-
-    private sealed class MemoryPlanStore : IChangePlanStore
-    {
-        public Task SaveAsync(ChangePlan plan, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public Task<ChangePlan?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult<ChangePlan?>(null);
-
-        public Task<IReadOnlyList<ChangePlan>> ListAsync(
-            string tenantId, int take = 50, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<ChangePlan>>(Array.Empty<ChangePlan>());
-
-        public Task UpdateStateAsync(Guid planId, string state, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-    }
-
     private sealed class NullAuditLog : IAuditLog
     {
         public Task WriteAsync(AuditEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -85,20 +38,22 @@ public class DeploymentPlanBuildTests
     }
 
     private static (DeploymentViewModel ViewModel, GovernanceWorkspace Workspace,
-        BlockingBackupStore Backups, TestClock Clock) CreateSubject()
+        TestBackupStore Backups, TestClock Clock) CreateSubject()
     {
         var clock = new TestClock();
-        var backups = new BlockingBackupStore();
+        var settings = new TestSettingsStore();
+        var collector = new TestTenantCollector();
+        var backups = new TestBackupStore { BlockSave = true };
         var workspace = new GovernanceWorkspace(
-            null!, null!, new ChangePlanBuilder(clock), new BackupService(backups, clock),
-            null!, null!, new MemoryPlanStore(), null!, Array.Empty<IReportExporter>(),
-            null!, null!, new NullAuditLog(), clock);
+            collector, null!, new ChangePlanBuilder(clock), new BackupService(backups, clock),
+            null!, null!, new TestPlanStore(), null!, Array.Empty<IReportExporter>(),
+            settings, null!, new NullAuditLog(), clock);
 
         var snapshot = DemoTenant.Create();
         SetWorkspaceState(workspace, snapshot, AssessmentFor(snapshot, clock.UtcNow.AddMinutes(-1)));
 
         var viewModel = new DeploymentViewModel(
-            workspace, null!, clock, null!, null!, null!, null!, null!);
+            workspace, settings, clock, null!, null!, null!, null!, null!);
         viewModel.Candidates.Add(new SelectableRecommendation(Recommendation(), selected: true));
         return (viewModel, workspace, backups, clock);
     }

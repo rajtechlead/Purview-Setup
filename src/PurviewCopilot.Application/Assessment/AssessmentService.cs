@@ -45,6 +45,17 @@ public sealed class AssessmentService
         DeploymentMode mode = DeploymentMode.AssessmentOnly,
         CancellationToken cancellationToken = default)
     {
+        var result = await EvaluateAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
+        await PersistAsync(result, cancellationToken).ConfigureAwait(false);
+        return result;
+    }
+
+    /// <summary>Computes an assessment without writing it, so a caller can gate persistence.</summary>
+    public async Task<AssessmentResult> EvaluateAsync(
+        TenantSnapshot snapshot,
+        DeploymentMode mode = DeploymentMode.AssessmentOnly,
+        CancellationToken cancellationToken = default)
+    {
         var findings = new List<Finding>();
         var recommendations = new List<Recommendation>();
 
@@ -62,7 +73,7 @@ public sealed class AssessmentService
         }
 
         var scores = ScoringEngine.Compute(findings, _registry.Weights);
-        var result = new AssessmentResult(
+        return new AssessmentResult(
             Guid.NewGuid(),
             snapshot.TenantId,
             _clock.UtcNow,
@@ -71,7 +82,11 @@ public sealed class AssessmentService
             findings,
             recommendations.OrderByDescending(r => r.Priority).ToList(),
             ModuleCatalog.All.Count);
+    }
 
+    /// <summary>Persists an evaluated assessment and records its completion audit entry.</summary>
+    public async Task PersistAsync(AssessmentResult result, CancellationToken cancellationToken = default)
+    {
         await _store.SaveAsync(result, cancellationToken).ConfigureAwait(false);
 
         await _audit.WriteAsync(new AuditEntry(
@@ -79,10 +94,8 @@ public sealed class AssessmentService
             _clock.UtcNow,
             "assessment-service",
             "AssessmentCompleted",
-            snapshot.TenantId,
-            $"Findings={findings.Count}; Fail={findings.Count(f => f.Status == FindingStatus.Fail)}; Overall={scores.Overall:0.##}",
+            result.TenantId,
+            $"Findings={result.Findings.Count}; Fail={result.Findings.Count(f => f.Status == FindingStatus.Fail)}; Overall={result.Scores.Overall:0.##}",
             result.Id.ToString()), cancellationToken).ConfigureAwait(false);
-
-        return result;
     }
 }

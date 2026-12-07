@@ -235,15 +235,16 @@ public sealed class GovernanceWorkspace
         var snapshot = await _collector.CollectAsync(auth, cancellationToken).ConfigureAwait(false);
         EnsureCurrentTenant(generation);
 
-        var assessment = await _assessmentService.RunAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
+        var assessment = await _assessmentService.EvaluateAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
         EnsureCurrentTenant(generation);
 
-        // Commit only if the tenant is still current. Activation uses the same gate, so it cannot
-        // clear the state between this check and the assignments.
+        // Persist and commit only if the tenant is still current. Activation uses the same gate,
+        // so the store write cannot land after a switch has invalidated this run.
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             EnsureCurrentTenant(generation);
+            await _assessmentService.PersistAsync(assessment, cancellationToken).ConfigureAwait(false);
 
             if (_lastCollected is not null)
             {
@@ -301,12 +302,15 @@ public sealed class GovernanceWorkspace
         CancellationToken cancellationToken = default)
     {
         var generation = _tenantGeneration;
-        var result = await _offlineSetup.RunAsync(scenario, actor, cancellationToken).ConfigureAwait(false);
+        var result = await _offlineSetup
+            .RunAsync(scenario, actor, persistAssessment: false, cancellationToken)
+            .ConfigureAwait(false);
 
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             EnsureCurrentTenant(generation);
+            await _assessmentService.PersistAsync(result.Assessment, cancellationToken).ConfigureAwait(false);
             _baseline = null;
             _lastCollected = scenario.Snapshot;
             Assessment = result.Assessment;
@@ -365,18 +369,18 @@ public sealed class GovernanceWorkspace
             // The generation check and the write are one boundary under the gate activation
             // uses, so the save either completes before the switch or sees the bumped generation.
             await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
-
-            await _audit.WriteAsync(new AuditEntry(
-                Guid.NewGuid(), _clock.UtcNow, actor, "ChangePlanCreated", plan.Id.ToString(),
-                $"Operations={plan.Operations.Count}; Destructive={plan.DestructiveOperationCount}", null), cancellationToken)
-                .ConfigureAwait(false);
-
-            return plan;
         }
         finally
         {
             _assessmentGate.Release();
         }
+
+        await _audit.WriteAsync(new AuditEntry(
+            Guid.NewGuid(), _clock.UtcNow, actor, "ChangePlanCreated", plan.Id.ToString(),
+            $"Operations={plan.Operations.Count}; Destructive={plan.DestructiveOperationCount}", null), cancellationToken)
+            .ConfigureAwait(false);
+
+        return plan;
     }
 
     public async Task<ApprovalRequest> StartApprovalAsync(ChangePlan plan, string actor, CancellationToken cancellationToken = default)
