@@ -13,7 +13,10 @@ public static class GraphCollectorFactory
     public const string TransportVariable = "PURVIEW_GRAPH_TRANSPORT";
 
     public static ITenantCollector Create(IGraphTokenSource tokens, HttpClient http) =>
-        string.Equals(Environment.GetEnvironmentVariable(TransportVariable), "sdk", StringComparison.OrdinalIgnoreCase)
+        Create(tokens, http, Environment.GetEnvironmentVariable(TransportVariable));
+
+    internal static ITenantCollector Create(IGraphTokenSource tokens, HttpClient http, string? transport) =>
+        string.Equals(transport?.Trim(), "sdk", StringComparison.OrdinalIgnoreCase)
             ? new GraphSdkTenantCollector(tokens, http)
             : new GraphTenantCollector(tokens, http);
 }

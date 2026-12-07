@@ -33,7 +33,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | PW.5 — Secure coding | Fail-closed gates, read-only discovery, parameterised SQL, HTML escaping in reports | `ChangeExecutor`, collectors, `SqliteStore`, report exporters |
 | PW.6 — Build configuration | Release build, no debug symbols in publish, generated files excluded | `.github/workflows/ci.yml`, `.gitignore` |
 | PW.7 — Review code | Multi-axis review before merge; tests accompany behaviour changes | Test suite, PR history |
-| PW.8 — Test code | 636 automated tests including privacy, audit chain, database encryption, rollback, RBAC and packaging writers | `tests/PurviewCopilot.Tests` |
+| PW.8 — Test code | 642 automated tests including privacy, audit chain, database encryption, rollback, RBAC and packaging writers | `tests/PurviewCopilot.Tests` |
 | PW.9 — Secure defaults | Live execution off, cloud AI optional, privacy review on, least-privilege Graph scopes | Settings defaults, `ChangeExecutor`, `CopilotService` |
 | RV.1 — Identify vulnerabilities | CodeQL, dependency scan, disclosure channel | `.github/workflows/codeql.yml`, `.github/workflows/ci.yml`, `SECURITY.md` |
 | RV.2 — Assess and remediate | Bug bar with fix targets; fixes at the cause | `SECURITY.md` |
@@ -61,7 +61,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 636 tests (632 pass, 4 Windows-only skipped; 16 WPF smoke tests passed in ui-smoke run 9 on 2026-12-06) |
+| Full test suite | Pass — 642 tests (638 pass, 4 Windows-only skipped; 16 WPF smoke tests passed in ui-smoke run 9 on 2026-12-06) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Pass for source analysis — the first `main` run (`33a7981`, run 46937649688) completed successfully. `SEC-08` is configured to scan the published win-x64 payload and setup tree with Trivy in the release job; the scan was executed on the 259-file payload in this sandbox (0 fixable HIGH/CRITICAL), but the CI step itself has not run because Actions is disabled. |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |
