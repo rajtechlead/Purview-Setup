@@ -7,7 +7,7 @@
         MinHeight="700" MinWidth="1120"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}"
-        Icon="/PurviewGovernanceCopilot;component/Assets/app.ico"
+        Icon="/PurviewGovernanceCopilot;component/Assets/windows-desktop-application-icon-square-flat.png"
         FontFamily="{StaticResource UiFont}">
 
     <Grid>

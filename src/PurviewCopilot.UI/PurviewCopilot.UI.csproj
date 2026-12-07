@@ -12,8 +12,8 @@
   <ItemGroup>
     <!-- Executable, shortcut and installer icon plus the About-page company mark. -->
     <Resource Include="Assets\app.ico" />
-    <Resource Include="Assets\app-icon.png" />
-    <Resource Include="Assets\belle-raja-logo.png" />
+    <Resource Include="Assets\windows-desktop-application-icon-square-flat.png" />
+    <Resource Include="Assets\option-2-geometric-lion.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PurviewCopilot.Application\PurviewCopilot.Application.csproj" />

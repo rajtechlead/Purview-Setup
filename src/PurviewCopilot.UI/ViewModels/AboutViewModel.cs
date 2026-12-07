@@ -12,7 +12,7 @@ public sealed class AboutViewModel : PageViewModel
     public string DesignedBy => "Raj Raja";
     public string Owner => "Belle-Raja Corp";
     public string CompanyName => "Belle-Raja Corp";
-    public string CompanyTagline => "Identity, cloud and managed IT services";
+    public string CompanyTagline => "Identity, Cloud and Managed IT Services";
     public string Contact => "contact@belle-rajacorp.com";
     public string Platform => ".NET 10 LTS · WPF · Microsoft Graph · Security & Compliance PowerShell · SQLite";
     public string SupportNote =>

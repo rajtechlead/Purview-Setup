@@ -1,5 +1,6 @@
 using System.Net;
 using PurviewCopilot.Application.Abstractions;
+using PurviewCopilot.Application.Ai;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Ai;
 using Xunit;
@@ -37,6 +38,11 @@ public class AiProviderCatalogTests
                     "{\"choices\":[{\"message\":{\"content\":\"private answer\"}}],\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3}}")
             };
         }
+    }
+
+    private sealed class MissingSecrets : ISecretResolver
+    {
+        public string? Resolve(string keyReference) => null;
     }
 
     private sealed class ModelsHandler : HttpMessageHandler
@@ -106,6 +112,64 @@ public class AiProviderCatalogTests
 
         Assert.Equal(3, handler.Requests.Count);
         Assert.All(handler.Requests, uri => Assert.EndsWith("/models", uri.AbsolutePath));
+    }
+
+    [Fact]
+    public void Presets_CoverEveryBuiltInKindWithUniqueIds()
+    {
+        var presets = AiProviderPresets.All;
+
+        Assert.Equal(presets.Count, presets.Select(p => p.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(presets, p => Assert.False(string.IsNullOrWhiteSpace(p.DisplayName)));
+
+        foreach (var kind in new[]
+                 {
+                     AiProviderKind.OpenAi, AiProviderKind.AzureOpenAi, AiProviderKind.Anthropic,
+                     AiProviderKind.Gemini, AiProviderKind.DeepSeek, AiProviderKind.Grok,
+                     AiProviderKind.OpenRouter, AiProviderKind.Ollama, AiProviderKind.LmStudio,
+                     AiProviderKind.OpenWebUi
+                 })
+        {
+            Assert.Contains(presets, p => p.Kind == kind);
+        }
+
+        // The default list is a subset of the built-in catalog, so re-adding never invents a provider.
+        Assert.All(AppSettings.CreateDefault().Providers,
+            provider => Assert.Contains(presets, preset => preset.Id == provider.Id));
+    }
+
+    [Fact]
+    public async Task ConnectionTester_ReportsConfiguredAndMissingCredentials()
+    {
+        var openAi = AiProviderPresets.All.Single(p => p.Id == "openai");
+        var configured = new AiProviderConnectionTester(
+            new AiProviderFactory(new HttpClient(new ModelsHandler()), new Secrets()));
+
+        var (ok, message) = await configured.TestAsync(openAi);
+        Assert.True(ok);
+        Assert.Contains("OPENAI_API_KEY", message, StringComparison.Ordinal);
+
+        var missing = new AiProviderConnectionTester(
+            new AiProviderFactory(new HttpClient(new ModelsHandler()), new MissingSecrets()));
+
+        var (missingOk, missingMessage) = await missing.TestAsync(openAi);
+        Assert.False(missingOk);
+        Assert.Contains("OPENAI_API_KEY", missingMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ConnectionTester_ProbesLocalProviders()
+    {
+        var handler = new ModelsHandler();
+        var tester = new AiProviderConnectionTester(
+            new AiProviderFactory(new HttpClient(handler), new MissingSecrets()));
+        var ollama = AiProviderPresets.All.Single(p => p.Id == "ollama-local");
+
+        var (ok, message) = await tester.TestAsync(ollama);
+
+        Assert.True(ok);
+        Assert.Contains("reachable", message, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(handler.Requests);
     }
 
     [Fact]

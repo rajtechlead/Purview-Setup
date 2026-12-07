@@ -322,7 +322,57 @@
                     <StackPanel>
                         <TextBlock Text="AI providers" Style="{StaticResource SectionHeader}" />
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
-                                   Text="Keys are read from environment variables named in each provider's key reference; they are never stored in the database. Order controls auto-switch: the first enabled, healthy provider is used, then the next." />
+                                   Text="Keys are read from environment variables named in each provider's key reference; they are never stored in the database. Connect validates one provider without sending a prompt. Order controls auto-switch: the first enabled, healthy provider is used, then the next." />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Built-in provider" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <ComboBox AutomationProperties.Name="Built-in AI provider" Width="230"
+                                      ItemsSource="{Binding BuiltInProviders}" DisplayMemberPath="DisplayName"
+                                      SelectedItem="{Binding SelectedBuiltInProvider}" Margin="0,0,8,0" />
+                            <Button Content="Add built-in provider" Command="{Binding AddBuiltInProviderCommand}" Margin="0,0,8,0" />
+                            <TextBlock Text="Then use Connect on the provider row." Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <TextBlock Text="Add a custom provider" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,4" />
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Display name" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBox AutomationProperties.Name="Custom provider display name" Grid.Row="0" Grid.Column="1"
+                                     Text="{Binding NewProviderName}" Margin="0,4,16,4" />
+                            <TextBlock Grid.Row="0" Grid.Column="2" Text="Kind" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <ComboBox AutomationProperties.Name="Custom provider kind" Grid.Row="0" Grid.Column="3"
+                                      ItemsSource="{Binding ProviderKinds}" SelectedItem="{Binding NewProviderKind}" Margin="0,4" />
+
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Endpoint" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                            <TextBox AutomationProperties.Name="Custom provider endpoint" Grid.Row="1" Grid.Column="1"
+                                     Text="{Binding NewProviderEndpoint}" Margin="0,4,16,4" ToolTip="https://api.example.com/v1" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Text="Model" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                            <TextBox AutomationProperties.Name="Custom provider model" Grid.Row="1" Grid.Column="3"
+                                     Text="{Binding NewProviderModel}" Margin="0,4" />
+                        </Grid>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Key environment variable" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox AutomationProperties.Name="Custom provider key environment variable" Width="220"
+                                     Text="{Binding NewProviderApiKeyRef}" Margin="0,0,12,0" ToolTip="MY_LLM_KEY; the key itself is never stored" />
+                            <CheckBox Content="Local provider (loopback HTTP allowed)" IsChecked="{Binding NewProviderIsLocal}"
+                                      AutomationProperties.Name="Custom provider is local" Margin="0,0,12,0" VerticalAlignment="Center" />
+                            <Button Content="Add custom provider" Command="{Binding AddCustomProviderCommand}" />
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding ProviderStatus}" FontSize="12" Foreground="{StaticResource AccentBrush}"
+                                   TextWrapping="Wrap" Margin="0,0,0,8" />
+
                         <ItemsControl ItemsSource="{Binding Providers}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -341,10 +391,18 @@
                                                     <Run Text=" · " />
                                                     <Run Text="{Binding Endpoint, Mode=OneWay}" />
                                                 </TextBlock>
+                                                <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{StaticResource AccentBrush}"
+                                                           TextWrapping="Wrap" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <TextBlock Text="{Binding PriorityText}" Style="{StaticResource Muted}"
                                                            VerticalAlignment="Center" Margin="0,0,8,0" />
+                                                <Button Content="Connect" Margin="0,0,4,0"
+                                                        Command="{Binding DataContext.ConnectProviderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" />
+                                                <Button Content="Remove" Margin="0,0,8,0"
+                                                        Command="{Binding DataContext.RemoveProviderCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                        CommandParameter="{Binding}" />
                                                 <Button Content="↑" AutomationProperties.Name="Move provider up" Width="28" Padding="0" Margin="0,0,4,0"
                                                         ToolTip="Move earlier in the auto-switch sequence"
                                                         Command="{Binding DataContext.MoveProviderUpCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"

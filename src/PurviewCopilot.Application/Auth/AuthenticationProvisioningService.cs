@@ -169,7 +169,7 @@ public sealed class AuthenticationProvisioningService
                 application.ObjectId,
                 servicePrincipalId,
                 thumbprint,
-                ok ? auth : auth,
+                auth,
                 BuildRollbackScript(request, application.ObjectId, servicePrincipalId, thumbprint),
                 steps);
         }

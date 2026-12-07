@@ -25,7 +25,10 @@ public sealed class PowerShellRunner : IPowerShellRunner
         IReadOnlyDictionary<string, string> environment,
         CancellationToken cancellationToken = default)
     {
-        var startInfo = new ProcessStartInfo("powershell.exe")
+        // An absolute host path keeps a writable working directory or PATH entry out of the launch.
+        var startInfo = new ProcessStartInfo(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.System),
+            "WindowsPowerShell", "v1.0", "powershell.exe"))
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,

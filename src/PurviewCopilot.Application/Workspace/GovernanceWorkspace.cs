@@ -34,6 +34,7 @@ public sealed class GovernanceWorkspace
 
     private readonly SemaphoreSlim _assessmentGate = new(1, 1);
     private int _tenantGeneration;
+    private int _assessmentVersion;
     private TenantSnapshot? _lastCollected;
     private TenantSnapshot? _baseline;
 
@@ -175,6 +176,7 @@ public sealed class GovernanceWorkspace
             _baseline = null;
             Assessment = null;
             History = Array.Empty<AssessmentResult>();
+            _assessmentVersion++;
 
             await _audit.WriteAsync(new AuditEntry(
                 Guid.NewGuid(), _clock.UtcNow, actor, "TenantActivated", profile.TenantId,
@@ -253,6 +255,7 @@ public sealed class GovernanceWorkspace
 
             _lastCollected = snapshot;
             Assessment = assessment;
+            _assessmentVersion++;
             await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
             return assessment;
         }
@@ -276,6 +279,7 @@ public sealed class GovernanceWorkspace
 
             _lastCollected = snapshot;
             Assessment = assessment;
+            _assessmentVersion++;
             await RefreshHistoryAsync(snapshot.TenantId, cancellationToken: cancellationToken).ConfigureAwait(false);
             return assessment;
         }
@@ -289,6 +293,12 @@ public sealed class GovernanceWorkspace
     {
         if (generation != _tenantGeneration)
             throw new OperationCanceledException("The active tenant changed while this operation was running.");
+    }
+
+    private void EnsureCurrentAssessment(int version)
+    {
+        if (version != _assessmentVersion)
+            throw new OperationCanceledException("The assessment changed while the change plan was being built.");
     }
 
     /// <summary>
@@ -314,6 +324,7 @@ public sealed class GovernanceWorkspace
             _baseline = null;
             _lastCollected = scenario.Snapshot;
             Assessment = result.Assessment;
+            _assessmentVersion++;
             await RefreshHistoryAsync(scenario.Snapshot.TenantId, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
         }
@@ -336,12 +347,15 @@ public sealed class GovernanceWorkspace
         string actor,
         CancellationToken cancellationToken = default)
     {
-        // Capture the snapshot under the gate, then release it for the long backup capture so a
-        // tenant activation is not blocked behind the backup. The generation checks make the
-        // backup and the store write conditional on that tenant still being current.
+        // Capture the snapshot and the assessment version under the gate, then release it for the
+        // long backup capture so a tenant activation is not blocked behind the backup. The
+        // generation check covers a tenant switch; the version check covers a newer assessment
+        // that commits for the same tenant while this plan is still being built, which would make
+        // the plan describe stale evidence.
         var generation = _tenantGeneration;
         TenantSnapshot snapshot;
         ChangePlan plan;
+        int assessmentVersion;
 
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -349,6 +363,7 @@ public sealed class GovernanceWorkspace
             EnsureCurrentTenant(generation);
             snapshot = _lastCollected ??
                 throw new InvalidOperationException("Run an assessment before creating a change plan.");
+            assessmentVersion = _assessmentVersion;
 
             plan = _planBuilder.Build(snapshot, mode, recommendations, actor);
             EnsureCurrentTenant(generation);
@@ -360,14 +375,17 @@ public sealed class GovernanceWorkspace
 
         await _backups.CaptureAsync(snapshot, plan, actor, cancellationToken).ConfigureAwait(false);
         EnsureCurrentTenant(generation);
+        EnsureCurrentAssessment(assessmentVersion);
 
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             EnsureCurrentTenant(generation);
 
-            // The generation check and the write are one boundary under the gate activation
-            // uses, so the save either completes before the switch or sees the bumped generation.
+            // The generation and assessment checks share the write boundary activation and the
+            // assessment commit use, so the plan is saved only against the assessment it was
+            // built from.
+            EnsureCurrentAssessment(assessmentVersion);
             await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
         }
         finally

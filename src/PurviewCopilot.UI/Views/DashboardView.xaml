@@ -72,12 +72,24 @@
 
         <Border Style="{StaticResource Card}" Margin="0,0,0,16">
             <Grid>
-                <StackPanel>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Width="58" Height="58" CornerRadius="12" Margin="0,0,14,0"
+                        VerticalAlignment="Center" ClipToBounds="True">
+                    <Image Source="/PurviewGovernanceCopilot;component/Assets/windows-desktop-application-icon-square-flat.png"
+                           Stretch="UniformToFill" AutomationProperties.Name="Application icon" />
+                </Border>
+
+                <StackPanel Grid.Column="1">
                     <TextBlock Text="{Binding TenantName}" FontSize="18" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding Collected}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                     <TextBlock Text="{Binding MaturityTrail}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel Margin="0,0,26,0">
                         <TextBlock Text="Maturity band" Style="{StaticResource Muted}" />
                         <TextBlock Text="{Binding Band}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />

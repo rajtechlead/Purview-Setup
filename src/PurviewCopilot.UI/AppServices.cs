@@ -32,6 +32,7 @@ public sealed class AppServices
         IAiUsageStore usage,
         ConnectionVerifier verifier,
         AuthenticationProvisioningService authProvisioning,
+        AiProviderConnectionTester providerTester,
         ModuleRegistry registry,
         PhasedDeploymentService phasedDeployment,
         ILiveDeploymentExecutor liveExecutor,
@@ -47,6 +48,7 @@ public sealed class AppServices
         Usage = usage;
         Verifier = verifier;
         AuthProvisioning = authProvisioning;
+        ProviderTester = providerTester;
         Registry = registry;
         PhasedDeployment = phasedDeployment;
         LiveExecutor = liveExecutor;
@@ -63,6 +65,7 @@ public sealed class AppServices
     public IAiUsageStore Usage { get; }
     public ConnectionVerifier Verifier { get; }
     public AuthenticationProvisioningService AuthProvisioning { get; }
+    public AiProviderConnectionTester ProviderTester { get; }
     public ModuleRegistry Registry { get; }
     public PhasedDeploymentService PhasedDeployment { get; }
     public ILiveDeploymentExecutor LiveExecutor { get; }
@@ -118,10 +121,9 @@ public sealed class AppServices
 
         // One store owns the database file; Settings and every workspace port share it so no
         // second connection pool or handle competes with the first.
-        var orchestrator = new AiFailoverOrchestrator(
-            new AiProviderFactory(http, new EnvironmentSecretResolver()),
-            store,
-            clock);
+        var providerFactory = new AiProviderFactory(http, new EnvironmentSecretResolver());
+        var orchestrator = new AiFailoverOrchestrator(providerFactory, store, clock);
+        var providerTester = new AiProviderConnectionTester(providerFactory);
 
         var copilot = new CopilotService(orchestrator, store, store, clock);
 
@@ -133,7 +135,7 @@ public sealed class AppServices
         var provisioner = new GraphAuthenticationProvisioner(tokens, verifier, http);
         var authProvisioning = new AuthenticationProvisioningService(provisioner, certificates, store, clock);
 
-        return new AppServices(workspace, store, certificates, copilot, store, verifier, authProvisioning, registry,
-            phasedDeployment, liveExecutor, objectBackups, keyVault, alerts, clock);
+        return new AppServices(workspace, store, certificates, copilot, store, verifier, authProvisioning, providerTester,
+            registry, phasedDeployment, liveExecutor, objectBackups, keyVault, alerts, clock);
     }
 }

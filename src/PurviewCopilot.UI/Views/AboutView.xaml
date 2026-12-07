@@ -14,7 +14,7 @@
                 <Border Grid.Column="0" Width="96" Height="96" CornerRadius="16" Padding="6"
                         Background="#FFFFFF" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
                         VerticalAlignment="Top" Margin="0,0,18,0">
-                    <Image Source="/PurviewGovernanceCopilot;component/Assets/belle-raja-logo.png"
+                    <Image Source="/PurviewGovernanceCopilot;component/Assets/option-2-geometric-lion.png"
                            Stretch="Uniform" AutomationProperties.Name="Belle-Raja Corp logo" />
                 </Border>
 

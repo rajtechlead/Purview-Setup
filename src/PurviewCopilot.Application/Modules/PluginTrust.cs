@@ -110,7 +110,7 @@ public static class PluginTrustPolicy
             var hash = Convert.FromHexString(actualHash);
             var signature = Convert.FromBase64String(manifest.Signature);
 
-            return rsa.VerifyHash(hash, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
+            return rsa.VerifyHash(hash, signature, HashAlgorithmName.SHA256, RSASignaturePadding.Pss)
                 ? PluginTrustResult.Accepted()
                 : PluginTrustResult.Rejected("The signature is not valid for this assembly.");
         }
@@ -124,7 +124,7 @@ public static class PluginTrustPolicy
     public static PluginManifest Sign(PluginManifest unsigned, RSA privateKey)
     {
         var signature = privateKey.SignHash(
-            Convert.FromHexString(unsigned.Sha256), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            Convert.FromHexString(unsigned.Sha256), HashAlgorithmName.SHA256, RSASignaturePadding.Pss);
 
         return unsigned with { Signature = Convert.ToBase64String(signature) };
     }

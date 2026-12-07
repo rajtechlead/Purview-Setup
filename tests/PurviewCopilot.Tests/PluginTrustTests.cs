@@ -102,7 +102,7 @@ public class PluginTrustTests
         var manifest = Manifest(assembly, other) with
         {
             Signature = Convert.ToBase64String(signer.SignHash(
-                Convert.FromHexString(Hash(assembly)), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+                Convert.FromHexString(Hash(assembly)), HashAlgorithmName.SHA256, RSASignaturePadding.Pss))
         };
 
         var result = PluginTrustPolicy.Validate(manifest, "contoso.module.dll", assembly);

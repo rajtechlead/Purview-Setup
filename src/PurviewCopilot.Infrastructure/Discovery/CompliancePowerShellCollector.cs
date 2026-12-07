@@ -19,6 +19,12 @@ public sealed class CompliancePowerShellCollector
 {
     private const int MaxOutputCharacters = 64 * 1024;
 
+    // A bounded match prevents a hostile domain value from holding the collector in the regex engine.
+    private static readonly Regex DomainNamePattern = new(
+        @"\A[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?\z",
+        RegexOptions.CultureInvariant,
+        TimeSpan.FromSeconds(1));
+
     private readonly string _scriptDirectory;
     private readonly TimeSpan _timeout;
 
@@ -57,7 +63,9 @@ public sealed class CompliancePowerShellCollector
 
         var startInfo = new ProcessStartInfo
         {
-            FileName = "powershell.exe",
+            FileName = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.System),
+                "WindowsPowerShell", "v1.0", "powershell.exe"),
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -157,7 +165,7 @@ public sealed class CompliancePowerShellCollector
         Guid.TryParse(auth.ClientId, out _) &&
         IsHexThumbprint(auth.CertificateThumbprint) &&
         domain.Length <= 253 &&
-        Regex.IsMatch(domain, @"\A[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?\z") &&
+        DomainNamePattern.IsMatch(domain) &&
         !domain.Contains("..", StringComparison.Ordinal);
 
     private static bool IsHexThumbprint(string? value)

@@ -253,6 +253,30 @@ public class TenantSwitchGuardTests
     }
 
     [Fact]
+    public async Task NewerAssessmentDiscardsPlanBeforeSave()
+    {
+        var clock = new TestClock();
+        var backups = new TestBackupStore { BlockSave = true };
+        var plans = new TestPlanStore();
+        var workspace = CreateWorkspace(clock, new TestSettingsStore(), backups, plans, new TestTenantCollector());
+        await workspace.AssessSampleAsync();
+
+        var plan = workspace.CreatePlanAsync(
+            new[] { Recommendation() }, DeploymentMode.GuidedDeployment, "operator");
+        await backups.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // A newer assessment commits while the plan is holding the old snapshot through a long
+        // backup. The plan must be discarded instead of persisting against stale evidence.
+        await workspace.AssessSampleAsync();
+
+        backups.Release.TrySetResult();
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await plan);
+
+        Assert.Equal(0, plans.SaveCalls);
+        Assert.NotNull(workspace.Assessment);
+    }
+
+    [Fact]
     public async Task PlanSaveInFlightCompletesBeforeTenantActivationInvalidates()
     {
         var clock = new TestClock();

@@ -132,9 +132,11 @@ public sealed class SqliteStore :
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
-                    $"ATTACH DATABASE '{Escape(databasePath)}' AS source KEY '';" +
+                    "ATTACH DATABASE $path AS source KEY '';" +
                     "PRAGMA foreign_keys=OFF;";
+                command.Parameters.AddWithValue("$path", databasePath);
                 command.ExecuteNonQuery();
+                command.Parameters.Clear();
 
                 var objects = new List<(string Type, string Name, string Sql)>();
                 command.CommandText =
@@ -159,8 +161,9 @@ public sealed class SqliteStore :
 
                 foreach (var table in objects.Where(item => item.Type == "table"))
                 {
-                    command.CommandText = "INSERT INTO main." + Quote(table.Name) +
-                        " SELECT * FROM source." + Quote(table.Name);
+                    // Table names come from sqlite_master and are quoted as identifiers; SQLite
+                    // cannot bind an identifier, so this concatenation is the safe form.
+                    command.CommandText = "INSERT INTO main." + Quote(table.Name) + " SELECT * FROM source." + Quote(table.Name); // NOSONAR
                     command.ExecuteNonQuery();
                 }
 
@@ -191,8 +194,6 @@ public sealed class SqliteStore :
             if (File.Exists(backupPath)) File.Delete(backupPath);
         }
     }
-
-    private static string Escape(string value) => value.Replace("'", "''", StringComparison.Ordinal);
 
     private static string Quote(string identifier) =>
         "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";

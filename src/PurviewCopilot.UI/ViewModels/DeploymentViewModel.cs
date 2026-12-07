@@ -629,7 +629,10 @@ public sealed class DeploymentViewModel : PageViewModel
         var build = new CancellationTokenSource();
         var previous = _planBuild;
         _planBuild = build;
-        previous?.Cancel();
+        if (previous is not null)
+        {
+            await previous.CancelAsync().ConfigureAwait(true);
+        }
 
         Busy = true;
         try
@@ -647,6 +650,7 @@ public sealed class DeploymentViewModel : PageViewModel
         }
         catch (OperationCanceledException) when (build.IsCancellationRequested)
         {
+            // A superseded plan build is expected; the newer build reports its own status.
         }
         catch (OperationCanceledException ex)
         {

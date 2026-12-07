@@ -19,6 +19,7 @@ namespace PurviewCopilot.UI.ViewModels;
 public sealed class AiProviderRow : ObservableObject
 {
     private bool _enabled;
+    private string _status = string.Empty;
 
     public AiProviderRow(AiProviderDescriptor descriptor)
     {
@@ -45,6 +46,13 @@ public sealed class AiProviderRow : ObservableObject
         get => _enabled;
         set => SetProperty(ref _enabled, value);
     }
+
+    /// <summary>Result of the last Connect action for this row; transient and never persisted.</summary>
+    public string Status
+    {
+        get => _status;
+        set => SetProperty(ref _status, value);
+    }
 }
 
 public sealed class SettingsViewModel : PageViewModel
@@ -61,6 +69,7 @@ public sealed class SettingsViewModel : PageViewModel
     private readonly CertificateExpiryWarningWindow _certificateWarningWindow = new();
     private readonly ApprovalQuorumEditor _quorumEditor = new();
     private readonly AiProviderListEditor _providerEditor = new();
+    private readonly AiProviderConnectionTester _providerTester;
 
     private string _tenantId = string.Empty;
     private string _clientId = string.Empty;
@@ -114,6 +123,14 @@ public sealed class SettingsViewModel : PageViewModel
     private bool _wizardPermissionsReviewed;
     private string _wizardAdministratorStatus = "No administrator sign-in in this session.";
     private string _wizardStatus = "Choose a method, then sign in as a tenant administrator.";
+    private AiProviderDescriptor? _selectedBuiltInProvider;
+    private string _providerStatus = "Connect a built-in provider or add a custom provider. The auto-switch order is unchanged.";
+    private string _newProviderName = string.Empty;
+    private AiProviderKind _newProviderKind = AiProviderKind.Custom;
+    private string _newProviderEndpoint = string.Empty;
+    private string _newProviderModel = string.Empty;
+    private string _newProviderApiKeyRef = string.Empty;
+    private bool _newProviderIsLocal;
 
     public SettingsViewModel(
         GovernanceWorkspace workspace,
@@ -122,7 +139,8 @@ public sealed class SettingsViewModel : PageViewModel
         ConnectionVerifier verifier,
         IAuditLog auditLog,
         Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVaultFactory,
-        AuthenticationProvisioningService authProvisioning)
+        AuthenticationProvisioningService authProvisioning,
+        AiProviderConnectionTester providerTester)
     {
         _workspace = workspace;
         _settingsStore = settingsStore;
@@ -131,6 +149,7 @@ public sealed class SettingsViewModel : PageViewModel
         _auditLog = auditLog;
         _keyVaultFactory = keyVaultFactory;
         _authProvisioning = authProvisioning;
+        _providerTester = providerTester;
 
         ProvisionCommand = new AsyncRelayCommand(ProvisionAsync, () => !Busy);
         SaveProvisionRollbackCommand = new RelayCommand(SaveProvisionRollback);
@@ -152,6 +171,10 @@ public sealed class SettingsViewModel : PageViewModel
         AcknowledgeDisclaimerCommand = new AsyncRelayCommand(AcknowledgeDisclaimerAsync, () => !Busy && DisclaimerChecked);
         WizardSignInCommand = new AsyncRelayCommand(WizardSignInAsync, () => !Busy);
         WizardProvisionCommand = new AsyncRelayCommand(WizardProvisionAsync, () => !Busy && WizardCanProvision);
+        ConnectProviderCommand = new AsyncRelayCommand(p => ConnectProviderAsync(p as AiProviderRow));
+        AddBuiltInProviderCommand = new RelayCommand(AddBuiltInProvider, () => SelectedBuiltInProvider is not null);
+        AddCustomProviderCommand = new RelayCommand(AddCustomProvider);
+        RemoveProviderCommand = new RelayCommand(p => RemoveProvider(p as AiProviderRow));
     }
 
     public override string Title => "Settings";
@@ -248,6 +271,36 @@ public sealed class SettingsViewModel : PageViewModel
     public ICommand AcknowledgeDisclaimerCommand { get; }
     public ICommand WizardSignInCommand { get; }
     public ICommand WizardProvisionCommand { get; }
+    public ICommand ConnectProviderCommand { get; }
+    public ICommand AddBuiltInProviderCommand { get; }
+    public ICommand AddCustomProviderCommand { get; }
+    public ICommand RemoveProviderCommand { get; }
+
+    public IReadOnlyList<AiProviderDescriptor> BuiltInProviders { get; } = AiProviderPresets.All;
+    public IReadOnlyList<AiProviderKind> ProviderKinds { get; } = Enum.GetValues<AiProviderKind>();
+
+    public AiProviderDescriptor? SelectedBuiltInProvider
+    {
+        get => _selectedBuiltInProvider;
+        set
+        {
+            if (!SetProperty(ref _selectedBuiltInProvider, value)) return;
+            (AddBuiltInProviderCommand as RelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+
+    public string ProviderStatus
+    {
+        get => _providerStatus;
+        private set => SetProperty(ref _providerStatus, value);
+    }
+
+    public string NewProviderName { get => _newProviderName; set => SetProperty(ref _newProviderName, value); }
+    public AiProviderKind NewProviderKind { get => _newProviderKind; set => SetProperty(ref _newProviderKind, value); }
+    public string NewProviderEndpoint { get => _newProviderEndpoint; set => SetProperty(ref _newProviderEndpoint, value); }
+    public string NewProviderModel { get => _newProviderModel; set => SetProperty(ref _newProviderModel, value); }
+    public string NewProviderApiKeyRef { get => _newProviderApiKeyRef; set => SetProperty(ref _newProviderApiKeyRef, value); }
+    public bool NewProviderIsLocal { get => _newProviderIsLocal; set => SetProperty(ref _newProviderIsLocal, value); }
 
     public IReadOnlyList<AppTheme> Themes { get; } = Enum.GetValues<AppTheme>();
     public IReadOnlyList<AuthMode> WizardAuthModes { get; } = new[] { AuthMode.Certificate, AuthMode.ClientSecret };
@@ -904,15 +957,116 @@ public sealed class SettingsViewModel : PageViewModel
         if (row is null) return;
 
         var current = Providers.Select(p => p.Descriptor with { Enabled = p.Enabled }).ToList();
-        var moved = AiProviderSequence.Move(current, row.Descriptor.Id, offset);
+        ApplyProviderList(AiProviderSequence.Move(current, row.Descriptor.Id, offset));
 
+        Status = "Auto-switch order updated. Save settings to apply it; providers are tried top to bottom.";
+    }
+
+    private void ApplyProviderList(IEnumerable<AiProviderDescriptor> descriptors)
+    {
         Providers.Clear();
-        foreach (var descriptor in moved)
+        foreach (var descriptor in AiProviderSequence.Normalize(descriptors))
         {
             Providers.Add(new AiProviderRow(descriptor));
         }
+    }
 
-        Status = "Auto-switch order updated. Save settings to apply it; providers are tried top to bottom.";
+    private async Task ConnectProviderAsync(AiProviderRow? row)
+    {
+        if (row is null) return;
+
+        Busy = true;
+        row.Status = "Testing...";
+        try
+        {
+            var (ok, message) = await _providerTester.TestAsync(row.Descriptor).ConfigureAwait(true);
+            row.Status = (ok ? "Connected · " : "Not connected · ") + message;
+            ProviderStatus = $"{row.DisplayName}: {message}";
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
+    /// <summary>Adds a preset to the auto-switch list; connect then validates its credential.</summary>
+    private void AddBuiltInProvider()
+    {
+        var preset = SelectedBuiltInProvider;
+        if (preset is null) return;
+
+        var current = Providers.Select(p => p.Descriptor with { Enabled = p.Enabled }).ToList();
+        if (current.Any(p => string.Equals(p.Id, preset.Id, StringComparison.OrdinalIgnoreCase)))
+        {
+            ProviderStatus = $"{preset.DisplayName} is already in the list. Use Connect to validate it.";
+            return;
+        }
+
+        current.Add(preset with { Enabled = true, Priority = current.Count + 1 });
+        ApplyProviderList(current);
+        ProviderStatus = $"Added {preset.DisplayName}. Connect it to validate the configuration, then save settings.";
+    }
+
+    private void AddCustomProvider()
+    {
+        var name = NewProviderName.Trim();
+        var endpoint = NewProviderEndpoint.Trim();
+        var model = NewProviderModel.Trim();
+
+        if (name.Length == 0 || model.Length == 0 ||
+            !Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps &&
+             !(NewProviderIsLocal && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
+        {
+            ProviderStatus = "A name, model and absolute endpoint are required. Non-local providers must use HTTPS; local providers may use HTTP on loopback only.";
+            return;
+        }
+
+        var current = Providers.Select(p => p.Descriptor with { Enabled = p.Enabled }).ToList();
+        var id = Slug(name);
+        while (current.Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)))
+        {
+            id += "-copy";
+        }
+
+        current.Add(new AiProviderDescriptor(
+            id, name, NewProviderKind, endpoint, model, NewProviderApiKeyRef.Trim(),
+            NewProviderIsLocal, Enabled: true, Priority: current.Count + 1,
+            InputCostPer1KTokens: 0, OutputCostPer1KTokens: 0, MaxContextTokens: 8192));
+
+        ApplyProviderList(current);
+        ProviderStatus = $"Added custom provider {name}. Connect it to validate the configuration, then save settings.";
+
+        NewProviderName = string.Empty;
+        NewProviderEndpoint = string.Empty;
+        NewProviderModel = string.Empty;
+        NewProviderApiKeyRef = string.Empty;
+    }
+
+    private void RemoveProvider(AiProviderRow? row)
+    {
+        if (row is null) return;
+
+        var current = Providers
+            .Where(p => !ReferenceEquals(p, row))
+            .Select(p => p.Descriptor with { Enabled = p.Enabled })
+            .ToList();
+
+        ApplyProviderList(current);
+        ProviderStatus = $"Removed {row.DisplayName}. Save settings to keep the new auto-switch list.";
+    }
+
+    private static string Slug(string value)
+    {
+        var builder = new System.Text.StringBuilder(value.Length);
+        foreach (var character in value.ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(character)) builder.Append(character);
+            else if (builder.Length > 0 && builder[^1] != '-') builder.Append('-');
+        }
+
+        var slug = builder.ToString().Trim('-');
+        return slug.Length == 0 ? "custom-provider" : slug;
     }
 
     private static Dictionary<string, double> ParseLicensePrices(string text)
