@@ -10,15 +10,19 @@ approval. When approved, an on-demand `ui-smoke` run is: `gh workflow enable ui-
 `gh workflow run ui-smoke.yml --ref main`, download `ui-smoke-results`, record the TRX result, then
 `gh workflow disable ui-smoke.yml` and disable Actions again.
 
-**2026-12-06 approved runs:** the owner approved one `ui-smoke` and one `ci` dispatch on
-`main` @ `1f93ad0`. `ui-smoke` run 9 passed 16/16; `ci` run 142 passed build and every test, then
-failed at the Inno Setup bootstrap before the EXE/SBOM steps. Both workflows were disabled again
-and GitHub reports `disabled_manually` for both.
+**2026-12-06/07 approved runs:** on 6 December the owner approved one `ui-smoke` and one `ci`
+dispatch on `main` @ `1f93ad0`. `ui-smoke` run 9 passed 16/16; `ci` run 142 passed build and every
+test, then failed at the Inno Setup bootstrap before the EXE/SBOM steps. On 7 December `ci` run 143
+passed the fixed Inno Setup step and compiled the EXE, then failed before the release payload scan
+because the installed `trivy` executable was not on the PowerShell PATH. After the scan step was
+fixed, `ci` run 144 on `main` @ `4e9ed34` passed build, all tests, Inno Setup, the Trivy scan
+(0 findings) and uploaded the EXE, SBOM/provenance and test-result artifacts. Both workflows were
+disabled again and GitHub reports `disabled_manually` for both.
 
 | Gate | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
-| G1 | Clean Release build | Domain, Application and Infrastructure build on .NET 10; ci run 142 built the WPF app in Release on Windows with 0 warnings and 0 errors | **Pass** |
-| G2 | All tests pass | 638 pass, 4 Windows-only skipped, 0 fail (583 desktop + 55 service); 16 WPF smoke tests passed in ui-smoke run 9 (2026-12-06, main @ 1f93ad0, 16/16) and ci run 142 repeated the full Windows suite and 16 smoke tests green at that revision | **Pass** — the local suite and the executed Windows suites are green |
+| G1 | Clean Release build | Domain, Application and Infrastructure build on .NET 10; ci runs 142, 143 and 144 built the WPF app in Release on Windows with 0 warnings and 0 errors | **Pass** |
+| G2 | All tests pass | 638 pass, 4 Windows-only skipped, 0 fail (583 desktop + 55 service); 16 WPF smoke tests passed in ui-smoke run 9 (2026-12-06, main @ 1f93ad0, 16/16); ci run 142 repeated the full Windows suite and 16 smoke tests green at that revision, and ci run 144 passed 587/587 desktop, 55/55 service and 16/16 smoke tests at `4e9ed34` | **Pass** — the local suite and the executed Windows suites are green |
 | G3 | No unresolved critical or high security issue | `dotnet list package --vulnerable` clean; NuGet advisories fail the build | **Pass** |
 | G4 | Every requirement maps to code and reproducible proof | 160 tracked; 108 Tested, 12 Implemented, 24 Simulated, 6 Partial, 9 Unsupported, 1 Blocked | **Open** — Simulated/Partial cannot be counted as done |
 | G5 | Entra SSO and multi-client tenant-isolated approvals | Service, migration-created store, server RBAC, tenant-isolated approvals, audit, typed client and injectable WPF session wiring are tested locally; the WPF controls were not executed and no production session exists because Entra SSO is absent | **Open** (`SRV-07`, `IDN-01`) |
@@ -26,9 +30,9 @@ and GitHub reports `disabled_manually` for both.
 | G7 | Production writes cannot bypass approval, backup, simulation and revalidation | Fail-closed executor plus gate tests; approvals bind to the plan hash, expire after seven days, refuse self-approval and repeat stage approvals, require a configurable quorum of distinct approvers, name irreversible operations and block them until risk acceptance, and execution is blocked unless a fresh drift recheck matches the approved fingerprint | **Pass, simulated only** |
 | G8 | Privacy tests prove secrets/PII are blocked before egress and Local-only makes zero cloud calls | `PrivacyTests`, `ProviderSequenceTests` | **Pass** |
 | G9 | AI failover, dashboards and advertised exports work | `AuditChainAndHealthTests`, `DashboardAnalyticsTests`, `OfficeReportTests`, `ReportTypeTests` | **Pass** |
-| G10 | Current Windows matrix and a self-contained installer that builds, validates, upgrades and uninstalls | EXE setup definition and the CI build steps are in place. ci run 142 stopped at the Inno Setup bootstrap (the runner already had 6.7.1 and the pinned 6.3.3 Chocolatey install exited 1), so no EXE was produced; the step is fixed and waits for an approved rerun. The setup is unsigned and has not been compiled, installed, upgraded or uninstalled here | **Open** |
+| G10 | Current Windows matrix and a self-contained installer that builds, validates, upgrades and uninstalls | EXE setup definition and the CI build steps are in place. ci run 142 stopped at the Inno Setup bootstrap; the fixed step passed in ci run 144 and compiled and uploaded `Purview-Deployment-Governance-Assistant-Setup.exe` (54,400,017 bytes, SHA-256 `b45a9bec8c72b9556bec7015ff148d5661bb7d4886142fd20cc72de801ea809c`, artifact `16093610342`). The setup is unsigned and still has not been installed, upgraded or uninstalled | **Open** |
 | G11 | Documentation covers user, admin, security, API, permissions, operations, troubleshooting, build and install | All nine areas are mapped to checked-in guides in [13](../../13-release-documentation-review.md); `ReleaseDocumentationReviewTests` guards that coverage and `XamlAccessibilityTests` (5) records the static accessibility review. Runtime screen-reader behavior remains `UX-07` and is not claimed here | **Pass** |
-| G12 | Release with SBOM and provenance (code signing waived by owner decision D-08) | CycloneDX SBOM and a hash/commit provenance manifest are defined in the CI workflow, but the manual job has not run and ci run 142 failed before SBOM generation, so no artifact or attestation exists | **Fail** (`SEC-17`) |
+| G12 | Release with SBOM and provenance (code signing waived by owner decision D-08) | ci run 144 uploaded a CycloneDX 1.7 SBOM (135 components, SHA-256 `7104543694771fb1b85d7672241e6389e22ba67e7b3fe5e9ba890a2528b77762`) and a release manifest naming the EXE and payload hashes (artifact `16092017584`). No GitHub release or build-provenance attestation exists because `publish_release=false`, so this remains unproven as a release | **Fail** (`SEC-17`) |
 | G13 | Live verification on a pilot tenant | No tenant, certificate, vault or paid API key available | **Fail** (`R-01`) |
 
 ## Gate detail

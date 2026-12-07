@@ -41,7 +41,7 @@ acceptance criteria:
 Neither row can move status locally, but local contract tests can still reduce risk. That is
 different from the genuinely external work: `IDN-02`/`IDN-03` need an interactive Entra identity,
 `DEP-03` needs a live tenant and Windows host, `ARC-05` needs live SDK discovery, `DSC-11` needs a
-Microsoft API that does not exist, and `INS-07` needs a successful Windows installer run.
+Microsoft API that does not exist, and `INS-07` needs an install/upgrade/uninstall run.
 
 `SRV-07` now has the local shared wiring: the Assessment and Deployment view models accept an
 injected `ISharedSession`, publish an assessment or plan through `CollaborationClient` and
@@ -51,11 +51,15 @@ not prove: the WPF controls were only compiled here, no production session is co
 interactive Entra sign-in (`IDN-01`) is not implemented or live-verified. The desktop therefore
 still defaults to local storage and `SRV-07` stays Partial.
 
-The approved Windows runs on 6 December 2026 changed the evidence and closed the two Implemented
-UI rows above. `ui-smoke` run 9 passed 16/16, and `ci` run 142 passed all 571 desktop, 54 service and 16 smoke
-tests on Windows (including the four DPAPI facts) before failing at the Inno Setup bootstrap. No EXE
-or release artifact exists. The bootstrap is fixed; **one new owner-approved `ci` dispatch** remains
-the next step for `INS-07`. Until that receipt exists, `INS-07` stays Blocked.
+The approved Windows runs on 6 December 2026 closed the two Implemented UI rows above.
+`ui-smoke` run 9 passed 16/16, and `ci` run 142 passed all 571 desktop, 54 service and 16 smoke
+tests on Windows (including the four DPAPI facts) before failing at the Inno Setup bootstrap. On 7
+December `ci` run 144 passed 587/587 desktop, 55/55 service and 16/16 smoke tests, compiled and
+uploaded the EXE (SHA-256
+`b45a9bec8c72b9556bec7015ff148d5661bb7d4886142fd20cc72de801ea809c`), passed the Trivy scan with 0
+findings, and uploaded the CycloneDX SBOM and release manifest. The installer has still not been
+installed, upgraded or uninstalled, and no GitHub release or attestation was published, so `INS-07`
+stays Blocked and `SEC-17` remains Implemented.
 
 ## Partial (6)
 
@@ -86,4 +90,4 @@ the next step for `INS-07`. Until that receipt exists, `INS-07` stays Blocked.
 
 | Requirement | Blocker |
 | --- | --- |
-| `INS-07` | No Windows host or Inno Setup compiler exists in this sandbox, so the EXE setup has not been compiled. ci run 142 reached the installer step on windows-latest but failed because the runner already had Inno Setup 6.7.1 while the workflow pinned 6.3.3; no EXE was produced. The bootstrap is fixed, and a successful rerun plus an install result are still required. |
+| `INS-07` | The sandbox has no Windows host or Inno Setup compiler, so the EXE must come from CI. ci run 142 failed at the Inno Setup bootstrap; the fixed step passed in ci run 144, which uploaded `Purview-Deployment-Governance-Assistant-Setup.exe` (54,400,017 bytes, SHA-256 `b45a9bec8c72b9556bec7015ff148d5661bb7d4886142fd20cc72de801ea809c`, artifact `16093610342`) after a clean Trivy scan. The installer has not been installed, upgraded or uninstalled, so the requirement stays Blocked. |
