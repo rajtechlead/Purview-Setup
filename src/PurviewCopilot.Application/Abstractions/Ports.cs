@@ -272,6 +272,9 @@ public sealed record AppSettings
     /// </summary>
     public bool OnboardingCompleted { get; set; }
 
+    /// <summary>Light or dark presentation, or System to follow the Windows app theme.</summary>
+    public AppTheme Theme { get; set; } = AppTheme.System;
+
     /// <summary>Tenant environment classification; Unknown blocks configuration changes.</summary>
     public Safety.TenantEnvironment Environment { get; set; } = Safety.TenantEnvironment.Unknown;
 

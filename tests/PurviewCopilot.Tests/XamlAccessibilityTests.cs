@@ -143,23 +143,40 @@ public class XamlAccessibilityTests
                 element => Attribute(element, "Key")!,
                 element => element.Value.Trim().TrimStart('#'));
 
-        foreach (var background in new[] { "BgColor", "SurfaceColor", "SurfaceAltColor" })
+        // Both palettes are checked: the light theme must meet the same floor as the dark one.
+        foreach (var prefix in new[] { string.Empty, "Light" })
         {
-            Assert.True(colours.ContainsKey(background), $"Theme.xaml no longer defines {background}.");
+            var palette = prefix.Length == 0 ? "dark" : "light";
 
-            foreach (var foreground in new[] { "InkColor", "MutedColor", "AccentColor", "OkColor", "WarnColor", "BadColor" })
+            foreach (var background in new[] { "BgColor", "SurfaceColor", "SurfaceAltColor" })
             {
-                Assert.True(colours.ContainsKey(foreground), $"Theme.xaml no longer defines {foreground}.");
+                var backgroundKey = prefix + background;
+                Assert.True(colours.ContainsKey(backgroundKey), $"Theme.xaml no longer defines {backgroundKey}.");
 
-                var ratio = ContrastRatio(colours[foreground], colours[background]);
-                Assert.True(ratio >= 4.5,
-                    $"{foreground} on {background} is {ratio:0.00}:1, below the WCAG AA minimum of 4.5:1.");
+                foreach (var foreground in new[] { "InkColor", "MutedColor", "AccentColor", "OkColor", "WarnColor", "BadColor" })
+                {
+                    var foregroundKey = prefix + foreground;
+                    Assert.True(colours.ContainsKey(foregroundKey), $"Theme.xaml no longer defines {foregroundKey}.");
+
+                    var ratio = ContrastRatio(colours[foregroundKey], colours[backgroundKey]);
+                    Assert.True(ratio >= 4.5,
+                        $"{palette} theme: {foregroundKey} on {backgroundKey} is {ratio:0.00}:1, below the WCAG AA minimum of 4.5:1.");
+                }
             }
+
+            // The primary button paints white text on the deep accent brush.
+            var accentKey = prefix + "AccentDeepColor";
+            Assert.True(colours.ContainsKey(accentKey), $"Theme.xaml no longer defines {accentKey}.");
+            var accentRatio = ContrastRatio("FFFFFF", colours[accentKey]);
+            Assert.True(accentRatio >= 4.5, $"{palette} theme: White on {accentKey} is {accentRatio:0.00}:1, below 4.5:1.");
         }
 
-        // The primary button paints white text on the deep accent brush.
-        var accentRatio = ContrastRatio("FFFFFF", colours["AccentDeepColor"]);
-        Assert.True(accentRatio >= 4.5, $"White on AccentDeepColor is {accentRatio:0.00}:1, below 4.5:1.");
+        // Every light-only colour needs its dark counterpart so ThemeManager can always swap back.
+        foreach (var key in colours.Keys.Where(key => key.StartsWith("Light", StringComparison.Ordinal)))
+        {
+            var darkKey = key["Light".Length..];
+            Assert.True(colours.ContainsKey(darkKey), $"Theme.xaml defines {key} without a dark-theme {darkKey}.");
+        }
     }
 
     private static double ContrastRatio(string first, string second)

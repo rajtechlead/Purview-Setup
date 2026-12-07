@@ -5,16 +5,27 @@
     <StackPanel>
         <Border Style="{StaticResource Card}" Margin="0,0,0,14">
             <Grid>
-                <StackPanel>
-                    <TextBlock Text="{Binding Product}" FontSize="26" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Version, StringFormat=Version {0}}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- The supplied company mark, shown as a light plate so the white artwork keeps its edge on either theme. -->
+                <Border Grid.Column="0" Width="96" Height="96" CornerRadius="16" Padding="6"
+                        Background="#FFFFFF" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                        VerticalAlignment="Top" Margin="0,0,18,0">
+                    <Image Source="/PurviewGovernanceCopilot;component/Assets/belle-raja-logo.png"
+                           Stretch="Uniform" AutomationProperties.Name="Belle-Raja Corp logo" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding CompanyName}" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding CompanyTagline}" FontSize="14" Foreground="{StaticResource AccentBrush}"
+                               Margin="0,2,0,10" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Product}" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Version, StringFormat=Version {0}}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
                     <TextBlock Text="{Binding Platform}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-                <Border HorizontalAlignment="Right" VerticalAlignment="Top" Width="52" Height="52" CornerRadius="12"
-                        Background="{StaticResource AccentDeepBrush}">
-                    <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="22"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
             </Grid>
         </Border>
 
@@ -28,7 +39,8 @@
                 <StackPanel>
                     <TextBlock Text="Designed and built by" Style="{StaticResource SectionHeader}" />
                     <TextBlock Text="{Binding DesignedBy}" FontSize="18" />
-                    <TextBlock Text="{Binding Owner, StringFormat=Owned by {0}}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding Owner}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding CompanyTagline}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Contact}" FontSize="13" Foreground="{StaticResource AccentBrush}" Margin="0,12,0,0" />
                 </StackPanel>
             </Border>

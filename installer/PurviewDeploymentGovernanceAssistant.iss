@@ -31,6 +31,8 @@ OutputDir=..\dist
 OutputBaseFilename=Purview-Deployment-Governance-Assistant-Setup
 Compression=lzma2/max
 SolidCompression=yes
+; The EXE, shortcut and setup/uninstall icons all come from the application icon.
+SetupIconFile=..\src\PurviewCopilot.UI\Assets\app.ico
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no

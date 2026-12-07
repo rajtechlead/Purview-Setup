@@ -7,6 +7,7 @@
         MinHeight="700" MinWidth="1120"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgBrush}"
+        Icon="/PurviewGovernanceCopilot;component/Assets/app.ico"
         FontFamily="{StaticResource UiFont}">
 
     <Grid>
@@ -16,7 +17,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Navigation rail -->
-        <Border Grid.Column="0" Background="#0A101C" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="{StaticResource NavBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="0,18,0,12">
 
                 <StackPanel DockPanel.Dock="Top" Margin="20,0,20,18">
@@ -96,7 +97,7 @@
                 <ContentControl Content="{Binding CurrentPage}" />
             </ScrollViewer>
 
-            <Border Grid.Row="2" Padding="28,8" Background="#0A101C" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Padding="28,8" Background="{StaticResource NavBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
             </Border>
         </Grid>

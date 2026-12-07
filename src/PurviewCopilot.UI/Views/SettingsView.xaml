@@ -5,6 +5,19 @@
     <StackPanel>
         <Border Style="{StaticResource Card}" Margin="0,0,0,14">
             <StackPanel>
+                <TextBlock Text="Appearance" Style="{StaticResource SectionHeader}" />
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Theme" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox AutomationProperties.Name="Application theme" Width="170" ItemsSource="{Binding Themes}"
+                              SelectedItem="{Binding Theme}" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding ThemeStatus}" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                               TextWrapping="Wrap" MaxWidth="720" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+            <StackPanel>
                 <TextBlock Text="Connection" Style="{StaticResource SectionHeader}" />
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -49,6 +62,97 @@
                     <TextBlock Text="{Binding AuditStatus}" Style="{StaticResource Muted}" VerticalAlignment="Center"
                                TextWrapping="Wrap" MaxWidth="720" />
                 </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Connect a tenant — plug-and-play" Style="{StaticResource SectionHeader}" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Text="Four guided steps: choose certificate or client-secret authentication, choose the credential lifetime, sign in with an administrator of the tenant, review the Microsoft Graph permissions, then provision. One run creates the app registration, service principal and credential, uploads the certificate or secret, assigns the read-only Graph app roles, grants admin consent, validates the new credential and saves it as the live connection." />
+
+                <TextBlock Text="1 · Authentication and lifetime" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,4" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <TextBlock Text="Method" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox AutomationProperties.Name="Plug-and-play authentication method" Width="170"
+                              ItemsSource="{Binding WizardAuthModes}" SelectedItem="{Binding WizardAuthMode}" Margin="0,0,14,0" />
+                    <TextBlock Text="Lifetime" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox AutomationProperties.Name="Plug-and-play credential lifetime" Width="110"
+                              ItemsSource="{Binding WizardDurations}" SelectedItem="{Binding WizardMonths}" Margin="0,0,14,0" />
+                    <TextBlock Text="months" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <TextBlock Text="Algorithm" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox AutomationProperties.Name="Plug-and-play certificate algorithm" Width="130"
+                              ItemsSource="{Binding CertificateAlgorithms}" SelectedItem="{Binding ProvisionAlgorithm}" />
+                </StackPanel>
+
+                <TextBlock Text="2 · Administrator sign-in" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,4" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <Button Content="Sign in as administrator" Command="{Binding WizardSignInCommand}" Margin="0,0,10,0"
+                            AutomationProperties.Name="Sign in with the administrator bootstrap connection" />
+                    <TextBlock Text="{Binding WizardAdministratorStatus}" Style="{StaticResource Muted}"
+                               VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="760" />
+                </StackPanel>
+
+                <TextBlock Text="3 · Permissions requested and admin-consented" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,4" />
+                <ItemsControl ItemsSource="{Binding WizardPermissions}" Margin="0,0,0,6">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,1">
+                                <Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" />
+                                <Run Text=" — " />
+                                <Run Text="{Binding Reason, Mode=OneWay}" />
+                            </TextBlock>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <CheckBox AutomationProperties.Name="Review the requested permissions and admin consent"
+                          Content="I reviewed these read-only permissions and the admin consent that will be granted"
+                          IsChecked="{Binding WizardPermissionsReviewed}" Margin="0,0,0,10" />
+
+                <TextBlock Text="4 · Provision and connect" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,4" />
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="130" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Display name" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                    <TextBox AutomationProperties.Name="Connection display name" Grid.Row="0" Grid.Column="1"
+                             Text="{Binding ProvisionDisplayName}" Margin="0,4,16,4" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Environment" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <ComboBox AutomationProperties.Name="Connection environment" Grid.Row="0" Grid.Column="3"
+                              ItemsSource="{Binding ProvisioningEnvironments}" SelectedItem="{Binding ProvisionEnvironment}" Margin="0,4" />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Owners (UPN/GUID)" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                    <TextBox AutomationProperties.Name="Connection owners" Grid.Row="1" Grid.Column="1"
+                             Text="{Binding ProvisionOwners}" Margin="0,4,16,4" ToolTip="Separate multiple owners with semicolons." />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Approver / role" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal">
+                        <TextBox AutomationProperties.Name="Connection approver" Width="120" Text="{Binding ProvisionApprover}" Margin="0,4,6,4" />
+                        <ComboBox AutomationProperties.Name="Connection approver role" Width="150" ItemsSource="{Binding ApproverRoles}"
+                                  SelectedItem="{Binding ProvisionApproverRole}" Margin="0,4" />
+                    </StackPanel>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <CheckBox Content="I acknowledge a certificate longer than 24 months" IsChecked="{Binding ProvisionAcknowledge}"
+                              AutomationProperties.Name="Acknowledge long-lived certificate" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <Button Content="Provision and connect" Style="{StaticResource PrimaryButton}"
+                            Command="{Binding WizardProvisionCommand}" Margin="0,0,8,0" />
+                    <Button Content="Save rollback script" Command="{Binding SaveProvisionRollbackCommand}" />
+                </StackPanel>
+
+                <TextBlock Text="{Binding WizardSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0" />
+                <TextBlock Text="{Binding WizardStatus}" FontSize="12" Foreground="{StaticResource AccentBrush}"
+                           TextWrapping="Wrap" Margin="0,6,0,0" />
+                <TextBlock Text="{Binding ProvisionSteps}" Style="{StaticResource Muted}" TextWrapping="Wrap"
+                           FontFamily="Consolas" FontSize="11" Margin="0,6,0,0" />
             </StackPanel>
         </Border>
 

@@ -11,6 +11,8 @@ public sealed class AboutViewModel : PageViewModel
     public string Version => "1.0.0";
     public string DesignedBy => "Raj Raja";
     public string Owner => "Belle-Raja Corp";
+    public string CompanyName => "Belle-Raja Corp";
+    public string CompanyTagline => "Identity, cloud and managed IT services";
     public string Contact => "contact@belle-rajacorp.com";
     public string Platform => ".NET 10 LTS · WPF · Microsoft Graph · Security & Compliance PowerShell · SQLite";
     public string SupportNote =>

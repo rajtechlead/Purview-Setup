@@ -40,6 +40,10 @@ public partial class App : System.Windows.Application
         {
             var services = AppServices.Create();
             var settings = await services.Store.LoadAsync().ConfigureAwait(true);
+
+            // Before the shell is built, so the first frame already uses the saved theme.
+            ThemeManager.Apply(settings.Theme);
+
             var navigation = new NavigationService();
 
             var pages = new PageViewModel[]

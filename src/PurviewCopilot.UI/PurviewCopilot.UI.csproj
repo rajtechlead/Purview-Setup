@@ -6,8 +6,15 @@
     <RootNamespace>PurviewCopilot.UI</RootNamespace>
     <AssemblyName>PurviewGovernanceCopilot</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Executable, shortcut and installer icon plus the About-page company mark. -->
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app-icon.png" />
+    <Resource Include="Assets\belle-raja-logo.png" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\PurviewCopilot.Application\PurviewCopilot.Application.csproj" />
     <ProjectReference Include="..\PurviewCopilot.Collaboration\PurviewCopilot.Collaboration.csproj" />

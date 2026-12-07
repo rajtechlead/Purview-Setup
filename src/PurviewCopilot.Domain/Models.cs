@@ -443,3 +443,11 @@ public enum AuthMode
     Interactive,
     ClientSecret
 }
+
+/// <summary>Presentation theme. Persisted in settings; System follows the Windows app theme.</summary>
+public enum AppTheme
+{
+    System = 0,
+    Dark,
+    Light
+}
