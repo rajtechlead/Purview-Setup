@@ -374,8 +374,6 @@ public sealed class GovernanceWorkspace
         }
 
         await _backups.CaptureAsync(snapshot, plan, actor, cancellationToken).ConfigureAwait(false);
-        EnsureCurrentTenant(generation);
-        EnsureCurrentAssessment(assessmentVersion);
 
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try

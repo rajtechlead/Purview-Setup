@@ -33,6 +33,7 @@ public sealed class AppServices
         ConnectionVerifier verifier,
         AuthenticationProvisioningService authProvisioning,
         AiProviderConnectionTester providerTester,
+        IAdministratorSignIn administratorSignIn,
         ModuleRegistry registry,
         PhasedDeploymentService phasedDeployment,
         ILiveDeploymentExecutor liveExecutor,
@@ -49,6 +50,7 @@ public sealed class AppServices
         Verifier = verifier;
         AuthProvisioning = authProvisioning;
         ProviderTester = providerTester;
+        AdministratorSignIn = administratorSignIn;
         Registry = registry;
         PhasedDeployment = phasedDeployment;
         LiveExecutor = liveExecutor;
@@ -66,6 +68,7 @@ public sealed class AppServices
     public ConnectionVerifier Verifier { get; }
     public AuthenticationProvisioningService AuthProvisioning { get; }
     public AiProviderConnectionTester ProviderTester { get; }
+    public IAdministratorSignIn AdministratorSignIn { get; }
     public ModuleRegistry Registry { get; }
     public PhasedDeploymentService PhasedDeployment { get; }
     public ILiveDeploymentExecutor LiveExecutor { get; }
@@ -136,6 +139,7 @@ public sealed class AppServices
         var authProvisioning = new AuthenticationProvisioningService(provisioner, certificates, store, clock);
 
         return new AppServices(workspace, store, certificates, copilot, store, verifier, authProvisioning, providerTester,
+            new EntraInteractiveSignIn(http),
             registry, phasedDeployment, liveExecutor, objectBackups, keyVault, alerts, clock);
     }
 }

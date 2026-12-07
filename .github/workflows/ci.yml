@@ -103,6 +103,49 @@ jobs:
         shell: pwsh
         run: ./installer/build.ps1 -Version 1.0.0
 
+      # G10 proof: the compiled setup must install silently, produce a launchable app and uninstall
+      # cleanly. A XAML or packaging regression that only shows at startup is caught here, before the
+      # artefact is published.
+      - name: Installer smoke (install, launch, uninstall)
+        shell: pwsh
+        run: |
+          $setup = (Resolve-Path 'dist/Purview-Deployment-Governance-Assistant-Setup.exe').Path
+          $install = Join-Path $env:RUNNER_TEMP 'pgc-installer-smoke'
+          $log = Join-Path $env:RUNNER_TEMP 'pgc-install.log'
+          if (Test-Path $install) { Remove-Item $install -Recurse -Force }
+
+          Write-Host "Installing $setup into $install"
+          $installer = Start-Process -FilePath $setup -Wait -PassThru -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$install", "/LOG=$log")
+          if ($installer.ExitCode -ne 0) {
+            if (Test-Path $log) { Get-Content $log -Tail 60 }
+            throw "The setup exited with code $($installer.ExitCode)."
+          }
+
+          $exe = Join-Path $install 'PurviewGovernanceCopilot.exe'
+          if (-not (Test-Path $exe)) { throw "The setup did not install $exe." }
+          $version = (Get-Item $exe).VersionInfo.FileVersion
+          Write-Host "Installed $exe (version $version)"
+          if ([string]::IsNullOrWhiteSpace($version)) { throw 'The installed executable has no file version.' }
+
+          # A start-up failure (missing resource, bad XAML) closes the process immediately, so a
+          # process that is still alive after a short wait proves the installed build starts.
+          $app = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 10
+          $app.Refresh()
+          if ($app.HasExited) { throw "The installed app exited during start-up (code $($app.ExitCode))." }
+          Stop-Process -Id $app.Id -Force
+          Write-Host 'The installed app stayed running through start-up.'
+
+          $uninstaller = Join-Path $install 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw "The setup did not register an uninstaller in $install." }
+          $uninstall = Start-Process -FilePath $uninstaller -Wait -PassThru -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+          if ($uninstall.ExitCode -ne 0) { throw "The uninstaller exited with code $($uninstall.ExitCode)." }
+
+          if (Test-Path $exe) { throw 'The uninstaller left the installed executable behind.' }
+          Write-Host 'The installer installed and uninstalled the app cleanly.'
+
       # A dependency gate on the solution is not a scan of what ships: a self-contained publish
       # bundles the runtime and every package into the executable the setup installs. Publish the
       # same payload unbundled so its dependency manifest and files are visible, put the compiled

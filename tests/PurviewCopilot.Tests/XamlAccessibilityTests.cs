@@ -179,6 +179,27 @@ public class XamlAccessibilityTests
         }
     }
 
+    [Fact]
+    public void SystemChromeControlsArePaintedWithThemeBrushes()
+    {
+        var theme = Load(Path.Combine(UiDirectory, "Styles", "Theme.xaml"));
+        var styles = theme.Descendants()
+            .Where(element => element.Name.LocalName == "Style" && Attribute(element, "TargetType") is not null)
+            .ToList();
+
+        string? BrushFor(string target, string property) =>
+            styles.Where(style => Attribute(style, "TargetType") == target)
+                .SelectMany(style => style.Descendants().Where(element =>
+                    element.Name.LocalName == "Setter" && Attribute(element, "Property") == property))
+                .Select(setter => Attribute(setter, "Value"))
+                .FirstOrDefault();
+
+        // A tooltip and a hyperlink otherwise keep fixed system colours and go unreadable in dark mode.
+        Assert.Equal("{StaticResource SurfaceAltBrush}", BrushFor("ToolTip", "Background"));
+        Assert.Equal("{StaticResource InkBrush}", BrushFor("ToolTip", "Foreground"));
+        Assert.Equal("{StaticResource AccentBrush}", BrushFor("Hyperlink", "Foreground"));
+    }
+
     private static double ContrastRatio(string first, string second)
     {
         var light = RelativeLuminance(first);

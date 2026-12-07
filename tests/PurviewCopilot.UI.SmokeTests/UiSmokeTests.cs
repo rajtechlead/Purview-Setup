@@ -622,11 +622,18 @@ public class UiSmokeTests
         public AuthenticationProvisioningService AuthProvisioning { get; }
         public CopilotService Copilot { get; }
         public AiProviderConnectionTester ProviderTester { get; }
+        public IAdministratorSignIn AdministratorSignIn { get; } = new NeverSignedInAdministrator();
         public AlertNotifier Notifier { get; }
 
         /// <summary>Never called: the Settings page only stores the factory.</summary>
         public Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory =>
             (_, _) => throw new NotSupportedException("The smoke test never touches Key Vault.");
+
+        private sealed class NeverSignedInAdministrator : IAdministratorSignIn
+        {
+            public Task<AdministratorSignInResult> SignInAsync(string tenantId, CancellationToken cancellationToken = default) =>
+                Task.FromResult(AdministratorSignInResult.Failed("The smoke test never opens the Entra browser prompt."));
+        }
 
         public void Dispose()
         {
@@ -907,7 +914,7 @@ public class UiSmokeTests
         {
             var viewModel = new SettingsViewModel(
                 services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store,
-                services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester);
+                services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester, services.AdministratorSignIn);
             var view = new SettingsView { DataContext = viewModel };
             Render(view);
 

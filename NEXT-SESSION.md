@@ -83,7 +83,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 647 tests / 643 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 655 tests / 651 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -529,3 +529,30 @@ dotnet build PurviewGovernanceCopilot.sln -c Release
 dotnet test tests/PurviewCopilot.Tests/PurviewCopilot.Tests.csproj -c Release
 dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.csproj -c Release
 ```
+
+## 7 December 2026 — appearance, wizard and installer smoke
+
+- **Theme audit.** Only one view-level hard-coded colour remained (the About logo plate); it now uses
+  the `LogoPlateBrush` theme brush. The real gap was system chrome: 26 tooltips and the one hyperlink
+  kept fixed system colours, so the theme's light ink landed on a light tooltip in dark mode. Both
+  now have implicit styles in `Theme.xaml`, and `XamlAccessibilityTests` guards them (TE-189).
+  `ThemeManager` no longer repeats 32 hex values: it reads the dark and `Light*` colours from the one
+  palette table in `Theme.xaml`.
+- **Plug-and-play wizard.** The method/lifetime rules, the administrator + permission-review gate and
+  the request it builds are now WPF-free (`ProvisioningWizard`), with 7 facts in
+  `ProvisioningWizardTests` (TE-188). Step 2 now prompts an interactive Entra browser sign-in
+  (`EntraInteractiveSignIn`, Azure.Identity `InteractiveBrowserCredential` + a Graph tenant read);
+  a build or host that cannot open the prompt fails with a clear message and leaves provisioning
+  locked. It has not been exercised against a live tenant.
+- **Installer proof in CI.** The `ci` job gained an installer smoke step: silent install into a temp
+  directory, installed executable must stay running through start-up, then silent uninstall with the
+  files gone (TE-190, not yet run). The manual upgrade/data-retention plan is
+  `docs/project/runbooks/release-and-installer-validation.md`.
+- **Release plan.** `docs/project/runbooks/release-and-installer-validation.md` also documents the
+  tag, attestation and verification sequence for publishing with the captured SBOM and provenance.
+  No tag was created and the release job was not run.
+- **Store race audit.** Only the settings store can change active state; its desktop writes are
+  single-writer and gated by `Busy`, while backups are tenant-scoped and the audit log is
+  append-only, so no further guard was added.
+- **Tests:** 655 total / 651 pass / 4 Windows-only skipped on Linux. Windows smoke and the new
+  installer step still need an approved CI run.

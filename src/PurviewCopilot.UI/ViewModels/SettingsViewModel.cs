@@ -70,6 +70,7 @@ public sealed class SettingsViewModel : PageViewModel
     private readonly ApprovalQuorumEditor _quorumEditor = new();
     private readonly AiProviderListEditor _providerEditor = new();
     private readonly AiProviderConnectionTester _providerTester;
+    private readonly IAdministratorSignIn _administratorSignIn;
 
     private string _tenantId = string.Empty;
     private string _clientId = string.Empty;
@@ -117,10 +118,8 @@ public sealed class SettingsViewModel : PageViewModel
     private bool _disclaimerChecked;
     private string _disclaimerStatus = "The disclaimer has not been acknowledged.";
     private AppTheme _theme = AppTheme.System;
+    private readonly ProvisioningWizard _wizard = new();
     private AuthMode _wizardAuthMode = AuthMode.Certificate;
-    private int _wizardMonths = 12;
-    private bool _wizardAdministratorVerified;
-    private bool _wizardPermissionsReviewed;
     private string _wizardAdministratorStatus = "No administrator sign-in in this session.";
     private string _wizardStatus = "Choose a method, then sign in as a tenant administrator.";
     private AiProviderDescriptor? _selectedBuiltInProvider;
@@ -140,7 +139,8 @@ public sealed class SettingsViewModel : PageViewModel
         IAuditLog auditLog,
         Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVaultFactory,
         AuthenticationProvisioningService authProvisioning,
-        AiProviderConnectionTester providerTester)
+        AiProviderConnectionTester providerTester,
+        IAdministratorSignIn administratorSignIn)
     {
         _workspace = workspace;
         _settingsStore = settingsStore;
@@ -150,6 +150,7 @@ public sealed class SettingsViewModel : PageViewModel
         _keyVaultFactory = keyVaultFactory;
         _authProvisioning = authProvisioning;
         _providerTester = providerTester;
+        _administratorSignIn = administratorSignIn;
 
         ProvisionCommand = new AsyncRelayCommand(ProvisionAsync, () => !Busy);
         SaveProvisionRollbackCommand = new RelayCommand(SaveProvisionRollback);
@@ -305,8 +306,8 @@ public sealed class SettingsViewModel : PageViewModel
     public IReadOnlyList<AppTheme> Themes { get; } = Enum.GetValues<AppTheme>();
     public IReadOnlyList<AuthMode> WizardAuthModes { get; } = new[] { AuthMode.Certificate, AuthMode.ClientSecret };
     public IReadOnlyList<GraphPermission> WizardPermissions { get; } = GraphPermissionManifest.Required;
-    public IReadOnlyList<int> WizardDurations => WizardUsesCertificate ? CertificateValidityMonths : SecretValidityMonths;
-    public bool WizardCanProvision => WizardAdministratorVerified && WizardPermissionsReviewed;
+    public IReadOnlyList<int> WizardDurations => _wizard.Durations;
+    public bool WizardCanProvision => _wizard.CanProvision;
 
     public AppTheme Theme
     {
@@ -328,46 +329,43 @@ public sealed class SettingsViewModel : PageViewModel
         get => _wizardAuthMode;
         set
         {
-            if (!SetProperty(ref _wizardAuthMode, value)) return;
+            if (_wizardAuthMode == value) return;
+            _wizardAuthMode = value;
 
             // A client secret is lab-only by policy, so the environment follows the method.
-            if (value == AuthMode.ClientSecret)
-            {
-                ProvisionEnvironment = ProvisioningEnvironment.Lab;
-                if (!SecretValidityMonths.Contains(_wizardMonths)) _wizardMonths = 12;
-            }
-            else if (!CertificateValidityMonths.Contains(_wizardMonths))
-            {
-                _wizardMonths = 12;
-            }
+            if (value == AuthMode.ClientSecret) ProvisionEnvironment = ProvisioningEnvironment.Lab;
 
-            WizardPermissionsReviewed = false;
+            _wizard.SelectMode(value);
             Raise(nameof(WizardUsesCertificate));
             Raise(nameof(WizardDurations));
             Raise(nameof(WizardMonths));
             Raise(nameof(WizardSummary));
+            Raise(nameof(WizardCanProvision));
+            Raise(nameof(WizardAdministratorVerified));
+            RaiseWizardCommands();
         }
     }
 
-    public bool WizardUsesCertificate => _wizardAuthMode == AuthMode.Certificate;
+    public bool WizardUsesCertificate => _wizard.UsesCertificate;
 
     public int WizardMonths
     {
-        get => _wizardMonths;
+        get => _wizard.Months;
         set
         {
-            if (!WizardDurations.Contains(value)) return;
-            if (!SetProperty(ref _wizardMonths, value)) return;
+            if (!_wizard.SelectMonths(value)) return;
+            Raise(nameof(WizardMonths));
             Raise(nameof(WizardSummary));
         }
     }
 
     public bool WizardAdministratorVerified
     {
-        get => _wizardAdministratorVerified;
+        get => _wizard.AdministratorSignedIn;
         private set
         {
-            if (!SetProperty(ref _wizardAdministratorVerified, value)) return;
+            if (!_wizard.MarkAdministratorSignedIn(value)) return;
+            Raise(nameof(WizardAdministratorVerified));
             Raise(nameof(WizardCanProvision));
             RaiseWizardCommands();
         }
@@ -381,10 +379,11 @@ public sealed class SettingsViewModel : PageViewModel
 
     public bool WizardPermissionsReviewed
     {
-        get => _wizardPermissionsReviewed;
+        get => _wizard.PermissionsReviewed;
         set
         {
-            if (!SetProperty(ref _wizardPermissionsReviewed, value)) return;
+            if (!_wizard.ReviewPermissions(value)) return;
+            Raise(nameof(WizardPermissionsReviewed));
             Raise(nameof(WizardCanProvision));
             RaiseWizardCommands();
         }
@@ -396,10 +395,7 @@ public sealed class SettingsViewModel : PageViewModel
         private set => SetProperty(ref _wizardStatus, value);
     }
 
-    public string WizardSummary =>
-        $"{(WizardUsesCertificate ? "Certificate" : "Client secret")} authentication · {WizardMonths}-month credential · " +
-        $"{GraphPermissionManifest.Names.Count} read-only Microsoft Graph app roles assigned with admin consent" +
-        (WizardUsesCertificate ? $", {ProvisionAlgorithm} key." : ", lab environment only.");
+    public string WizardSummary => _wizard.Summary;
 
     public TenantProfile? SelectedTenant
     {
@@ -662,30 +658,28 @@ public sealed class SettingsViewModel : PageViewModel
     }
 
     /// <summary>
-    /// Step 2 of the plug-and-play flow: prove the administrator bootstrap can read the tenant
-    /// before anything is created. The bootstrap is the saved connection above, not the credential
-    /// that is about to be provisioned.
+    /// Step 2 of the plug-and-play flow: prompt a tenant administrator to sign in through the
+    /// supported Entra browser flow before anything is created. Re-validating the saved bootstrap
+    /// connection is not a sign-in, and a build that cannot open the browser prompt fails here
+    /// with a clear message instead of unlocking provisioning.
     /// </summary>
     private async Task WizardSignInAsync()
     {
         Busy = true;
         try
         {
-            var admin = BuildAuth();
-            if (string.IsNullOrWhiteSpace(admin.TenantId) || string.IsNullOrWhiteSpace(admin.ClientId))
+            if (string.IsNullOrWhiteSpace(TenantId))
             {
-                WizardAdministratorStatus = "Enter the tenant id and application (client) id of the administrator connection above first.";
+                WizardAdministratorStatus = "Enter the tenant id of the administrator connection above before signing in.";
                 return;
             }
 
-            var (ok, message) = await _verifier.VerifyAsync(admin).ConfigureAwait(true);
-            WizardAdministratorVerified = ok;
-            WizardAdministratorStatus = ok
-                ? $"{message} The administrator bootstrap for tenant {admin.TenantId} is validated."
-                : message;
-            WizardStatus = ok
-                ? "Signed in. Review the Microsoft Graph permissions in step 3, then provision."
-                : "Administrator sign-in failed. Correct the connection above and try again.";
+            var result = await _administratorSignIn.SignInAsync(TenantId.Trim()).ConfigureAwait(true);
+            WizardAdministratorVerified = result.Succeeded;
+            WizardAdministratorStatus = result.Message;
+            WizardStatus = result.Succeeded
+                ? "Signed in interactively. Review the read-only Microsoft Graph permissions in step 3, then provision."
+                : "Administrator sign-in did not complete, so provisioning stays locked.";
         }
         finally
         {
@@ -708,7 +702,6 @@ public sealed class SettingsViewModel : PageViewModel
         }
 
         var mode = WizardAuthMode;
-        var environment = mode == AuthMode.ClientSecret ? ProvisioningEnvironment.Lab : ProvisionEnvironment;
 
         Busy = true;
         try
@@ -716,22 +709,23 @@ public sealed class SettingsViewModel : PageViewModel
             var owners = ProvisionOwners
                 .Split(new[] { ';', ',', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
+            var request = _wizard.CreateRequest(new ProvisioningWizardInputs(
+                TenantId,
+                ProvisionDisplayName,
+                ProvisionAlgorithm,
+                mode == AuthMode.ClientSecret ? ProvisioningEnvironment.Lab : ProvisionEnvironment,
+                owners,
+                false,
+                ProvisionAcknowledge,
+                BuildAuth(),
+                System.Environment.UserName,
+                ProvisionApprover,
+                ProvisionApproverRole,
+                ProvisionMonths,
+                ProvisionSecretMonths));
+
             var result = await _authProvisioning.ProvisionAsync(
-                new ProvisioningRequest(
-                    TenantId.Trim(),
-                    ProvisionDisplayName.Trim(),
-                    mode,
-                    ProvisionAlgorithm,
-                    mode == AuthMode.Certificate ? WizardMonths : ProvisionMonths,
-                    mode == AuthMode.ClientSecret ? WizardMonths : ProvisionSecretMonths,
-                    environment,
-                    owners,
-                    false,
-                    ProvisionAcknowledge,
-                    BuildAuth(),
-                    System.Environment.UserName,
-                    ProvisionApprover.Trim(),
-                    ProvisionApproverRole),
+                request,
                 new ProvisioningAuthorization(SelectedEnvironment, _settings.Disclaimer, _productionConfirmation))
                 .ConfigureAwait(true);
 

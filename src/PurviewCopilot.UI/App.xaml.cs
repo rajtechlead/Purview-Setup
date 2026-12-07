@@ -57,7 +57,7 @@ public partial class App : System.Windows.Application
                 new AuditInsightsViewModel(new Application.Analytics.AuditInsightsWorkspace(services.Store, services.Clock)),
                 new ReportsViewModel(services.Workspace),
                 new AiAssistantViewModel(services.Copilot, services.Workspace, services.Usage, services.Store),
-                new SettingsViewModel(services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store, services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester),
+                new SettingsViewModel(services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store, services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester, services.AdministratorSignIn),
                 new OnboardingViewModel(services.Workspace, services.Store),
                 new HelpViewModel(),
                 new AboutViewModel()
