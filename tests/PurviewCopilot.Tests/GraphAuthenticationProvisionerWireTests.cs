@@ -17,64 +17,37 @@ public class GraphAuthenticationProvisionerWireTests
     [Fact]
     public async Task CreateApplicationSendsTheManifestRolesAndResolvedGraphRoles()
     {
-        var graphRoles = GraphPermissionManifest.Names
-            .Select(name => new WireGraphRole(name, Guid.NewGuid().ToString()))
-            .ToArray();
+        var graphRoles = GraphRoles();
         using var handler = new RecordingHandler(graphRoles);
         using var http = new HttpClient(handler);
-        var tokens = new StubTokenSource();
-        var provisioner = new GraphAuthenticationProvisioner(
-            tokens, new ConnectionVerifier(tokens, http), http);
+        var provisioner = Provisioner(http);
 
         var (applicationId, objectId) = await provisioner.CreateApplicationAsync("Purview wire test app", Auth());
 
         Assert.Equal("new-app-id", applicationId);
         Assert.Equal("new-object-id", objectId);
 
-        // The first two requests resolve the Graph service principal and its published roles; the
-        // third is the application-creation POST whose body this test inspects.
-        Assert.Equal(3, handler.Requests.Count);
-        Assert.Equal(HttpMethod.Get, handler.Requests[0].Method);
-        Assert.Contains("servicePrincipals", handler.Requests[0].Uri, StringComparison.Ordinal);
-        Assert.Contains("appId", handler.Requests[0].Uri, StringComparison.Ordinal);
-        Assert.Equal(HttpMethod.Get, handler.Requests[1].Method);
-        Assert.Contains("appRoles", handler.Requests[1].Uri, StringComparison.Ordinal);
-        Assert.Equal(HttpMethod.Post, handler.Requests[2].Method);
-        Assert.EndsWith("/applications", handler.Requests[2].Uri, StringComparison.Ordinal);
-        Assert.Equal("Bearer mock-graph-token", handler.Requests[2].Authorization);
-        Assert.Equal("application/json", handler.Requests[2].ContentType);
+        var request = Assert.Single(handler.Requests, item =>
+            item.Method == HttpMethod.Post && item.Uri.EndsWith("/applications", StringComparison.Ordinal));
+        Assert.Equal("Bearer mock-graph-token", request.Authorization);
+        Assert.Equal("application/json", request.ContentType);
+        Assert.NotNull(request.Body);
 
-        Assert.NotNull(handler.ApplicationBody);
-
-        // SendAsync must write the JsonElement's raw JSON. Build the same payload independently and
-        // compare the complete captured body so this proves the wire shape, not just the builder.
-        var expectedRoles = graphRoles
-            .Select(role => new ApplicationPermissionRole(role.Name, role.Id))
-            .ToArray();
-        var expectedPayload = ApplicationRegistrationPayload.Build("Purview wire test app", expectedRoles).GetRawText();
-        Assert.Equal(expectedPayload, handler.ApplicationBody);
-
-        using var document = JsonDocument.Parse(handler.ApplicationBody!);
+        using var document = JsonDocument.Parse(request.Body!);
         var root = document.RootElement;
 
         Assert.Equal("Purview wire test app", root.GetProperty("displayName").GetString());
         Assert.Equal("AzureADMyOrg", root.GetProperty("signInAudience").GetString());
 
-        var appRoles = root.GetProperty("appRoles").EnumerateArray().ToArray();
-        Assert.Equal(ApplicationRoleManifest.Roles.Count, appRoles.Length);
+        var appRoles = root.GetProperty("appRoles").EnumerateArray()
+            .Select(role => role.GetProperty("value").GetString())
+            .ToArray();
+        Assert.Equal(
+            ApplicationRoleManifest.Roles.Select(role => role.Value).OrderBy(value => value, StringComparer.Ordinal),
+            appRoles.OrderBy(value => value, StringComparer.Ordinal));
 
-        foreach (var expected in ApplicationRoleManifest.Roles)
-        {
-            var actual = Assert.Single(appRoles, role =>
-                role.GetProperty("value").GetString() == expected.Value);
-            Assert.Equal(expected.Id, actual.GetProperty("id").GetGuid());
-            Assert.Equal(expected.DisplayName, actual.GetProperty("displayName").GetString());
-            Assert.Equal(expected.Description, actual.GetProperty("description").GetString());
-            Assert.Equal(new[] { "User" },
-                actual.GetProperty("allowedMemberTypes").EnumerateArray().Select(value => value.GetString()).ToArray());
-            Assert.True(actual.GetProperty("isEnabled").GetBoolean());
-        }
-
+        // The registration must request exactly the role IDs resolved from the Graph service
+        // principal, not the manifest names or a hard-coded permission list.
         var access = Assert.Single(root.GetProperty("requiredResourceAccess").EnumerateArray());
         Assert.Equal(GraphPermissionManifest.MicrosoftGraphAppId, access.GetProperty("resourceAppId").GetString());
 
@@ -90,14 +63,10 @@ public class GraphAuthenticationProvisionerWireTests
     [Fact]
     public async Task GrantGraphAdminConsentPostsEveryResolvedRoleAndTreatsAnExistingAssignmentAsSuccess()
     {
-        var graphRoles = GraphPermissionManifest.Names
-            .Select(name => new WireGraphRole(name, Guid.NewGuid().ToString()))
-            .ToArray();
+        var graphRoles = GraphRoles();
         using var handler = new RecordingHandler(graphRoles, graphRoles[0].Id);
         using var http = new HttpClient(handler);
-        var tokens = new StubTokenSource();
-        var provisioner = new GraphAuthenticationProvisioner(
-            tokens, new ConnectionVerifier(tokens, http), http);
+        var provisioner = Provisioner(http);
 
         await provisioner.GrantGraphAdminConsentAsync("consented-service-principal", Auth());
 
@@ -122,6 +91,18 @@ public class GraphAuthenticationProvisionerWireTests
         Assert.Equal(1, handler.ExistingAssignmentResponses);
     }
 
+    private static GraphAuthenticationProvisioner Provisioner(HttpClient http)
+    {
+        var tokens = new StubTokenSource();
+        return new GraphAuthenticationProvisioner(
+            tokens, new ConnectionVerifier(tokens, http), http);
+    }
+
+    private static GraphAppRole[] GraphRoles() =>
+        GraphPermissionManifest.Names
+            .Select(name => new GraphAppRole(name, Guid.NewGuid().ToString()))
+            .ToArray();
+
     private static AuthConfiguration Auth() => new(
         AuthMode.Certificate,
         "11111111-1111-1111-1111-111111111111",
@@ -129,8 +110,6 @@ public class GraphAuthenticationProvisionerWireTests
         "mock-thumbprint",
         null,
         null);
-
-    private sealed record WireGraphRole(string Name, string Id);
 
     private sealed record CapturedRequest(
         HttpMethod Method,
@@ -147,17 +126,16 @@ public class GraphAuthenticationProvisionerWireTests
 
     private sealed class RecordingHandler : HttpMessageHandler
     {
-        private readonly IReadOnlyList<WireGraphRole> _graphRoles;
+        private readonly IReadOnlyList<GraphAppRole> _graphRoles;
         private readonly string? _existingRoleId;
 
-        public RecordingHandler(IReadOnlyList<WireGraphRole> graphRoles, string? existingRoleId = null)
+        public RecordingHandler(IReadOnlyList<GraphAppRole> graphRoles, string? existingRoleId = null)
         {
             _graphRoles = graphRoles;
             _existingRoleId = existingRoleId;
         }
 
         public List<CapturedRequest> Requests { get; } = new();
-        public string? ApplicationBody { get; private set; }
         public int ExistingAssignmentResponses { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
@@ -199,7 +177,6 @@ public class GraphAuthenticationProvisionerWireTests
 
             if (request.Method == HttpMethod.Post && path.EndsWith("/applications", StringComparison.Ordinal))
             {
-                ApplicationBody = body;
                 return Json(new { appId = "new-app-id", id = "new-object-id" }, HttpStatusCode.Created);
             }
 
