@@ -65,6 +65,18 @@ tracks their answer.
    refused, written to the audit log as `ApprovalStageRefused`, and the message names the roles the
    current stage needs. The link keeps working, so the same person can decide when the plan reaches
    their stage — a business owner cannot satisfy the security gate.
+
+   A plan with no approval request yet, a request that was never submitted or has expired, a plan that
+   changed after approval started and an attempt to approve your own request are refused the same
+   way: nothing is stored, so the approver keeps their one decision, and the refusal is audited as
+   `ApprovalDecisionRefused`.
+
+   The **Invited approvers** list shows the stage each role decides. Under **Approval stages covered**
+   the page names the stages that the accepted or verified approvers cover. When no one covers
+   security, compliance or CAB, the page shows a warning that names the role to invite. The same
+   warning is added to the result of **Send approval request**, so an uncovered stage does not stall
+   a plan without notice. The **Deployment** page shows the same coverage and warning above its
+   approval buttons, so the gap is visible where the plan is applied.
 3. The invited user follows the link (or you paste the token under **Accept invitation**) and then
    **Verify** checks the tenant directory: the account must still exist, be enabled and match the
    invited UPN.

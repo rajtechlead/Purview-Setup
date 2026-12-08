@@ -100,6 +100,37 @@ public enum ApprovalStage
     Cab
 }
 
+/// <summary>
+/// Which approval stage an invited approver's role decides. A role decides one stage: a business
+/// owner belongs to CAB, so their approval cannot satisfy the security gate. The roles are the
+/// recommended approver roles from SeparationOfDuties, mapped so each stage has at least one owner.
+/// </summary>
+public static class ApprovalRoleStage
+{
+    private static readonly Dictionary<string, ApprovalStage> ByRole = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Risk Officer"] = ApprovalStage.Security,
+        ["Compliance Officer"] = ApprovalStage.Compliance,
+        ["Change Manager"] = ApprovalStage.Cab,
+        ["CAB Member"] = ApprovalStage.Cab,
+        ["Governance Officer"] = ApprovalStage.Cab,
+        ["Business Owner"] = ApprovalStage.Cab
+    };
+
+    /// <summary>The stage this role decides, or null when the role is not an approver role.</summary>
+    public static ApprovalStage? For(string? role) =>
+        string.IsNullOrWhiteSpace(role) ? null : ByRole.GetValueOrDefault(role.Trim());
+
+    public static IReadOnlyList<string> RolesFor(ApprovalStage stage) =>
+        ByRole.Where(pair => pair.Value == stage).Select(pair => pair.Key).ToArray();
+
+    /// <summary>The stage as the page, the mail and the audit log write it.</summary>
+    public static string Label(ApprovalStage stage) => stage == ApprovalStage.Cab ? "CAB" : stage.ToString();
+
+    /// <summary>The roles that may decide a stage, in words a mail recipient and an operator can read.</summary>
+    public static string Describe(ApprovalStage stage) => string.Join(", ", RolesFor(stage));
+}
+
 public enum ApprovalDecision
 {
     Approve = 0,

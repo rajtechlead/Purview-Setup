@@ -66,6 +66,13 @@
                 <TextBlock Text="Invited approvers" Style="{StaticResource SectionHeader}" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Text="An approver moves from invited to accepted when they use the invitation link, and to verified when the tenant directory confirms the account is still enabled. Only accepted or verified approvers receive approval requests." />
+                <TextBlock Text="Approval stages covered" Style="{StaticResource SectionHeader}" FontSize="13" Margin="0,0,0,4" />
+                <TextBlock Text="{Binding StageCoverageSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <Border Background="#1AF5B041" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
+                        CornerRadius="6" Padding="10" Margin="0,0,0,8"
+                        Visibility="{Binding HasStageGap, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding StageCoverageWarning}" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" />
+                </Border>
                 <ItemsControl ItemsSource="{Binding Invitations}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -73,14 +80,17 @@
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="180" />
-                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="170" />
+                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="110" />
                                         <ColumnDefinition Width="90" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" Text="{Binding Upn, Mode=OneWay}" FontSize="13" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="1" Text="{Binding Role, Mode=OneWay}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                                    <TextBlock Grid.Column="2" Text="{Binding Status, Mode=OneWay}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="3" Content="Verify" Command="{Binding DataContext.VerifyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    <TextBlock Grid.Column="2" Text="{Binding Stage, Mode=OneWay}" Style="{StaticResource Muted}" VerticalAlignment="Center"
+                                               ToolTip="The approval stage this role decides. A decision counts only while the plan is on that stage." />
+                                    <TextBlock Grid.Column="3" Text="{Binding Status, Mode=OneWay}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="4" Content="Verify" Command="{Binding DataContext.VerifyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                             CommandParameter="{Binding}" />
                                 </Grid>
                             </Border>

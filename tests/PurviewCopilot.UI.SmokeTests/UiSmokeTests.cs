@@ -831,7 +831,8 @@ public class UiSmokeTests
         {
             var viewModel = new DeploymentViewModel(
                 services.Workspace, services.Store, services.Clock, new ModuleRegistry(),
-                services.Phased, services.LiveExecutor, services.ObjectBackups, services.Verifier);
+                services.Phased, services.LiveExecutor, services.ObjectBackups, services.Verifier,
+                sharedSession: null, approvers: services.Store);
             var view = new DeploymentView { DataContext = viewModel };
             Render(view);
 

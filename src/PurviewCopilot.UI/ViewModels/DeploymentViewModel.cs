@@ -52,6 +52,7 @@ public sealed class DeploymentViewModel : PageViewModel
     private readonly ObjectBackupService _objectBackups;
     private readonly ConnectionVerifier _verifier;
     private readonly ISharedSession? _sharedSession;
+    private readonly IApproverStore? _approvers;
     private SharedPlanView? _sharedPlan;
     private SharedApprovalView? _sharedApproval;
     private string _sharedStatus = "Not published to a shared service.";
@@ -77,6 +78,9 @@ public sealed class DeploymentViewModel : PageViewModel
     private CancellationTokenSource? _planBuild;
     private bool _brownfieldVisible;
     private string _brownfieldSummary = string.Empty;
+    private string _stageCoverageSummary = "Approver coverage is not available on this page.";
+    private string _stageCoverageWarning = string.Empty;
+    private bool _hasStageGap;
 
     public DeploymentViewModel(
         GovernanceWorkspace workspace,
@@ -87,7 +91,8 @@ public sealed class DeploymentViewModel : PageViewModel
         ILiveDeploymentExecutor liveExecutor,
         ObjectBackupService objectBackups,
         ConnectionVerifier verifier,
-        ISharedSession? sharedSession = null)
+        ISharedSession? sharedSession = null,
+        IApproverStore? approvers = null)
     {
         _workspace = workspace;
         _settings = settings;
@@ -98,6 +103,7 @@ public sealed class DeploymentViewModel : PageViewModel
         _objectBackups = objectBackups;
         _verifier = verifier;
         _sharedSession = sharedSession;
+        _approvers = approvers;
         BackupObjectsCommand = new AsyncRelayCommand(BackupObjectsAsync, () => !Busy && Plan is not null);
 
         PreparePhaseCommand = new AsyncRelayCommand(PreparePhaseAsync, () => !Busy && Plan is not null);
@@ -227,6 +233,28 @@ public sealed class DeploymentViewModel : PageViewModel
     public SharedApprovalView? SharedApproval { get => _sharedApproval; private set => SetProperty(ref _sharedApproval, value); }
     public string SharedStatus { get => _sharedStatus; private set => SetProperty(ref _sharedStatus, value); }
 
+    /// <summary>
+    /// The same uncovered-stage warning the Approvers page shows. A plan stops at a stage that no
+    /// accepted approver covers, so the gap is visible before the plan is applied or mailed.
+    /// </summary>
+    public string StageCoverageSummary
+    {
+        get => _stageCoverageSummary;
+        private set => SetProperty(ref _stageCoverageSummary, value);
+    }
+
+    public string StageCoverageWarning
+    {
+        get => _stageCoverageWarning;
+        private set => SetProperty(ref _stageCoverageWarning, value);
+    }
+
+    public bool HasStageGap
+    {
+        get => _hasStageGap;
+        private set => SetProperty(ref _hasStageGap, value);
+    }
+
     public ICommand PreparePhaseCommand { get; }
     public ICommand ApprovePhaseCommand { get; }
     public ICommand ExecutePhaseCommand { get; }
@@ -262,6 +290,7 @@ public sealed class DeploymentViewModel : PageViewModel
             // intact instead of a half-rebuilt page.
             var settings = await _settings.LoadAsync().ConfigureAwait(true);
             await _workspace.LoadTenantProfilesAsync().ConfigureAwait(true);
+            await RefreshStageCoverageAsync(settings).ConfigureAwait(true);
 
             var assessment = _workspace.Assessment;
             Candidates.Clear();
@@ -290,6 +319,40 @@ public sealed class DeploymentViewModel : PageViewModel
             // Always release the guard: a failed load must not disable automatic plan building
             // for the rest of the session.
             _refreshing = false;
+        }
+    }
+
+    private async Task RefreshStageCoverageAsync(AppSettings settings)
+    {
+        if (_approvers is null)
+        {
+            StageCoverageSummary = "Approver coverage is not available on this page.";
+            StageCoverageWarning = string.Empty;
+            HasStageGap = false;
+            return;
+        }
+
+        var tenantId = _workspace.Tenant?.TenantId ?? settings.Auth.TenantId;
+
+        try
+        {
+            var invitations = string.IsNullOrWhiteSpace(tenantId)
+                ? Array.Empty<ApproverInvitation>()
+                : await _approvers.ListInvitationsAsync(tenantId).ConfigureAwait(true);
+
+            var coverage = StageCoverage.Of(invitations
+                .Where(i => i.Status is ApproverStatus.Accepted or ApproverStatus.Verified)
+                .Select(i => i.Role));
+
+            StageCoverageSummary = coverage.Summary;
+            StageCoverageWarning = coverage.Warning;
+            HasStageGap = !coverage.IsComplete;
+        }
+        catch (Exception ex)
+        {
+            StageCoverageSummary = $"Approver coverage could not be read: {ex.Message}";
+            StageCoverageWarning = string.Empty;
+            HasStageGap = false;
         }
     }
 

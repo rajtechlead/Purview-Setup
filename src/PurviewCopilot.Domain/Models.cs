@@ -135,7 +135,11 @@ public sealed record ApproverInvitation(
     string TokenHash,
     DateTimeOffset InvitedUtc,
     DateTimeOffset? AcceptedUtc = null,
-    DateTimeOffset? VerifiedUtc = null);
+    DateTimeOffset? VerifiedUtc = null)
+{
+    /// <summary>The approval stage this approver's role decides, as the page writes it.</summary>
+    public string Stage => ApprovalRoleStage.For(Role) is { } stage ? ApprovalRoleStage.Label(stage) : "no stage";
+}
 
 /// <summary>An approver's decision on one plan, recorded from a mail link, a mail reply or the app.</summary>
 public sealed record ApproverDecisionRecord(

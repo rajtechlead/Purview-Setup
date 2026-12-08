@@ -1,7 +1,33 @@
 # Next session checkpoint
 
-**Date:** 2026-12-06. **Branch:** `main`. **Baseline:** `1ca89cd`; latest recorded run `1f93ad0`.
-**State:** buildable, tests green; all work below is committed.
+**Date:** 2026-12-08. **Branch:** `main`. **Baseline:** the commit below this session's push.
+**State:** buildable, tests green; 676 total / 672 pass / 4 Windows-only skipped.
+
+## Next session starts here — the December 2026 master prompt
+
+The owner attached `Guided_Purview_Setup_Completion_Prompt_Dec2026.md` as the work order. Its
+baseline (`b2a6bea`) is older than the current `main`, so fetch latest HEAD first and recheck every
+claim with evidence. The audit started in
+[`docs/project/trackers/08-master-prompt-audit.md`](docs/project/trackers/08-master-prompt-audit.md);
+work it in the prompt's order: audit, plan, implement, verify, reconcile, report.
+
+1. **Reclassify the requirement statuses.** 160 requirements still use `Unsupported`/`Blocked`/`Partial`.
+   Apply the prompt's vocabulary (`Tested-Local`, `Tested-Contract`, `Simulated`, `Guided-Manual`,
+   `Implemented-Pending-Owner-Validation`, `Not-in-scope-by-owner-decision`) and give each row an
+   owner-run path. Start with the 9 Unsupported and 1 Blocked rows; keep MSI, portable, auto-updater
+   and mandatory Authenticode as owner exclusions.
+2. **Owner-run paths for the named gaps.** DSC-15/16, AIA-02, IDN-01, IDN-02/03, SRV-07, DSC-11,
+   DEP-03, ARC-05 and INS-07 each need a runbook step or a tested local alternative, not a block.
+3. **Fabric/OneLake transition assessment.** New in-scope work: inventory outcomes, map them to
+   verified Fabric capabilities, and report gaps, licensing and sequencing. Check Microsoft Learn
+   first; do not claim parity or automate migration.
+4. **Lifecycle alignment.** DSPM classic retirement (end of Jan 2027), Defender for Cloud Apps file
+   policies (6 Jan 2027), Data Governance retirement (12 Nov 2027, existing accounts only) and the
+   non-Microsoft connected-app preview must be described with source URL, date checked and status.
+5. **Remaining audits.** PowerShell invocation, SQLite lifetime and key lifecycle, composition-root
+   lifetimes, dependency vulnerabilities and secret redaction. The mailed-approval audit is done.
+
+Do not enable Actions, dispatch workflows, publish releases or attempt Windows/QEMU here.
 
 **GitHub Actions policy:** every workflow in `.github/workflows` (`ci`, `codeql`,
 `cleanup-actions-runs`, `ui-smoke`) must remain manually disabled. Do not enable Actions or any
@@ -83,7 +109,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 674 tests / 670 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 676 tests / 672 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -556,8 +582,56 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
 - **Store race audit.** Only the settings store can change active state; its desktop writes are
   single-writer and gated by `Busy`, while backups are tenant-scoped and the audit log is
   append-only, so no further guard was added.
-- **Tests:** 674 total / 670 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
+- **Tests:** 675 total / 671 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — the warning reaches the Deployment page, and the stage map has one home
+
+- **The uncovered-stage warning is on the Deployment page.** `DeploymentViewModel` now takes an
+  optional `IApproverStore`, reads the accepted or verified approvers for the active tenant and shows
+  the same coverage line and warning above the approval buttons. The gap is visible where the plan is
+  applied, before the request is mailed. The app passes the SQLite store; a page without a store (a
+  test) says coverage is not available instead of warning wrongly.
+- **One stage map, no row wrapper.** The role-to-stage map moved to `Domain.ApprovalRoleStage`, so
+  `ApproverInvitation.Stage` is a plain property and the extra `ApproverSlot` record and its duplicate
+  collection are gone. `ApprovalRolePolicy` is deleted: `ApprovalRoleStage` owns `For`, `RolesFor`,
+  `Label` and `Describe`, and `StageCoverage.Of(roles)` builds the coverage. One name, one map, one
+  list.
+- **Tests:** `DeploymentWarnsAboutAStageThatNoAcceptedApproverCovers` covers invited-only, CAB-only and
+  complete coverage; 676 total / 672 pass / 4 skipped. The Deployment page banner itself has not been
+  rendered on this host.
+
+## 8 December 2026 — the role-to-stage change reviewed: one refusal path, one stage name
+
+- **One refusal path.** `ApproverWorkflow.RecordDecisionAsync` used to store the decision and then
+  apply it, so a plan with no submitted request, an expired request, a changed plan or a
+  self-approval left a stored decision that never counted — and because a decision is stored once per
+  approver per plan, that approver was then locked out of the resubmitted request. The workflow now
+  dry-runs `ApprovalWorkflow.Decide` before it writes anything. Every case the workflow refuses is
+  refused before the decision is stored, audited as `ApprovalDecisionRefused`, and the link keeps
+  working. `ApplyToApprovalAsync` is gone; the save and its audit sit in the same method.
+- **Stage names agree.** The refusal message and the approval mail printed the enum name `Cab`; both
+  now use `StageCoverage.Label`, so the page, the mail and the docs say `CAB`, `Security` and
+  `Compliance`. The mail line also says the decision counts only while the plan is on that stage.
+- **Mapping re-checked.** All six recommended approver roles are mapped (risk officer → security,
+  compliance officer → compliance, change manager, CAB member, governance officer and business
+  owner → CAB), so no inviteable role is left without a stage.
+- **Tests:** `ADecisionTheApprovalWorkflowCannotUseIsRefusedAndNotStored` replaces the old test that
+  expected a kept decision, and the mail test now requires the CAB stage line; 12 approver facts;
+  675 total / 671 pass / 4 skipped.
+
+## 8 December 2026 — the Approvers page shows which stage each approver covers and warns about a gap
+
+- **Stage coverage is visible on the page.** Each row of **Invited approvers** now shows the stage the
+  approver's role decides (Security, Compliance or CAB). Under **Approval stages covered** the page
+  lists the stages the accepted or verified approvers cover, with the roles behind each.
+- **An uncovered stage is a warning, not a surprise.** `ApprovalRolePolicy.Coverage` returns the
+  covered and missing stages. When nobody covers security, compliance or CAB the page shows a warning
+  that names the stage and the roles to invite, and **Send approval request** adds the same warning to
+  its result. `StageCoverageShowsEachAcceptedApproversStageAndWarnsAboutTheGaps` covers no approvers,
+  a CAB-only set and a complete set.
+- **Tests:** 12 approver facts (1 new); 675 total / 671 pass / 4 skipped. The warning banner itself is
+  a WPF layout change that has not been rendered on this host.
 
 ## 8 December 2026 — approvals follow their stage, the upgrade step is tightened, and Approvers is smoke-tested
 
@@ -580,7 +654,7 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   mails an invitation to a recording mailbox, accepts it with the token taken from that mail,
   verifies the approver, checks that sending is unavailable with no plan, and reads an empty inbox.
   Windows-only: it compiles here and is unrun.
-- **Tests:** 11 approver facts (1 new) and the 17th smoke test; 674 total / 670 pass / 4 skipped;
+- **Tests:** 11 approver facts (1 new) and the 17th smoke test; 675 total / 671 pass / 4 skipped;
   solution and smoke projects build clean.
 
 ## 8 December 2026 — the interactive bootstrap asks for what it needs, and a theme can never crash start-up
@@ -621,8 +695,8 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   applied to the plan's current `ApprovalStage` through `ApprovalWorkflow.Decide`, under the quorum
   saved in settings and the plan-hash binding: nothing, one approval or the whole Security →
   Compliance → CAB chain, whichever the quorum allows. A plan with no submitted approval, an
-  expired request, a changed plan or self-approval leaves the plan alone, records
-  `ApprovalStageRefused` and says so in the result instead of failing the decision.
+  expired request, a changed plan or self-approval now leaves the plan alone, stores no decision,
+  records `ApprovalDecisionRefused` and says so in the result (see the review above).
 - **One copy of the discovery warnings.** `pgc snapshot` now omits `warnings` from `facts`, so the
   envelope's `warnings`/`warningCount` is the only copy and the runbook's fact matrix and every
   SDK-versus-REST diff compare it once. The export test asserts the key is absent from the facts.

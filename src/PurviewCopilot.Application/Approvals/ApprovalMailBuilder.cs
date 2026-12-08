@@ -187,9 +187,10 @@ public static class ApprovalMailBuilder
     /// the security gate: a decision counts only while the plan is on that role's stage.
     /// </summary>
     private static string StageLine(ApproverInvitation recipient, string organisation) =>
-        ApprovalRolePolicy.StageFor(recipient.Role) is { } stage
-            ? $"{organisation} asks you, as {recipient.Role}, to decide the {stage} stage of this change. " +
-              $"A decision counts at that stage; at any other stage it is refused and the link keeps working."
+        ApprovalRoleStage.For(recipient.Role) is { } stage
+            ? $"{organisation} asks you, as {recipient.Role}, to decide the {ApprovalRoleStage.Label(stage)} stage " +
+              "of this change. A decision counts only while the plan is on that stage; at any other stage it " +
+              "is refused and the link keeps working, so you can decide when the plan reaches your stage."
             : $"{organisation} asks you, as {recipient.Role}, to approve or deny this change.";
 
     private static string HtmlList(string title, IReadOnlyList<string> items) =>

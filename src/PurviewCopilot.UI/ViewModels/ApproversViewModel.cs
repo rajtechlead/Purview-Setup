@@ -139,6 +139,18 @@ public sealed class ApproversViewModel : PageViewModel
     public IReadOnlyList<ApproverInvitation> VerifiedApprovers =>
         Invitations.Where(i => i.Status is ApproverStatus.Verified or ApproverStatus.Accepted).ToArray();
 
+    /// <summary>
+    /// Which stages the accepted approvers cover. A stage with no accepted approver stalls the plan
+    /// there, so the page shows the gap instead of letting it surface at the approval slide.
+    /// </summary>
+    public StageCoverage Coverage => StageCoverage.Of(VerifiedApprovers.Select(a => a.Role));
+
+    public string StageCoverageSummary => Coverage.Summary;
+
+    public string StageCoverageWarning => Coverage.Warning;
+
+    public bool HasStageGap => !Coverage.IsComplete;
+
     public string RecipientSummary =>
         VerifiedApprovers.Count == 0
             ? "No accepted approver yet: invite a user, then have them accept and verify the invitation."
@@ -228,6 +240,9 @@ public sealed class ApproversViewModel : PageViewModel
         Raise(nameof(TenantLabel));
         Raise(nameof(PlanSummary));
         Raise(nameof(RecipientSummary));
+        Raise(nameof(StageCoverageSummary));
+        Raise(nameof(StageCoverageWarning));
+        Raise(nameof(HasStageGap));
         Raise(nameof(DecisionSummary));
         RaiseCommandStates();
     }
@@ -380,7 +395,9 @@ public sealed class ApproversViewModel : PageViewModel
             }
 
             await _workflow.RecordRequestSentAsync(_plan, planHash, recipients, Environment.UserName).ConfigureAwait(true);
-            StatusMessage = $"Approval request mailed to {messages.Count} approver(s). Plan {_plan.Id}, hash {planHash[..12]}.";
+            var gap = Coverage.Warning;
+            StatusMessage = $"Approval request mailed to {messages.Count} approver(s). Plan {_plan.Id}, hash {planHash[..12]}." +
+                            (gap.Length == 0 ? string.Empty : $" {gap}");
         }
         catch (Exception ex)
         {

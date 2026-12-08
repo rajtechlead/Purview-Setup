@@ -136,6 +136,8 @@ public class ApproverWorkflowTests
         Assert.Contains("decision=deny", message.TextBody, StringComparison.Ordinal);
         Assert.Contains("decision=approve", message.HtmlBody, StringComparison.Ordinal);
         Assert.Contains("reply to this message with approved or denied", message.TextBody, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("decide the CAB stage", message.TextBody, StringComparison.Ordinal);
+        Assert.Contains("decide the CAB stage", message.HtmlBody, StringComparison.Ordinal);
 
         var attachment = Assert.Single(message.Attachments);
         Assert.Equal($"plan-{plan.Id:N}.json", attachment.FileName);
@@ -225,7 +227,7 @@ public class ApproverWorkflowTests
             Invitation("owner@contoso.com", "Business Owner"), plan, hash, ApprovalDecision.Approve,
             "link", "fine", "owner@contoso.com");
         Assert.False(owner.Succeeded);
-        Assert.Contains("decides the Cab stage", owner.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("decides the CAB stage", owner.Message, StringComparison.Ordinal);
         Assert.Contains("Security", owner.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Risk Officer", owner.Message, StringComparison.Ordinal);
         Assert.Equal(ApprovalState.PendingSecurity, (await approvals.GetByPlanAsync(plan.Id))!.State);
@@ -307,34 +309,50 @@ public class ApproverWorkflowTests
     }
 
     [Fact]
-    public async Task APlanWithoutAPendingApprovalKeepsTheDecisionAndSaysSo()
+    public async Task ADecisionTheApprovalWorkflowCannotUseIsRefusedAndNotStored()
     {
         var approvals = new MemoryApprovalStore();
-        var workflow = new ApproverWorkflow(new MemoryApproverStore(), new RecordingAudit(), new TestClock(), approvals);
+        var audit = new RecordingAudit();
+        var workflow = new ApproverWorkflow(new MemoryApproverStore(), audit, new TestClock(), approvals);
         var plan = Plan();
         var hash = ChangePlanHasher.Compute(plan);
 
+        // No approval request yet: the link keeps working, so the one decision is not spent on a
+        // click that could never count.
         var noRequest = await workflow.RecordDecisionAsync(
             Invitation("first@contoso.com"), plan, hash, ApprovalDecision.Approve, "link", string.Empty, "first@contoso.com");
-        Assert.True(noRequest.Succeeded);
+        Assert.False(noRequest.Succeeded);
         Assert.Contains("no approval request", noRequest.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(await workflow.DecisionsAsync(Tenant));
 
         // Submitted against a different plan state, so the workflow refuses to count it.
         await approvals.SaveAsync(ApprovalWorkflow.Submit(
             ApprovalWorkflow.Start(plan.Id, new TestClock()), "requester@contoso.com", new TestClock(), "stale-hash"));
         var changed = await workflow.RecordDecisionAsync(
             Invitation("second@contoso.com", "Risk Officer"), plan, hash, ApprovalDecision.Reject, "reply", "no", "second@contoso.com");
-        Assert.True(changed.Succeeded);
-        Assert.Contains("did not change", changed.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.False(changed.Succeeded);
+        Assert.Contains("changed", changed.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(ApprovalState.PendingSecurity, (await approvals.GetByPlanAsync(plan.Id))!.State);
+        Assert.Contains(audit.Entries, e => e.Action == "ApprovalDecisionRefused");
+        Assert.Empty(await workflow.DecisionsAsync(Tenant));
 
         var denied = Plan();
+        var deniedHash = ChangePlanHasher.Compute(denied);
         await approvals.SaveAsync(ApprovalWorkflow.Submit(
-            ApprovalWorkflow.Start(denied.Id, new TestClock()), "requester@contoso.com", new TestClock(), ChangePlanHasher.Compute(denied)));
-        await workflow.RecordDecisionAsync(
-            Invitation("third@contoso.com", "Risk Officer"), denied, ChangePlanHasher.Compute(denied), ApprovalDecision.Reject,
+            ApprovalWorkflow.Start(denied.Id, new TestClock()), "requester@contoso.com", new TestClock(), deniedHash));
+        var rejected = await workflow.RecordDecisionAsync(
+            Invitation("third@contoso.com", "Risk Officer"), denied, deniedHash, ApprovalDecision.Reject,
             "link", "too risky", "third@contoso.com");
+        Assert.True(rejected.Succeeded, rejected.Message);
         Assert.Equal(ApprovalState.Rejected, (await approvals.GetByPlanAsync(denied.Id))!.State);
+
+        // A rejected plan takes no further decisions, and the late click is not stored either.
+        var late = await workflow.RecordDecisionAsync(
+            Invitation("fourth@contoso.com", "Risk Officer"), denied, deniedHash, ApprovalDecision.Approve,
+            "link", string.Empty, "fourth@contoso.com");
+        Assert.False(late.Succeeded);
+        Assert.Contains("final", late.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Single(await workflow.DecisionsAsync(Tenant));
     }
 
     [Fact]
@@ -387,6 +405,39 @@ public class ApproverWorkflowTests
         {
             Directory.Delete(directory, recursive: true);
         }
+    }
+
+    [Fact]
+    public void StageCoverageShowsEachAcceptedApproversStageAndWarnsAboutTheGaps()
+    {
+        // Nobody accepted yet: every stage is a gap, so a plan would stall at security.
+        var none = StageCoverage.Of(Array.Empty<string>());
+        Assert.False(none.IsComplete);
+        Assert.Equal(ApprovalWorkflow.StageOrder, none.Missing);
+        Assert.Equal("No accepted approver covers a stage yet.", none.Summary);
+        foreach (var stage in ApprovalWorkflow.StageOrder)
+        {
+            Assert.Contains(ApprovalRoleStage.Label(stage), none.Warning, StringComparison.Ordinal);
+        }
+
+        // CAB-only approvers cover the last stage and leave the two before it open.
+        var cabOnly = StageCoverage.Of(new[] { "Change Manager", "CAB Member" });
+        Assert.False(cabOnly.IsComplete);
+        Assert.Equal(new[] { ApprovalStage.Cab }, cabOnly.Covered);
+        Assert.Equal(new[] { ApprovalStage.Security, ApprovalStage.Compliance }, cabOnly.Missing);
+        Assert.Contains("Security", cabOnly.Warning, StringComparison.Ordinal);
+        Assert.Contains("Risk Officer", cabOnly.Warning, StringComparison.Ordinal);
+        Assert.Contains("Compliance Officer", cabOnly.Warning, StringComparison.Ordinal);
+        Assert.Contains("CAB (Change Manager, CAB Member, Governance Officer, Business Owner)",
+            cabOnly.Summary, StringComparison.Ordinal);
+
+        // One approver per stage closes the gap and drops the warning.
+        var complete = StageCoverage.Of(
+            new[] { "Risk Officer", "Compliance Officer", "Business Owner" });
+        Assert.True(complete.IsComplete);
+        Assert.Equal(ApprovalWorkflow.StageOrder, complete.Covered);
+        Assert.Equal(string.Empty, complete.Warning);
+        Assert.Contains("Security (Risk Officer)", complete.Summary, StringComparison.Ordinal);
     }
 
     private static ApproverWorkflow Workflow(TestClock? clock = null, RecordingAudit? audit = null) =>

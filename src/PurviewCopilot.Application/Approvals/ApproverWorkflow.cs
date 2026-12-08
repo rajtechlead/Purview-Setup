@@ -224,29 +224,84 @@ public sealed class ApproverWorkflow
             return ApproverDecisionResult.Failed($"{invitation.Upn} has already decided this plan.");
         }
 
-        // A decision counts only for the stage the approver's role decides. The request is refused
-        // rather than recorded, so the same approver can still decide once the plan reaches their
-        // stage instead of being locked out by a click that never counted.
+        // Nothing is recorded until the approval workflow accepts the decision. A wrong stage, a
+        // request that was never submitted or has expired, a plan that changed after approval
+        // started, and a self-approval are all refusals: the approver keeps their one decision and
+        // the same link works once the plan is ready for it.
         var pending = _approvals is null
             ? null
             : await _approvals.GetByPlanAsync(plan.Id, cancellationToken).ConfigureAwait(false);
 
-        ApprovalStage? stage = pending is null || pending.State == ApprovalState.Draft
-            ? null
-            : ApprovalWorkflow.CurrentStage(pending);
+        ApprovalRequest? updated = null;
+        var decidedStage = ApprovalStage.Security;
+        var previousState = ApprovalState.Draft;
 
-        var roleStage = ApprovalRolePolicy.StageFor(invitation.Role);
-
-        if (stage is { } current && roleStage != current)
+        if (_approvals is not null)
         {
-            await AuditAsync(actor, "ApprovalStageRefused", invitation.Upn,
-                $"plan={plan.Id}; role={invitation.Role}; roleStage={roleStage?.ToString() ?? "none"}; planStage={current}",
-                cancellationToken).ConfigureAwait(false);
+            if (pending is null)
+            {
+                await AuditAsync(actor, "ApprovalDecisionRefused", invitation.Upn,
+                    $"plan={plan.Id}; no approval request", cancellationToken).ConfigureAwait(false);
 
-            return ApproverDecisionResult.Failed(
-                $"{invitation.Upn} is a {invitation.Role}, which decides the {(roleStage?.ToString() ?? "no")} stage. " +
-                $"Plan {plan.Id} is at the {current} stage, which needs {ApprovalRolePolicy.Describe(current)}. " +
-                "The decision was not recorded; the link keeps working once the plan reaches that stage.");
+                return ApproverDecisionResult.Failed(
+                    $"Plan {plan.Id} has no approval request, so {invitation.Upn}'s decision was not recorded. " +
+                    "Submit the plan for approval, then use the same link.");
+            }
+
+            if (pending.State == ApprovalState.Draft)
+            {
+                await AuditAsync(actor, "ApprovalDecisionRefused", invitation.Upn,
+                    $"plan={plan.Id}; request not submitted", cancellationToken).ConfigureAwait(false);
+
+                return ApproverDecisionResult.Failed(
+                    $"The approval request for plan {plan.Id} was never submitted, so {invitation.Upn}'s decision " +
+                    "was not recorded. Submit the plan, then use the same link.");
+            }
+
+            if (pending.State is ApprovalState.Approved or ApprovalState.Rejected
+                or ApprovalState.Applied or ApprovalState.RolledBack)
+            {
+                await AuditAsync(actor, "ApprovalDecisionRefused", invitation.Upn,
+                    $"plan={plan.Id}; request already final ({pending.State})", cancellationToken).ConfigureAwait(false);
+
+                return ApproverDecisionResult.Failed(
+                    $"The approval for plan {plan.Id} is already final ({pending.State}), so {invitation.Upn}'s " +
+                    "decision was not recorded.");
+            }
+
+            decidedStage = ApprovalWorkflow.CurrentStage(pending);
+            var roleStage = ApprovalRoleStage.For(invitation.Role);
+
+            if (roleStage != decidedStage)
+            {
+                var ownLabel = roleStage is { } own ? ApprovalRoleStage.Label(own) : "no";
+
+                await AuditAsync(actor, "ApprovalStageRefused", invitation.Upn,
+                    $"plan={plan.Id}; role={invitation.Role}; roleStage={ownLabel}; " +
+                    $"planStage={ApprovalRoleStage.Label(decidedStage)}",
+                    cancellationToken).ConfigureAwait(false);
+
+                return ApproverDecisionResult.Failed(
+                    $"{invitation.Upn} is a {invitation.Role}, which decides the {ownLabel} stage. " +
+                    $"Plan {plan.Id} is at the {ApprovalRoleStage.Label(decidedStage)} stage, which needs " +
+                    $"{ApprovalRoleStage.Describe(decidedStage)}. " +
+                    "The decision was not recorded; the link keeps working once the plan reaches that stage.");
+            }
+
+            previousState = pending.State;
+
+            try
+            {
+                updated = ApprovalWorkflow.Decide(
+                    pending, decision, invitation.Upn, comment, _clock, planHash, Policy);
+            }
+            catch (InvalidOperationException ex)
+            {
+                await AuditAsync(actor, "ApprovalDecisionRefused", invitation.Upn,
+                    $"plan={plan.Id}; {ex.Message}", cancellationToken).ConfigureAwait(false);
+
+                return ApproverDecisionResult.Failed($"{invitation.Upn}'s decision was not recorded: {ex.Message}");
+            }
         }
 
         var record = new ApproverDecisionRecord(
@@ -273,8 +328,17 @@ public sealed class ApproverWorkflow
             _ => "requested changes to"
         };
 
-        var stageNote = await ApplyToApprovalAsync(plan, pending, planHash, decision, invitation.Upn, record.Comment, cancellationToken)
-            .ConfigureAwait(false);
+        var stageNote = string.Empty;
+        if (updated is not null)
+        {
+            await _approvals!.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
+            await AuditAsync(invitation.Upn, "ApprovalStageUpdated", plan.Id.ToString(),
+                $"stage={ApprovalRoleStage.Label(decidedStage)}; {previousState}->{updated.State}; " +
+                $"quorum={Policy.For(decidedStage)}",
+                cancellationToken).ConfigureAwait(false);
+
+            stageNote = $" The {ApprovalRoleStage.Label(decidedStage)} stage is now {updated.State}.";
+        }
 
         return new ApproverDecisionResult(true,
             $"{invitation.Upn} {verb} plan {plan.Id} ({source}).{stageNote}", record);
@@ -311,58 +375,6 @@ public sealed class ApproverWorkflow
 
         return await RecordDecisionAsync(match, plan, planHash, decision, source, comment, actor, cancellationToken)
             .ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// A mailed decision is a decision in the plan's approval workflow, not a separate record: it is
-    /// applied to the stage the request is on, under the configured quorum and the plan-hash binding
-    /// the workflow already enforces. The caller has already established that the approver's role
-    /// decides that stage. Anything the workflow refuses (expired, plan changed, self-approval)
-    /// leaves the plan alone and is reported in the message.
-    /// </summary>
-    private async Task<string> ApplyToApprovalAsync(
-        ChangePlan plan,
-        ApprovalRequest? request,
-        string planHash,
-        ApprovalDecision decision,
-        string upn,
-        string comment,
-        CancellationToken cancellationToken)
-    {
-        if (_approvals is null)
-        {
-            return string.Empty;
-        }
-
-        if (request is null)
-        {
-            return " The plan has no approval request, so no approval stage moved.";
-        }
-
-        if (request.State is ApprovalState.Draft)
-        {
-            return " The plan's approval request was never submitted, so no approval stage moved.";
-        }
-
-        var stage = ApprovalWorkflow.CurrentStage(request);
-
-        try
-        {
-            var updated = ApprovalWorkflow.Decide(request, decision, upn, comment, _clock, planHash, Policy);
-            await _approvals.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
-            await AuditAsync(upn, "ApprovalStageUpdated", plan.Id.ToString(),
-                $"stage={stage}; {request.State}->{updated.State}; quorum={Policy.For(stage)}",
-                cancellationToken).ConfigureAwait(false);
-
-            return $" The {stage} stage is now {updated.State}.";
-        }
-        catch (InvalidOperationException ex)
-        {
-            await AuditAsync(upn, "ApprovalStageRefused", plan.Id.ToString(), ex.Message, cancellationToken)
-                .ConfigureAwait(false);
-
-            return $" The plan approval did not change: {ex.Message}";
-        }
     }
 
     /// <summary>Records that the approval request went out, so the mail itself is in the audit trail.</summary>
