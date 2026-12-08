@@ -175,7 +175,14 @@ public sealed class AuthenticationProvisioningService
         }
         catch (Exception ex)
         {
+            var consentRefusal = ProvisioningConsent.LooksLikeConsentFailure(ex.Message);
             steps.Add(new ProvisioningStep("Provisioning", "failed", ex.Message));
+
+            if (consentRefusal)
+            {
+                steps.Add(new ProvisioningStep("Grant administrator consent", "action required",
+                    ProvisioningConsent.Guidance));
+            }
 
             if (createdApplicationId is not null)
             {
@@ -188,7 +195,7 @@ public sealed class AuthenticationProvisioningService
 
             return new ProvisioningResult(
                 false,
-                $"Provisioning failed: {ex.Message}",
+                consentRefusal ? $"Provisioning failed: {ProvisioningConsent.Guidance}" : $"Provisioning failed: {ex.Message}",
                 null, null, null, null, null,
                 BuildRollbackScript(request, "<application-object-id>", "<service-principal-id>", "<thumbprint>"),
                 steps);

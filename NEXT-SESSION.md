@@ -83,7 +83,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 668 tests / 664 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 673 tests / 669 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -556,8 +556,33 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
 - **Store race audit.** Only the settings store can change active state; its desktop writes are
   single-writer and gated by `Busy`, while backups are tenant-scoped and the audit log is
   append-only, so no further guard was added.
-- **Tests:** 668 total / 664 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
+- **Tests:** 673 total / 669 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — the interactive bootstrap asks for what it needs, and a theme can never crash start-up
+
+- **The interactive bootstrap was asking for the wrong token.** `EntraTokenProvider` requested
+  `<graph>/.default` for every mode, but the Microsoft Graph PowerShell public client holds no
+  pre-granted application permissions, so every write in provisioning would have come back 403 with a
+  raw error. The interactive path now requests the delegated permissions the write needs
+  (`Application.ReadWrite.All`, `AppRoleAssignment.ReadWrite.All`, `Directory.Read.All`,
+  `Organization.Read.All`) against the tenant's own Graph host, and the sign-in keeps that token so
+  provisioning does not prompt a second time (reused only for the same tenant and resource).
+- **Consent refusals are explained, not echoed.** A 403 from Graph during an interactive run, and a
+  sign-in refused for `AADSTS65001` or insufficient privileges, now return the permission list and
+  two ways forward (sign in again and accept, or use a saved certificate whose app holds the write
+  roles). A failed step is named `Grant administrator consent`.
+- **A frozen theme brush can no longer crash start-up.** `ThemeManager.Apply` returns
+  `ThemeApplyResult` instead of throwing, reports which brushes are frozen, and the settings page
+  shows that on its status line; start-up ignores the result. Not viewed: no Windows host here, so
+  neither the theme swap nor the ComboBox keyboard focus ring was seen on screen.
+- **Reviewed the four earlier changes.** The ComboBox template gained the keyboard focus cue the
+  stock frame used to draw (accessibility), and lost a fade animation, a redundant toggle-button
+  background and a bold-selected font weight that no test or view relied on. The approver field is
+  gone from `ProvisioningRequest` with no leftovers; the provisioning copy no longer calls the
+  permissions "read-only" now that the approval mailbox roles are in the set.
+- **Tests:** 5 new facts for scopes, token reuse and the consent message (TE-194); 673 total / 669
+  pass / 4 skipped; solution Release build clean.
 
 ## 8 December 2026 — upgrade smoke, mail decisions that count, and one copy of the warnings
 

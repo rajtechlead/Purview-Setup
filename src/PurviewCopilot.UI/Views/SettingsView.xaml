@@ -89,7 +89,7 @@
 
                 <TextBlock Text="2 · Administrator sign-in" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,4" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"
-                           Text="The administrator account decides the tenant and creates the application; its tenant id appears below once the sign-in completes." />
+                           Text="The administrator account decides the tenant and creates the application; its tenant id appears below once the sign-in completes. The sign-in also asks for the delegated Graph permissions the write needs — Application.ReadWrite.All, AppRoleAssignment.ReadWrite.All, Directory.Read.All and Organization.Read.All — so accept the consent prompt. Without them Graph refuses the writes with 403." />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                     <Button Content="Sign in as administrator" Command="{Binding WizardSignInCommand}" Margin="0,0,10,0"
                             AutomationProperties.Name="Sign in with the administrator bootstrap connection" />
@@ -110,7 +110,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <CheckBox AutomationProperties.Name="Review the requested permissions and admin consent"
-                          Content="I reviewed these read-only permissions and the admin consent that will be granted"
+                          Content="I reviewed these permissions and the admin consent that will be granted"
                           IsChecked="{Binding WizardPermissionsReviewed}" Margin="0,0,0,10" />
 
                 <TextBlock Text="4 · Provision and connect" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,4" />

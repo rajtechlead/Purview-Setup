@@ -52,10 +52,30 @@ public sealed class EntraTokenProvider : IGraphTokenSource
 
     public async Task<string> GetGraphTokenAsync(AuthConfiguration auth, CancellationToken cancellationToken = default)
     {
+        var profile = CloudProfiles.For(auth.Cloud);
+
+        // A public client gets nothing from .default except its pre-consented read scopes, so the
+        // interactive bootstrap asks for the delegated permissions provisioning actually writes with.
+        if (auth.Mode == AuthMode.Interactive)
+        {
+            var resourceRoot = InteractiveAdminScopes.ResourceRoot(profile.GraphScope);
+            if (InteractiveTokenCache.TryGet(auth.TenantId, resourceRoot, DateTimeOffset.UtcNow, out var cached))
+            {
+                return cached;
+            }
+
+            var interactive = CreateCredential(auth);
+            var granted = await interactive.GetTokenAsync(
+                new TokenRequestContext(InteractiveAdminScopes.For(auth.Cloud).ToArray()), cancellationToken)
+                .ConfigureAwait(false);
+
+            InteractiveTokenCache.Store(auth.TenantId, resourceRoot, granted.Token, granted.ExpiresOn);
+            return granted.Token;
+        }
+
         var credential = CreateCredential(auth);
-        var scope = CloudProfiles.For(auth.Cloud).GraphScope;
-        var token = await credential.GetTokenAsync(new TokenRequestContext(new[] { scope }), cancellationToken)
-            .ConfigureAwait(false);
+        var token = await credential.GetTokenAsync(
+            new TokenRequestContext(new[] { profile.GraphScope }), cancellationToken).ConfigureAwait(false);
         return token.Token;
     }
 

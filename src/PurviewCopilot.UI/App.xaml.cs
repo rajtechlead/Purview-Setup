@@ -41,8 +41,9 @@ public partial class App : System.Windows.Application
             var services = AppServices.Create();
             var settings = await services.Store.LoadAsync().ConfigureAwait(true);
 
-            // Before the shell is built, so the first frame already uses the saved theme.
-            ThemeManager.Apply(settings.Theme);
+            // Before the shell is built, so the first frame already uses the saved theme. A theme
+            // problem is reported on the settings page; it must never stop the shell from starting.
+            _ = ThemeManager.Apply(settings.Theme);
 
             var navigation = new NavigationService();
 

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Azure.Core;
 using Azure.Identity;
 using PurviewCopilot.Application.Auth;
+using PurviewCopilot.Domain;
 
 namespace PurviewCopilot.Infrastructure.Auth;
 
@@ -22,7 +23,10 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
     // wizard discovers the tenant instead of asking the operator to type its id first.
     private const string AnyTenantAuthority = "organizations";
 
-    private static readonly string[] Scopes = ["https://graph.microsoft.com/Organization.Read.All"];
+    // Sign-in asks for the whole provisioning set, so the consent prompt happens once, up front,
+    // instead of failing later inside the provisioning call. The cloud is commercial here because
+    // sign-in runs before the tenant's cloud is known; a sovereign run asks again on its own host.
+    private static readonly string[] Scopes = InteractiveAdminScopes.For(CloudEnvironment.Commercial).ToArray();
 
     private readonly HttpClient _http;
 
@@ -59,16 +63,26 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
             var record = await credential.AuthenticateAsync(
                 new TokenRequestContext(Scopes), cancellationToken).ConfigureAwait(false);
 
-            var token = await credential.GetTokenAsync(
+            var granted = await credential.GetTokenAsync(
                 new TokenRequestContext(Scopes), cancellationToken).ConfigureAwait(false);
 
             var tenant = string.IsNullOrWhiteSpace(record.TenantId) ? requested : record.TenantId;
-            var name = await ReadOrganizationAsync(token.Token, cancellationToken).ConfigureAwait(false);
+
+            // Provisioning reuses this token, so the operator is not asked to sign in a second time.
+            InteractiveTokenCache.Store(
+                tenant, InteractiveAdminScopes.ResourceRoot("https://graph.microsoft.com/.default"),
+                granted.Token, granted.ExpiresOn);
+
+            var name = await ReadOrganizationAsync(granted.Token, cancellationToken).ConfigureAwait(false);
             return new AdministratorSignInResult(
                 true,
                 $"Signed in as {record.Username} with read access to {name ?? "the tenant"}; detected tenant {tenant}.",
                 record.Username,
                 string.IsNullOrWhiteSpace(tenant) ? null : tenant);
+        }
+        catch (AuthenticationFailedException ex) when (ProvisioningConsent.LooksLikeConsentFailure(ex.Message))
+        {
+            return AdministratorSignInResult.Failed($"Interactive sign-in did not complete. {ProvisioningConsent.Guidance}");
         }
         catch (AuthenticationFailedException ex)
         {

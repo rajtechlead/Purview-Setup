@@ -199,6 +199,15 @@ public sealed class GraphAuthenticationProvisioner : IAuthenticationProvisioning
 
         if (!response.IsSuccessStatusCode)
         {
+            // A public interactive client has no app permissions, so a refusal here is a missing
+            // delegated consent, not a broken tenant. Say which permissions and how to grant them.
+            if (response.StatusCode == System.Net.HttpStatusCode.Forbidden &&
+                bootstrap.Mode == AuthMode.Interactive)
+            {
+                throw new InvalidOperationException(
+                    $"Graph refused the write ({method} {path}, 403). {ProvisioningConsent.Guidance}");
+            }
+
             var detail = text.Length > 600 ? text[..600] : text;
             throw new InvalidOperationException($"Graph {method} {path} returned {(int)response.StatusCode}: {detail}");
         }

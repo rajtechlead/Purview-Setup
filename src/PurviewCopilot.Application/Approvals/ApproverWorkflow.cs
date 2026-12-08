@@ -248,7 +248,7 @@ public sealed class ApproverWorkflow
             _ => "requested changes to"
         };
 
-        var stage = await ApplyToApprovalAsync(plan, planHash, decision, invitation.Upn, comment, cancellationToken)
+        var stage = await ApplyToApprovalAsync(plan, planHash, decision, invitation.Upn, record.Comment, cancellationToken)
             .ConfigureAwait(false);
 
         return new ApproverDecisionResult(true,
