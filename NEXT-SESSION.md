@@ -83,7 +83,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 657 tests / 653 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 659 tests / 655 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -444,17 +444,19 @@ for that approved run.
 
 ## First incomplete task
 
-**Current Windows evidence is green; the installer still needs a successful ci run.** `ui-smoke`
-run 9 re-confirmed all 16 WPF facts on `main` @ `1f93ad0`, and `ci` run 142 passed build, 571 desktop
-tests, 54 service tests and the 16 smoke tests on Windows. The run then failed at the Inno Setup
-bootstrap, so the EXE, Trivy payload scan, SBOM and provenance steps never executed. `INS-07`, G10,
-`SEC-17` and G12 stay open. The fix is committed in the workflow; the next step is **one new
-owner-approved `ci` dispatch**, after which the EXE can be installed on a clean Windows VM.
+**Windows CI is green through the installer; the manual passes are what remain.** `ci` run 151
+(`48132808742`, `main` @ `67b5ccb`) installed, start-up checked and uninstalled the compiled setup,
+so `INS-07`'s CI half and G10's automated half are proved (TE-190). `ui-smoke` run 9 re-confirmed
+all 16 WPF facts on `main` @ `1f93ad0`. `SEC-17` and G12 still fail by design: no tag or release was
+created.
 
-**Compile and verify the EXE setup on Windows CI.** Dispatch the fixed `ci` workflow on
-`windows-latest`, confirm `dist/Purview-Deployment-Governance-Assistant-Setup.exe` is produced,
-install it on a clean Windows VM, verify shortcuts/uninstall/data preservation, then record the
-artifact path and result and move `INS-07` to Tested. Do not claim this from Linux.
+**Remaining manual passes.** Install the captured setup (55,418,616 bytes, SHA-256
+`a95c2e25bddeb1001b3210f7f749c712a5405726a6847fd50cc26e3fd60c1571`, artifact `16200512287`) on a
+clean Windows VM and complete the upgrade/data-retention pass in
+`docs/project/runbooks/release-and-installer-validation.md`. Separately run the REST-first
+SDK-versus-REST sweep with `pgc snapshot` from
+`docs/project/runbooks/windows-live-tenant-execution.md` §4; `ARC-05` stays Partial until that live
+fact diff exists. Do not claim either from Linux.
 
 **Local evidence versus external gates.** No open row can close locally, but two Simulated rows
 still have useful local proof increments: `OFF-03` proves Commercial/GCC/GCC High/DoD endpoint and
@@ -554,8 +556,25 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
 - **Store race audit.** Only the settings store can change active state; its desktop writes are
   single-writer and gated by `Busy`, while backups are tenant-scoped and the audit log is
   append-only, so no further guard was added.
-- **Tests:** 657 total / 653 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
+- **Tests:** 659 total / 655 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — read-only snapshot export for the SDK/REST comparison
+
+- **`pgc snapshot` exports one run's collected facts and warnings.** `SnapshotExport` writes the
+  `TenantSnapshot` facts under `facts`, with the collection timestamp and transport in the envelope
+  and every warning listed, so two runs can be diffed fact by fact. It saves no assessment, writes
+  no report and makes no tenant change; REST stays the default and no endpoint or setting moves.
+- **Two facts in `SnapshotExportTests`** (TE-191): the export carries every fact and warning, and
+  the REST and SDK collectors produce identical `facts` against the mock. `ARC-05` stays Partial:
+  this proves the export contract and in-process parity, not a live tenant.
+- **Runbook made executable.** `docs/project/runbooks/windows-live-tenant-execution.md` §4 now
+  documents the REST-first sequence, the fact matrix, the evidence gap and the transport rollback
+  instead of two `assess` calls; §7E and the return checklist ask for `snapshot-rest.json`,
+  `snapshot-sdk.json` and the fact diff.
+- **Tracker drift fixed.** The roadmap's opening position and installer bullets still described the
+  EXE as uncompiled after run 142; they now match run 151. Tests: 659 total / 655 pass / 4
+  Windows-only skipped.
 
 ## 8 December 2026 — ci run 151 proves the installer smoke
 

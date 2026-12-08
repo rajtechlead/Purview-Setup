@@ -51,6 +51,7 @@ internal static class Program
             return command switch
             {
                 "assess" => await AssessAsync(options),
+                "snapshot" => await SnapshotAsync(options),
                 "decision-pack" => await DecisionPackAsync(options),
                 "store-copy" => await StoreCopyAsync(options),
                 "provenance" => Provenance(options),
@@ -162,26 +163,7 @@ internal static class Program
         }
         else
         {
-            var tenant = Require(options, "tenant");
-            var client = Require(options, "client");
-            var thumbprint = options.GetValueOrDefault("thumbprint");
-            var secret = options.GetValueOrDefault("client-secret");
-
-            if (string.IsNullOrWhiteSpace(thumbprint) && string.IsNullOrWhiteSpace(secret))
-            {
-                throw new ArgumentException("--thumbprint or --client-secret is required unless --demo is used.");
-            }
-
-            var mode = ParseMode(options.GetValueOrDefault("mode"));
-            var auth = new AuthConfiguration(
-                string.IsNullOrWhiteSpace(thumbprint) ? AuthMode.ClientSecret : AuthMode.Certificate,
-                tenant,
-                client,
-                thumbprint,
-                secret,
-                null);
-
-            assessment = await workspace.AssessAsync(auth, mode);
+            assessment = await workspace.AssessAsync(BuildAuth(options), ParseMode(options.GetValueOrDefault("mode")));
         }
 
         var snapshot = workspace.Tenant ?? throw new InvalidOperationException("No tenant snapshot was collected.");
@@ -216,6 +198,61 @@ internal static class Program
         Console.WriteLine($"Report      : {output}");
 
         return 0;
+    }
+
+    /// <summary>
+    /// Read-only export of the collected tenant facts and discovery warnings, with no assessment,
+    /// report or tenant change. It exists so the SDK and REST transports can be compared fact by
+    /// fact on a live tenant (ARC-05) while REST stays the default.
+    /// </summary>
+    private static async Task<int> SnapshotAsync(Dictionary<string, string?> options)
+    {
+        var auth = BuildAuth(options);
+        var (workspace, _) = CreateWorkspace(options);
+        var snapshot = await workspace.CollectAsync(auth);
+
+        var transport = string.Equals(
+            Environment.GetEnvironmentVariable(GraphCollectorFactory.TransportVariable)?.Trim(),
+            "sdk",
+            StringComparison.OrdinalIgnoreCase)
+            ? "sdk"
+            : "rest";
+
+        var output = Path.GetFullPath(options.GetValueOrDefault("out")
+            ?? Path.Combine(
+                Directory.GetCurrentDirectory(),
+                $"snapshot-{SafeFilePart(snapshot.TenantId)}-{transport}-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}.json"));
+        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+        await File.WriteAllTextAsync(output, SnapshotExport.ToJson(snapshot, transport));
+
+        Console.WriteLine($"Transport   : {transport}");
+        Console.WriteLine($"Tenant      : {snapshot.TenantName} ({snapshot.TenantId})");
+        Console.WriteLine($"Collected   : {snapshot.CollectedUtc:u}");
+        Console.WriteLine($"Warnings    : {snapshot.Warnings.Count}");
+        Console.WriteLine($"Snapshot    : {output}");
+
+        return 0;
+    }
+
+    private static AuthConfiguration BuildAuth(Dictionary<string, string?> options)
+    {
+        var tenant = Require(options, "tenant");
+        var client = Require(options, "client");
+        var thumbprint = options.GetValueOrDefault("thumbprint");
+        var secret = options.GetValueOrDefault("client-secret");
+
+        if (string.IsNullOrWhiteSpace(thumbprint) && string.IsNullOrWhiteSpace(secret))
+        {
+            throw new ArgumentException("--thumbprint or --client-secret is required.");
+        }
+
+        return new AuthConfiguration(
+            string.IsNullOrWhiteSpace(thumbprint) ? AuthMode.ClientSecret : AuthMode.Certificate,
+            tenant,
+            client,
+            thumbprint,
+            secret,
+            null);
     }
 
     private static async Task<int> DecisionPackAsync(Dictionary<string, string?> options)
@@ -464,6 +501,7 @@ internal static class Program
               pgc assess --demo [--format json] [--out report.json]
               pgc assess --tenant <id> --client <app-id> --thumbprint <thumb> [--mode AssessmentOnly] [--format pdf] [--out path]
               pgc assess --tenant <id> --client <app-id> --client-secret <secret>   (lab only)
+              pgc snapshot --tenant <id> --client <app-id> --thumbprint <thumb> [--out snapshot.json]
               pgc decision-pack --demo [--prices "E5=57;E3=36"] [--out decision-pack.md] [--by <author>]   (Windows: evidence store is DPAPI-protected)
               pgc provenance --version <v> --files "dist/a.exe;dist/b.exe" [--sbom bom.json] [--output manifest.json] [--commit <sha>]
               pgc verify-audit [--data-dir <path>]
@@ -484,6 +522,8 @@ internal static class Program
 
             Live assessment reuses the certificate in CurrentUser\My. Apply and rollback stay
             disabled: this CLI only reads tenant configuration and writes reports.
+            snapshot exports the collected facts and warnings for the SDK-versus-REST comparison
+            (ARC-05); set PURVIEW_GRAPH_TRANSPORT=sdk for the SDK run and leave it unset for REST.
             """);
     }
 }

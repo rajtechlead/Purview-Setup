@@ -212,20 +212,8 @@ Inside Windows:
    ```
 
 5. Create the certificate by §2, run the provisioning center by §3, and save the rollback script.
-6. For `ARC-05`, run the same read-only assessment twice from the CLI, once with REST and once with
-   the SDK, and keep both JSON exports:
-
-   ```powershell
-   $env:PURVIEW_GRAPH_TRANSPORT = 'sdk'
-   dotnet run --project C:\pgc\repo\src\PurviewCopilot.Cli -c Release -- assess `
-     --tenant <tenant-id> --client <app-id> --thumbprint <thumbprint> `
-     --format json --out C:\evidence\arc05-sdk.json --org "Disposable test tenant"
-
-   Remove-Item Env:\PURVIEW_GRAPH_TRANSPORT
-   dotnet run --project C:\pgc\repo\src\PurviewCopilot.Cli -c Release -- assess `
-     --tenant <tenant-id> --client <app-id> --thumbprint <thumbprint> `
-     --format json --out C:\evidence\arc05-rest.json --org "Disposable test tenant"
-   ```
+6. For `ARC-05`, run the read-only `snapshot` export twice, REST first and then the SDK, by the
+   **ARC-05: SDK versus REST** sequence below. Keep both JSON files.
 
 7. For `DEP-03`, enable live execution only inside the approved window, apply the reviewed phase,
    verify the expected object, then roll it back. Capture the phase log, before/after identifiers,
@@ -233,6 +221,70 @@ Inside Windows:
 8. For `IDN-02`/`IDN-03`/`SRV-07`, assign one test user to one app role, complete interactive
    sign-in, publish one assessment to the collaboration service, approve it and record the claim and
    audit rows. Use a separate automation identity/certificate for `IDN-03`.
+
+### ARC-05: SDK versus REST
+
+REST stays the default transport (D-11). `PURVIEW_GRAPH_TRANSPORT` is read once per process, so the
+SDK run is a separate invocation and nothing in the product, the settings or the data directory is
+switched. Run **REST first**: if the SDK run then fails or differs, the REST baseline is already on
+record and the difference cannot be mistaken for a collection failure.
+
+1. REST baseline with the variable unset:
+
+   ```powershell
+   Remove-Item Env:\PURVIEW_GRAPH_TRANSPORT -ErrorAction SilentlyContinue
+   dotnet run --project C:\pgc\repo\src\PurviewCopilot.Cli -c Release -- snapshot `
+     --tenant <tenant-id> --client <app-id> --thumbprint <thumbprint> `
+     --out C:\evidence\<run-id>\snapshot-rest.json
+   ```
+
+2. SDK run in a fresh shell, or after setting the variable:
+
+   ```powershell
+   $env:PURVIEW_GRAPH_TRANSPORT = 'sdk'
+   dotnet run --project C:\pgc\repo\src\PurviewCopilot.Cli -c Release -- snapshot `
+     --tenant <tenant-id> --client <app-id> --thumbprint <thumbprint> `
+     --out C:\evidence\<run-id>\snapshot-sdk.json
+   Remove-Item Env:\PURVIEW_GRAPH_TRANSPORT
+   ```
+
+3. `snapshot` only collects and writes facts. It saves no assessment, writes no report and makes no
+   tenant change; the console prints the transport so each file is self-identifying.
+
+4. Compare the two files. Only the envelope (`transport`, `collectedUtc`, `warningCount`,
+   `warnings`) may differ. `collectedUtc` deliberately sits outside `facts`, so a diff of the facts
+   shows discovery differences only. Every key below must match.
+
+   | Fact group | Keys | Expected on both transports |
+   | --- | --- | --- |
+   | Identity | `tenantId`, `tenantName`, `tenantDomain` | Identical |
+   | Licences | `licenses` (part number, consumed, enabled) | Identical, same order |
+   | Directory | `usersEnabled`, `guests`, `groups`, `servicePrincipals`, `directoryRoles`, `globalAdministrators` | Identical |
+   | Credentials | `servicePrincipalsWithSecrets`, `appRegistrationsWithSecrets` | Identical |
+   | Access | `conditionalAccessPolicies*`, `mfaRegistrationPercent`, `pimEnabled` | Identical |
+   | Defender | `defenderSignalsCollected`, `defenderActiveIncidents`, `defenderHighSeverityIncidents` | Identical, and `defenderSignalsCollected` true for both |
+   | Scores | `secureScorePercent`, `complianceScorePercent` | Identical |
+   | Workloads | `exchangeMailboxes`, `sharePointSites`, `oneDriveAccounts`, `teamsCount`, `devicesOnboarded` | Identical, including any zero the tenant really has |
+   | Purview | `sensitivityLabelCount`, `labelPolicyCount`, `autoLabelingRuleCount`, `labelEncryptionInUse`, `dlpPolicyCount`, `dlpEnforcedCount`, `retentionPolicyCount`, `retentionLabelCount`, `insiderRiskPolicyCount`, `communicationCompliancePolicyCount` | Identical |
+   | Audit | `unifiedAuditEnabled`, `auditRetentionDays`, `auditAlertPolicyCount` | Identical |
+   | DSPM | `dspmEnabled`, `dspmForAiEnabled`, `dspmSignalsCollected`, `dspmEvidenceSource`, `dspmEvidenceUri`, `dspmEvidenceUtc`, `dspmAttestedBy`, `dspmAttestationNote` | Identical, including an unread feed staying false |
+   | Copilot | `copilotLicenses`, `copilotGovernanceControls`, `aiGovernancePolicyConfigured` | Identical |
+
+5. Treat any `warnings` difference as a finding to explain, not noise: the two collectors are
+   expected to report the same unread feeds. Record the warning text from both files next to the
+   fact diff.
+
+6. **Evidence gap.** The export and the mock parity test (TE-191) prove the export contract and that
+   the two collectors agree in-process. They do not prove the SDK path on a real tenant, so `ARC-05`
+   stays Partial until both exports come from the same disposable tenant at the recorded commit
+   inside the approved window, `facts` matches key for key, and a reviewer signs the diff. Do not
+   promote the row from a single transport, from a mock run, or from the export existing.
+
+7. **Transport rollback.** There is nothing persisted to roll back: unset
+   `PURVIEW_GRAPH_TRANSPORT` (or close the shell) and Graph discovery is REST again. Confirm it with
+   one more `snapshot` run: the console must print `Transport   : rest`. Do not edit settings, the
+   data directory or any endpoint to force the transport; if the SDK run cannot be reverted to REST
+   that way, stop and record a failure instead of continuing.
 
 ## 5. Bottles/Wine: UI-only, non-authoritative
 
@@ -311,8 +363,8 @@ module selected.
 
 ### E. Tenant assessment and deployment evidence
 
-- `arc05-sdk.json` and `arc05-rest.json`, plus a short comparison of tenant facts, warnings and any
-  differences.
+- `snapshot-rest.json` and `snapshot-sdk.json`, plus a fact-by-fact comparison (every `facts` key,
+  the warning text from each file, and any difference) taken from the ARC-05 sequence in §4.
 - The assessment PDF/JSON export, with tenant identifiers and personal data reviewed/redacted.
 - `dotnet run --project C:\pgc\repo\src\PurviewCopilot.Cli -c Release -- verify-audit` output.
 - For `DEP-03`: the approved plan, pre-change backup, phase log, apply output, verification output,
@@ -340,7 +392,8 @@ to support. Do not change tracker statuses from this runbook alone; review the a
 - [ ] Certificate thumbprint/expiry and public `.cer` present.
 - [ ] All 14 Graph app roles evidenced by the app registration and/or assignments.
 - [ ] Consent path and timestamp recorded.
-- [ ] SDK and REST assessment exports present for `ARC-05`.
+- [ ] REST and SDK `snapshot` exports present for `ARC-05`, with REST captured first and the fact
+      diff recorded.
 - [ ] Windows smoke TRX present; no claim made beyond what it covers.
 - [ ] Apply/verify/rollback output present before any `DEP-03` claim.
 - [ ] Each intended tracker row has a named artifact and reviewer.
