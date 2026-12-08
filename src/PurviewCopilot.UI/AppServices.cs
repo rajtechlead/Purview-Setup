@@ -155,7 +155,7 @@ public sealed class AppServices
         var tenantUserDirectory = new GraphTenantUserDirectory(tokens, http);
         var approvalMailer = new GraphApprovalMailer(tokens, http);
         var approvalInbox = new GraphApprovalInbox(tokens, http);
-        var approvers = new ApproverWorkflow(store, store, clock);
+        var approvers = new ApproverWorkflow(store, store, clock, store);
 
         return new AppServices(workspace, store, certificates, copilot, store, verifier, authProvisioning, providerTester,
             new EntraInteractiveSignIn(http),

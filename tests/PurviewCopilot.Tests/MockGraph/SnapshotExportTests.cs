@@ -9,8 +9,10 @@ namespace PurviewCopilot.Tests.MockGraph;
 
 /// <summary>
 /// ARC-05 verification compares the SDK and REST discovery facts on a live tenant. The export must
-/// carry every fact and every warning, and must not bury those facts under a timestamp that always
-/// differs, or the comparison would report noise instead of discovery differences.
+/// carry every fact and every warning exactly once, and must not bury those facts under a timestamp
+/// that always differs, or the comparison would report noise instead of discovery differences.
+/// Warnings belong to the envelope alone: a copy inside the facts contradicted the runbook's fact
+/// matrix and made every diff ambiguous.
 /// </summary>
 public class SnapshotExportTests
 {
@@ -30,6 +32,8 @@ public class SnapshotExportTests
 
         var facts = document["facts"]!;
         Assert.Null(facts["collectedUtc"]);
+        Assert.Null(facts["warnings"]);
+        Assert.DoesNotContain("warnings", facts.ToJsonString(), StringComparison.OrdinalIgnoreCase);
         Assert.Equal("tenant-0001", facts["tenantId"]!.GetValue<string>());
         Assert.Equal("Contoso Ltd", facts["tenantName"]!.GetValue<string>());
         Assert.Equal(3, facts["defenderActiveIncidents"]!.GetValue<int>());

@@ -26,13 +26,21 @@ public sealed class ApproverWorkflow
     private readonly IApproverStore _store;
     private readonly IAuditLog _audit;
     private readonly IClock _clock;
+    private readonly IApprovalStore? _approvals;
 
-    public ApproverWorkflow(IApproverStore store, IAuditLog audit, IClock clock)
+    public ApproverWorkflow(IApproverStore store, IAuditLog audit, IClock clock, IApprovalStore? approvals = null)
     {
         _store = store;
         _audit = audit;
         _clock = clock;
+        _approvals = approvals;
     }
+
+    /// <summary>
+    /// The quorum a mailed decision has to satisfy. The page sets this from the saved settings so a
+    /// configured two-person stage is not waved through by one approver replying.
+    /// </summary>
+    public ApprovalPolicy Policy { get; set; } = ApprovalPolicy.Default;
 
     public async Task<ApproverInviteResult> InviteAsync(
         string tenantId,
@@ -240,8 +248,11 @@ public sealed class ApproverWorkflow
             _ => "requested changes to"
         };
 
+        var stage = await ApplyToApprovalAsync(plan, planHash, decision, invitation.Upn, comment, cancellationToken)
+            .ConfigureAwait(false);
+
         return new ApproverDecisionResult(true,
-            $"{invitation.Upn} {verb} plan {plan.Id} ({source}).", record);
+            $"{invitation.Upn} {verb} plan {plan.Id} ({source}).{stage}", record);
     }
 
     /// <summary>
@@ -275,6 +286,57 @@ public sealed class ApproverWorkflow
 
         return await RecordDecisionAsync(match, plan, planHash, decision, source, comment, actor, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// A mailed decision is a decision in the plan's approval workflow, not a separate record: it is
+    /// applied to the stage the request is on, under the configured quorum and the plan-hash binding
+    /// the workflow already enforces. Anything the workflow refuses (no request, expired, plan
+    /// changed, self-approval) leaves the plan alone and is reported in the message.
+    /// </summary>
+    private async Task<string> ApplyToApprovalAsync(
+        ChangePlan plan,
+        string planHash,
+        ApprovalDecision decision,
+        string upn,
+        string comment,
+        CancellationToken cancellationToken)
+    {
+        if (_approvals is null)
+        {
+            return string.Empty;
+        }
+
+        var request = await _approvals.GetByPlanAsync(plan.Id, cancellationToken).ConfigureAwait(false);
+        if (request is null)
+        {
+            return " The plan has no approval request, so no approval stage moved.";
+        }
+
+        if (request.State is ApprovalState.Draft)
+        {
+            return " The plan's approval request was never submitted, so no approval stage moved.";
+        }
+
+        var stage = ApprovalWorkflow.CurrentStage(request);
+
+        try
+        {
+            var updated = ApprovalWorkflow.Decide(request, decision, upn, comment, _clock, planHash, Policy);
+            await _approvals.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
+            await AuditAsync(upn, "ApprovalStageUpdated", plan.Id.ToString(),
+                $"stage={stage}; {request.State}->{updated.State}; quorum={Policy.For(stage)}",
+                cancellationToken).ConfigureAwait(false);
+
+            return $" The {stage} stage is now {updated.State}.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            await AuditAsync(upn, "ApprovalStageRefused", plan.Id.ToString(), ex.Message, cancellationToken)
+                .ConfigureAwait(false);
+
+            return $" The plan approval did not change: {ex.Message}";
+        }
     }
 
     /// <summary>Records that the approval request went out, so the mail itself is in the audit trail.</summary>

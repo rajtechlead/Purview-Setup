@@ -209,6 +209,81 @@ public class ApproverWorkflowTests
     }
 
     [Fact]
+    public async Task MailedDecisionsMoveThePlanApprovalStages()
+    {
+        var approvals = new MemoryApprovalStore();
+        var audit = new RecordingAudit();
+        var workflow = new ApproverWorkflow(new MemoryApproverStore(), audit, new TestClock(), approvals);
+
+        var plan = Plan();
+        var hash = ChangePlanHasher.Compute(plan);
+        await approvals.SaveAsync(ApprovalWorkflow.Submit(
+            ApprovalWorkflow.Start(plan.Id, new TestClock()), "requester@contoso.com", new TestClock(), hash));
+
+        foreach (var upn in new[] { "first@contoso.com", "second@contoso.com" })
+        {
+            var result = await workflow.RecordDecisionAsync(
+                Invitation(upn), plan, hash, ApprovalDecision.Approve, "link", "fine", upn);
+            Assert.True(result.Succeeded);
+            Assert.Contains("stage is now", result.Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        var afterTwo = await approvals.GetByPlanAsync(plan.Id);
+        Assert.Equal(ApprovalState.PendingCab, afterTwo!.State);
+
+        await workflow.RecordDecisionAsync(
+            Invitation("third@contoso.com"), plan, hash, ApprovalDecision.Approve, "reply", "go", "third@contoso.com");
+        Assert.Equal(ApprovalState.Approved, (await approvals.GetByPlanAsync(plan.Id))!.State);
+        Assert.Equal(3, audit.Entries.Count(e => e.Action == "ApprovalStageUpdated"));
+
+        // A configured quorum of two is not satisfied by the first mailed approval.
+        var twoPerson = Plan();
+        var twoPersonHash = ChangePlanHasher.Compute(twoPerson);
+        await approvals.SaveAsync(ApprovalWorkflow.Submit(
+            ApprovalWorkflow.Start(twoPerson.Id, new TestClock()), "requester@contoso.com", new TestClock(), twoPersonHash));
+        workflow.Policy = new ApprovalPolicy(SecurityApprovals: 2);
+
+        await workflow.RecordDecisionAsync(
+            Invitation("fourth@contoso.com"), twoPerson, twoPersonHash, ApprovalDecision.Approve, "link", "ok", "fourth@contoso.com");
+        Assert.Equal(ApprovalState.PendingSecurity, (await approvals.GetByPlanAsync(twoPerson.Id))!.State);
+
+        await workflow.RecordDecisionAsync(
+            Invitation("fifth@contoso.com"), twoPerson, twoPersonHash, ApprovalDecision.Approve, "link", "ok", "fifth@contoso.com");
+        Assert.Equal(ApprovalState.PendingCompliance, (await approvals.GetByPlanAsync(twoPerson.Id))!.State);
+    }
+
+    [Fact]
+    public async Task APlanWithoutAPendingApprovalKeepsTheDecisionAndSaysSo()
+    {
+        var approvals = new MemoryApprovalStore();
+        var workflow = new ApproverWorkflow(new MemoryApproverStore(), new RecordingAudit(), new TestClock(), approvals);
+        var plan = Plan();
+        var hash = ChangePlanHasher.Compute(plan);
+
+        var noRequest = await workflow.RecordDecisionAsync(
+            Invitation("first@contoso.com"), plan, hash, ApprovalDecision.Approve, "link", string.Empty, "first@contoso.com");
+        Assert.True(noRequest.Succeeded);
+        Assert.Contains("no approval request", noRequest.Message, StringComparison.OrdinalIgnoreCase);
+
+        // Submitted against a different plan state, so the workflow refuses to count it.
+        await approvals.SaveAsync(ApprovalWorkflow.Submit(
+            ApprovalWorkflow.Start(plan.Id, new TestClock()), "requester@contoso.com", new TestClock(), "stale-hash"));
+        var changed = await workflow.RecordDecisionAsync(
+            Invitation("second@contoso.com"), plan, hash, ApprovalDecision.Reject, "reply", "no", "second@contoso.com");
+        Assert.True(changed.Succeeded);
+        Assert.Contains("did not change", changed.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ApprovalState.PendingSecurity, (await approvals.GetByPlanAsync(plan.Id))!.State);
+
+        var denied = Plan();
+        await approvals.SaveAsync(ApprovalWorkflow.Submit(
+            ApprovalWorkflow.Start(denied.Id, new TestClock()), "requester@contoso.com", new TestClock(), ChangePlanHasher.Compute(denied)));
+        await workflow.RecordDecisionAsync(
+            Invitation("third@contoso.com"), denied, ChangePlanHasher.Compute(denied), ApprovalDecision.Reject,
+            "link", "too risky", "third@contoso.com");
+        Assert.Equal(ApprovalState.Rejected, (await approvals.GetByPlanAsync(denied.Id))!.State);
+    }
+
+    [Fact]
     public void ApprovalLinksParseFromTheMailButtons()
     {
         var decide = new Uri($"http://127.0.0.1:5287/approvals/decide?token=abc123&plan={Guid.NewGuid():N}&decision=deny");
@@ -266,8 +341,8 @@ public class ApproverWorkflowTests
     private static TenantUser User(string name, bool enabled) =>
         new(Guid.NewGuid().ToString(), name, $"{name.ToLowerInvariant()}@contoso.com", enabled);
 
-    private static ApproverInvitation Invitation() =>
-        new(Guid.NewGuid(), Tenant, "approver@contoso.com", "Approver", "Change Manager",
+    private static ApproverInvitation Invitation(string upn = "approver@contoso.com") =>
+        new(Guid.NewGuid(), Tenant, upn, upn, "Change Manager",
             ApproverStatus.Accepted, ApprovalToken.Hash("invite-token"), Now);
 
     private static ChangePlan Plan() => new(
@@ -320,6 +395,20 @@ public class ApproverWorkflowTests
 
         public Task<AuditChainStatus> VerifyAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(new AuditChainStatus(true, Entries.Count, null, "ok"));
+    }
+
+    private sealed class MemoryApprovalStore : IApprovalStore
+    {
+        private readonly Dictionary<Guid, ApprovalRequest> _requests = new();
+
+        public Task SaveAsync(ApprovalRequest request, CancellationToken cancellationToken = default)
+        {
+            _requests[request.PlanId] = request;
+            return Task.CompletedTask;
+        }
+
+        public Task<ApprovalRequest?> GetByPlanAsync(Guid planId, CancellationToken cancellationToken = default) =>
+            Task.FromResult(_requests.GetValueOrDefault(planId));
     }
 
     private sealed class MemoryApproverStore : IApproverStore

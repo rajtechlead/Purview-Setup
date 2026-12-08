@@ -103,6 +103,85 @@ jobs:
         shell: pwsh
         run: ./installer/build.ps1 -Version 1.0.0
 
+      # G10 upgrade proof: install the previous version, let it create its real data directory, then
+      # upgrade in place with the new setup and require the saved database and key material to be
+      # byte-identical and the upgraded app to open them. The installer version, not the payload,
+      # drives Inno's upgrade path, so building the same payload as 0.9.0 exercises it honestly.
+      - name: Installer upgrade smoke (previous build, upgrade, saved data, uninstall)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $data = Join-Path $env:LOCALAPPDATA 'PurviewGovernanceCopilot'
+          $install = Join-Path $env:RUNNER_TEMP 'pgc-upgrade-smoke'
+          $log = Join-Path $env:RUNNER_TEMP 'pgc-upgrade.log'
+          $exe = Join-Path $install 'PurviewGovernanceCopilot.exe'
+          if (Test-Path $install) { Remove-Item $install -Recurse -Force }
+          if (Test-Path $data) { Remove-Item $data -Recurse -Force }
+
+          ./installer/build.ps1 -Version 0.9.0
+          $previous = Join-Path $env:RUNNER_TEMP 'pgc-previous-setup.exe'
+          Copy-Item 'dist/Purview-Deployment-Governance-Assistant-Setup.exe' $previous -Force
+
+          ./installer/build.ps1 -Version 1.0.0
+          $current = (Resolve-Path 'dist/Purview-Deployment-Governance-Assistant-Setup.exe').Path
+
+          function Install-Setup([string]$setup) {
+            $p = Start-Process -FilePath $setup -Wait -PassThru -ArgumentList @(
+              '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=$install", "/LOG=$log")
+            if ($p.ExitCode -ne 0) {
+              if (Test-Path $log) { Get-Content $log -Tail 60 }
+              throw "$setup exited with code $($p.ExitCode)."
+            }
+          }
+
+          function Start-And-RequireRunning([string]$file, [string]$what) {
+            $app = Start-Process -FilePath $file -PassThru
+            Start-Sleep -Seconds 10
+            $app.Refresh()
+            if ($app.HasExited) { throw "$what exited during start-up (code $($app.ExitCode))." }
+            Stop-Process -Id $app.Id -Force
+            Start-Sleep -Seconds 3
+          }
+
+          Install-Setup $previous
+          $uninstaller = Join-Path $install 'unins000.exe'
+          if (-not (Test-Path $exe)) { throw "The previous setup did not install $exe." }
+          if (-not (Test-Path $uninstaller)) { throw 'The previous setup registered no uninstaller.' }
+          $previousVersion = (Get-Item $uninstaller).VersionInfo.FileVersion
+          Write-Host "Previous build installed: $previousVersion"
+
+          # One start-up creates the encrypted database and its key: the saved settings and tenant.
+          Start-And-RequireRunning $exe 'The previous build'
+          $database = Join-Path $data 'purviewcopilot.db'
+          $keyMaterial = Join-Path $data 'purviewcopilot.key'
+          foreach ($file in @($database, $keyMaterial)) {
+            if (-not (Test-Path $file)) { throw "The previous build created no $file, so there is no saved state to preserve." }
+          }
+          $databaseHash = (Get-FileHash $database -Algorithm SHA256).Hash
+          $keyHash = (Get-FileHash $keyMaterial -Algorithm SHA256).Hash
+
+          Install-Setup $current
+          $upgradedVersion = (Get-Item $uninstaller).VersionInfo.FileVersion
+          Write-Host "Upgraded to: $upgradedVersion"
+          if ($upgradedVersion -notlike '1.0*') { throw "The upgrade left version $upgradedVersion installed." }
+          if ((Get-FileHash $database -Algorithm SHA256).Hash -ne $databaseHash) {
+            throw 'The upgrade changed the saved database and lost the operator settings or tenant.'
+          }
+          if ((Get-FileHash $keyMaterial -Algorithm SHA256).Hash -ne $keyHash) {
+            throw 'The upgrade changed the saved key material, so the database can no longer be opened.'
+          }
+
+          # Opening the pre-existing encrypted database is the real compatibility check: a broken
+          # key or store migration would throw before the window appears.
+          Start-And-RequireRunning $exe 'The upgraded app'
+
+          $uninstall = Start-Process -FilePath $uninstaller -Wait -PassThru -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+          if ($uninstall.ExitCode -ne 0) { throw "The uninstaller exited with code $($uninstall.ExitCode)." }
+          if (Test-Path $exe) { throw 'The uninstaller left the installed executable behind.' }
+          if (-not (Test-Path $database)) { throw 'The uninstaller removed the operator data directory.' }
+          Write-Host 'Upgrade preserved the saved settings and tenant; uninstall removed the program and kept the data.'
+
       # G10 proof: the compiled setup must install silently, produce a launchable app and uninstall
       # cleanly. A XAML or packaging regression that only shows at startup is caught here, before the
       # artefact is published.

@@ -83,7 +83,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 666 tests / 662 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 668 tests / 664 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -556,8 +556,29 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
 - **Store race audit.** Only the settings store can change active state; its desktop writes are
   single-writer and gated by `Busy`, while backups are tenant-scoped and the audit log is
   append-only, so no further guard was added.
-- **Tests:** 666 total / 662 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
+- **Tests:** 668 total / 664 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — upgrade smoke, mail decisions that count, and one copy of the warnings
+
+- **Installer upgrade smoke in CI.** The `ci` job now builds the setup twice (0.9.0 then 1.0.0),
+  installs 0.9.0 into a temporary directory, starts it so the real encrypted database and key exist,
+  records both SHA-256 hashes, upgrades in place without uninstalling, and fails if the hash of
+  either file changed, if the uninstaller still reports 0.9.0, if the upgraded app cannot open the
+  pre-existing database, or if uninstall removes the data directory. It also proves uninstall leaves
+  the program directory gone. **Not yet run** — no Windows host or Actions dispatch here, so the
+  step is unverified until the next `ci` run.
+- **Mailed decisions now move the approval workflow.** A decision recorded from a link or a reply is
+  applied to the plan's current `ApprovalStage` through `ApprovalWorkflow.Decide`, under the quorum
+  saved in settings and the plan-hash binding: nothing, one approval or the whole Security →
+  Compliance → CAB chain, whichever the quorum allows. A plan with no submitted approval, an
+  expired request, a changed plan or self-approval leaves the plan alone, records
+  `ApprovalStageRefused` and says so in the result instead of failing the decision.
+- **One copy of the discovery warnings.** `pgc snapshot` now omits `warnings` from `facts`, so the
+  envelope's `warnings`/`warningCount` is the only copy and the runbook's fact matrix and every
+  SDK-versus-REST diff compare it once. The export test asserts the key is absent from the facts.
+- **Tests:** 10 approver facts (2 new) plus the strengthened snapshot export test; 668 total / 664
+  pass / 4 Windows-only skipped; solution Release build clean.
 
 ## 8 December 2026 — approvers invited, mailed and tracked
 

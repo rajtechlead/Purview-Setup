@@ -9,7 +9,9 @@ namespace PurviewCopilot.Application.Assessment;
 /// REST stays the default Graph transport (D-11), so verifying the SDK path live means comparing the
 /// raw facts of two runs. Assessment scores, findings and the collected timestamp would differ
 /// between them for reasons unrelated to discovery, so the timestamp stays in the envelope and the
-/// facts stay exactly what the collector read. This writes no tenant change and saves no assessment.
+/// facts stay exactly what the collector read. Warnings live in the envelope only, with their count,
+/// so the runbook's fact matrix is compared once and cannot disagree with itself. This writes no
+/// tenant change and saves no assessment.
 /// </summary>
 public static class SnapshotExport
 {
@@ -25,6 +27,9 @@ public static class SnapshotExport
 
         var facts = JsonSerializer.SerializeToNode(snapshot, Options)!.AsObject();
         facts.Remove(Options.PropertyNamingPolicy!.ConvertName(nameof(TenantSnapshot.CollectedUtc)));
+        // The envelope carries warnings and their count; a second copy inside the facts made the
+        // documented fact matrix and every SDK-versus-REST diff ambiguous.
+        facts.Remove(Options.PropertyNamingPolicy!.ConvertName(nameof(TenantSnapshot.Warnings)));
 
         var document = new JsonObject
         {

@@ -67,8 +67,13 @@ artefacts are wrong, delete the release draft, fix the cause, and repeat from a 
 
 Run on a clean Windows 11 VM (no prior install, no `PurviewGovernanceCopilot` data directory).
 Record every command's output as the evidence for `INS-07`/G10. The CI job now performs the install,
-launch and uninstall steps automatically; this plan additionally covers upgrade and data retention,
-which CI does not.
+launch, in-place upgrade and uninstall steps automatically: it builds the setup once at 0.9.0 and
+once at 1.0.0, installs the earlier version, starts it so the real encrypted database and key exist,
+hashes both, upgrades over the installation without uninstalling, and fails if either hash changed,
+if the uninstaller still reports the old version, if the upgraded app cannot open the existing data,
+or if uninstall removes the data directory. What remains manual here is the semantic check — that the
+saved tenant and settings are still shown after the upgrade, that every page and both themes render,
+and that "Apps & features" reports the new version.
 
 1. **Verify the file before running it.**
    `Get-FileHash .\Purview-Deployment-Governance-Assistant-Setup.exe -Algorithm SHA256`

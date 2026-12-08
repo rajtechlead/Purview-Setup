@@ -193,6 +193,7 @@ public sealed class ApproversViewModel : PageViewModel
     private async Task LoadSettingsAsync()
     {
         _settings = await _settingsStore.LoadAsync().ConfigureAwait(true);
+        _workflow.Policy = _settings.ApprovalPolicy;
         Raise(nameof(MailboxUpn));
         Raise(nameof(LinkBaseUrl));
         Raise(nameof(ListenerReady));

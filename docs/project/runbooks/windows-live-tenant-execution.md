@@ -256,8 +256,9 @@ record and the difference cannot be mistaken for a collection failure.
    tenant change; the console prints the transport so each file is self-identifying.
 
 4. Compare the two files. Only the envelope (`transport`, `collectedUtc`, `warningCount`,
-   `warnings`) may differ. `collectedUtc` deliberately sits outside `facts`, so a diff of the facts
-   shows discovery differences only. Every key below must match.
+   `warnings`) may differ. `collectedUtc` and `warnings` deliberately sit outside `facts`, so a diff
+   of the facts shows discovery differences only and warnings are compared once, from
+   `warnings`/`warningCount`, never a second time inside the facts. Every key below must match.
 
    | Fact group | Keys | Expected on both transports |
    | --- | --- | --- |
