@@ -999,7 +999,7 @@ public class UiSmokeTests
 
             var viewModel = new ApproversViewModel(
                 services.Workspace, services.Store, services.Store, services.TenantDirectory,
-                services.Mailer, services.Inbox, services.Approvers, services.Clock);
+                services.Mailer, services.Inbox, services.Approvers, services.Clock, services.Store);
             viewModel.RefreshAsync().GetAwaiter().GetResult();
 
             var view = new ApproversView { DataContext = viewModel };

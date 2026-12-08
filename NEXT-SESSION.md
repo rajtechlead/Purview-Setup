@@ -585,6 +585,19 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
 - **Tests:** 675 total / 671 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
 
+## 8 December 2026 — the approval mail shows the plan's stage, and an unsubmitted plan is a warning
+
+- **The Approvers page warns before it mails.** It now reads the plan's `ApprovalRequest` (through the
+  store) and shows "Approval request: not submitted" (or the current stage, or the final state) above
+  the send button. When the request is missing or a draft, a banner says every Approve or Deny click
+  will be refused and points to the Deployment page; the result of **Send approval request** repeats
+  the warning.
+- **The mail names the plan's stage.** `ApprovalMailBuilder.BuildRequest` takes the plan's
+  `ApprovalRequest` and adds one line to the text and HTML body: the current stage while it is
+  pending, or that a decision cannot be recorded because the request is missing or not submitted.
+- **Tests:** the mail fact now requires "Current plan stage: Security" in both bodies and the
+  no-request sentence; 676 total / 672 pass / 4 skipped. The page banner itself is unrendered here.
+
 ## 8 December 2026 — the warning reaches the Deployment page, and the stage map has one home
 
 - **The uncovered-stage warning is on the Deployment page.** `DeploymentViewModel` now takes an

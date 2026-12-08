@@ -24,6 +24,7 @@ public sealed class ApproversViewModel : PageViewModel
     private readonly ITenantUserDirectory _directory;
     private readonly IApprovalMailer _mailer;
     private readonly IApprovalInbox _inbox;
+    private readonly IApprovalStore? _approvals;
     private readonly ApproverWorkflow _workflow;
     private readonly IClock _clock;
 
@@ -32,6 +33,7 @@ public sealed class ApproversViewModel : PageViewModel
     private TenantUser? _selectedUser;
     private string _selectedRole = SeparationOfDuties.RecommendedApproverRoles[0];
     private ChangePlan? _plan;
+    private ApprovalRequest? _planApproval;
     private string _status = "Connect a tenant, then load its users to invite approvers.";
     private string _listenerStatus = "Local approval listener stopped.";
     private string _invitationToken = string.Empty;
@@ -46,7 +48,8 @@ public sealed class ApproversViewModel : PageViewModel
         IApprovalMailer mailer,
         IApprovalInbox inbox,
         ApproverWorkflow workflow,
-        IClock clock)
+        IClock clock,
+        IApprovalStore? approvals = null)
     {
         _workspace = workspace;
         _plans = plans;
@@ -54,6 +57,7 @@ public sealed class ApproversViewModel : PageViewModel
         _directory = directory;
         _mailer = mailer;
         _inbox = inbox;
+        _approvals = approvals;
         _workflow = workflow;
         _clock = clock;
 
@@ -145,6 +149,28 @@ public sealed class ApproversViewModel : PageViewModel
     /// </summary>
     public StageCoverage Coverage => StageCoverage.Of(VerifiedApprovers.Select(a => a.Role));
 
+    /// <summary>
+    /// The plan's approval request. A decision can only be recorded while it is submitted and on the
+    /// approver's stage, so the page says where the plan stands before it mails anyone.
+    /// </summary>
+    public string PlanApprovalSummary => _plan is null
+        ? "No plan loaded."
+        : _planApproval is null
+            ? "Approval request: none. Submit the plan on the Deployment page."
+            : _planApproval.State == ApprovalState.Draft
+                ? "Approval request: not submitted."
+                : _planApproval.State is ApprovalState.PendingSecurity or ApprovalState.PendingCompliance or ApprovalState.PendingCab
+                    ? $"Approval request: submitted, at the {ApprovalRoleStage.Label(ApprovalWorkflow.CurrentStage(_planApproval))} stage."
+                    : $"Approval request: {_planApproval.State}.";
+
+    public bool HasUnsubmittedApproval =>
+        _plan is not null && (_planApproval is null || _planApproval.State == ApprovalState.Draft);
+
+    public string PlanApprovalWarning => HasUnsubmittedApproval
+        ? "This plan's approval request is not submitted, so every Approve or Deny click is refused. " +
+          "Submit the plan for approval on the Deployment page first; the same links work after that."
+        : string.Empty;
+
     public string StageCoverageSummary => Coverage.Summary;
 
     public string StageCoverageWarning => Coverage.Warning;
@@ -217,6 +243,7 @@ public sealed class ApproversViewModel : PageViewModel
         Invitations.Clear();
         Decisions.Clear();
         Candidates.Clear();
+        _planApproval = null;
 
         if (!string.IsNullOrWhiteSpace(tenantId))
         {
@@ -231,6 +258,11 @@ public sealed class ApproversViewModel : PageViewModel
             }
 
             _plan = (await _plans.ListAsync(tenantId, 1).ConfigureAwait(true)).FirstOrDefault();
+
+            if (_plan is not null && _approvals is not null)
+            {
+                _planApproval = await _approvals.GetByPlanAsync(_plan.Id).ConfigureAwait(true);
+            }
         }
         else
         {
@@ -240,6 +272,9 @@ public sealed class ApproversViewModel : PageViewModel
         Raise(nameof(TenantLabel));
         Raise(nameof(PlanSummary));
         Raise(nameof(RecipientSummary));
+        Raise(nameof(PlanApprovalSummary));
+        Raise(nameof(HasUnsubmittedApproval));
+        Raise(nameof(PlanApprovalWarning));
         Raise(nameof(StageCoverageSummary));
         Raise(nameof(StageCoverageWarning));
         Raise(nameof(HasStageGap));
@@ -387,7 +422,7 @@ public sealed class ApproversViewModel : PageViewModel
             var recipients = VerifiedApprovers;
             var messages = ApprovalMailBuilder.BuildRequest(
                 _plan, planHash, recipients, decisionBase,
-                _workspace.Tenant?.TenantName ?? "the tenant", AttachPlan);
+                _workspace.Tenant?.TenantName ?? "the tenant", AttachPlan, _planApproval);
 
             foreach (var message in messages)
             {
@@ -396,7 +431,9 @@ public sealed class ApproversViewModel : PageViewModel
 
             await _workflow.RecordRequestSentAsync(_plan, planHash, recipients, Environment.UserName).ConfigureAwait(true);
             var gap = Coverage.Warning;
+            var notSubmitted = PlanApprovalWarning;
             StatusMessage = $"Approval request mailed to {messages.Count} approver(s). Plan {_plan.Id}, hash {planHash[..12]}." +
+                            (notSubmitted.Length == 0 ? string.Empty : $" {notSubmitted}") +
                             (gap.Length == 0 ? string.Empty : $" {gap}");
         }
         catch (Exception ex)

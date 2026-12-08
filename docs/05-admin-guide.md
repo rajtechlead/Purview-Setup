@@ -83,6 +83,9 @@ tracks their answer.
 4. **Send approval request** mails every accepted or verified approver the latest change plan: a
    what/why/how summary, the operations, validation, risks and rollback, the plan JSON as an
    attachment, and Approve / Deny / Request changes buttons bound to that approver and that plan.
+   The card shows the plan's approval request first and warns when it is not submitted, because no
+   click can be recorded until it is. The mail also names the plan's current stage, so the recipient
+   knows whether a decision counts now.
 5. Decisions return two ways: the buttons land on the configured endpoint (the local listener the
    page can start, for recipients who can reach this workstation, or a customer-hosted endpoint),
    or the approver replies `approved` or `denied` in the first line and **Check replies** records it.

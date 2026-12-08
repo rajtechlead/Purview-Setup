@@ -57,7 +57,8 @@ public static class ApprovalMailBuilder
         IReadOnlyList<ApproverInvitation> recipients,
         Uri decisionBaseUrl,
         string organisation,
-        bool attachPlan = true)
+        bool attachPlan = true,
+        ApprovalRequest? approval = null)
     {
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(recipients);
@@ -72,8 +73,8 @@ public static class ApprovalMailBuilder
             var deny = ApprovalLinks.Decide(decisionBaseUrl, token, plan.Id, ApprovalDecision.Reject);
             var changes = ApprovalLinks.Decide(decisionBaseUrl, token, plan.Id, ApprovalDecision.RequestChanges);
 
-            var text = TextBody(plan, planHash, recipient, organisation, approve, deny, changes);
-            var html = HtmlBody(plan, planHash, recipient, organisation, approve, deny, changes);
+            var text = TextBody(plan, planHash, recipient, organisation, approve, deny, changes, approval);
+            var html = HtmlBody(plan, planHash, recipient, organisation, approve, deny, changes, approval);
 
             var attachments = attachPlan
                 ? new[]
@@ -93,12 +94,13 @@ public static class ApprovalMailBuilder
 
     private static string TextBody(
         ChangePlan plan, string planHash, ApproverInvitation recipient, string organisation,
-        string approve, string deny, string changes)
+        string approve, string deny, string changes, ApprovalRequest? approval)
     {
         var text = new StringBuilder();
         text.AppendLine($"Hello {recipient.DisplayName},");
         text.AppendLine();
         text.AppendLine(StageLine(recipient, organisation));
+        text.AppendLine(PlanStageLine(approval));
         text.AppendLine();
         text.AppendLine("WHAT");
         text.AppendLine($"  {plan.Title} — {plan.Operations.Count} operation(s) in {plan.Mode} mode.");
@@ -141,7 +143,7 @@ public static class ApprovalMailBuilder
 
     private static string HtmlBody(
         ChangePlan plan, string planHash, ApproverInvitation recipient, string organisation,
-        string approve, string deny, string changes)
+        string approve, string deny, string changes, ApprovalRequest? approval)
     {
         var operations = new StringBuilder();
         foreach (var operation in plan.Operations.Take(15))
@@ -179,6 +181,7 @@ public static class ApprovalMailBuilder
         return Html(heading,
             $"<p>Hello {E(recipient.DisplayName)},</p>" +
             $"<p>{E(StageLine(recipient, organisation))}</p>" +
+            $"<p class=\"muted\">{E(PlanStageLine(approval))}</p>" +
             html);
     }
 
@@ -192,6 +195,23 @@ public static class ApprovalMailBuilder
               "of this change. A decision counts only while the plan is on that stage; at any other stage it " +
               "is refused and the link keeps working, so you can decide when the plan reaches your stage."
             : $"{organisation} asks you, as {recipient.Role}, to approve or deny this change.";
+
+    /// <summary>
+    /// Says where the plan's approval stands, so a recipient can see that a decision will not be
+    /// recorded while the request is unsubmitted or already final.
+    /// </summary>
+    private static string PlanStageLine(ApprovalRequest? approval) => approval switch
+    {
+        null => "This plan has no approval request yet. A decision cannot be recorded until the plan is submitted for approval.",
+        { State: ApprovalState.Draft } =>
+            "The plan's approval request has not been submitted yet. A decision cannot be recorded until it is.",
+        { State: ApprovalState.Approved or ApprovalState.Applied } =>
+            "The plan's approval is already complete.",
+        { State: ApprovalState.Rejected or ApprovalState.RolledBack } =>
+            $"The plan's approval is already final ({approval.State}).",
+        _ => $"Current plan stage: {ApprovalRoleStage.Label(ApprovalWorkflow.CurrentStage(approval))}. " +
+             "A decision is recorded only while the plan is on your stage."
+    };
 
     private static string HtmlList(string title, IReadOnlyList<string> items) =>
         items.Count == 0

@@ -112,6 +112,12 @@
                 <TextBlock Text="Send the approval request" Style="{StaticResource SectionHeader}" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding PlanSummary}" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding RecipientSummary}" />
+                <TextBlock Text="{Binding PlanApprovalSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                <Border Background="#1AF5B041" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
+                        CornerRadius="6" Padding="10" Margin="0,0,0,8"
+                        Visibility="{Binding HasUnsubmittedApproval, Converter={StaticResource BoolToVis}}">
+                    <TextBlock Text="{Binding PlanApprovalWarning}" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" />
+                </Border>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <CheckBox Content="Attach the plan JSON" IsChecked="{Binding AttachPlan}" VerticalAlignment="Center" Margin="0,0,14,0" />
                     <Button Content="Send approval request" Style="{StaticResource PrimaryButton}" Command="{Binding SendRequestCommand}" Margin="0,0,10,0" />

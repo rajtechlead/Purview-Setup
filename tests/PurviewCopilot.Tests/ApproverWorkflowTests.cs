@@ -147,6 +147,17 @@ public class ApproverWorkflowTests
             plan, ChangePlanHasher.Compute(plan), new[] { invitation }, baseUri, "Contoso Ltd", attachPlan: false));
         Assert.Empty(noAttachment.Attachments);
 
+        // The mail names the plan's stage, and says when the request is not submitted at all.
+        var submitted = ApprovalWorkflow.Submit(
+            ApprovalWorkflow.Start(plan.Id, new TestClock()), "requester@contoso.com", new TestClock(),
+            ChangePlanHasher.Compute(plan));
+        var withStage = Assert.Single(ApprovalMailBuilder.BuildRequest(
+            plan, ChangePlanHasher.Compute(plan), new[] { invitation }, baseUri, "Contoso Ltd",
+            approval: submitted));
+        Assert.Contains("Current plan stage: Security", withStage.TextBody, StringComparison.Ordinal);
+        Assert.Contains("Current plan stage: Security", withStage.HtmlBody, StringComparison.Ordinal);
+        Assert.Contains("no approval request", noAttachment.TextBody, StringComparison.OrdinalIgnoreCase);
+
         var twoRecipients = ApprovalMailBuilder.BuildRequest(
             plan, ChangePlanHasher.Compute(plan),
             new[] { invitation, invitation with { Id = Guid.NewGuid(), Upn = "second@contoso.com" } },
