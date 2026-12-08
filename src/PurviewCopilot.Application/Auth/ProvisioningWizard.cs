@@ -13,8 +13,6 @@ public sealed record ProvisioningWizardInputs(
     bool AcknowledgeLongLivedCertificate,
     AuthConfiguration BootstrapAuth,
     string Operator,
-    string Approver,
-    string ApproverRole,
     int CertificateMonths,
     int SecretMonths);
 
@@ -112,8 +110,6 @@ public sealed class ProvisioningWizard
             inputs.DryRun,
             inputs.AcknowledgeLongLivedCertificate,
             inputs.BootstrapAuth,
-            inputs.Operator,
-            inputs.Approver.Trim(),
-            inputs.ApproverRole);
+            inputs.Operator);
     }
 }

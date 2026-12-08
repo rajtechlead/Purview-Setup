@@ -101,8 +101,6 @@ public sealed class SettingsViewModel : PageViewModel
     private bool _busy;
     private string _provisionDisplayName = "Purview Deployment & Governance Assistant";
     private string _provisionOwners = string.Empty;
-    private string _provisionApprover = string.Empty;
-    private string _provisionApproverRole = "Change Manager";
     private CertificateAlgorithm _provisionAlgorithm = CertificateAlgorithm.Rsa4096;
     private int _provisionMonths = 12;
     private int _provisionSecretMonths = 12;
@@ -188,7 +186,6 @@ public sealed class SettingsViewModel : PageViewModel
     public IReadOnlyList<int> SecretValidityMonths { get; } = AuthenticationProvisioningService.SupportedSecretMonths;
     public IReadOnlyList<ProvisioningEnvironment> ProvisioningEnvironments { get; } = Enum.GetValues<ProvisioningEnvironment>();
     public IReadOnlyList<TenantEnvironment> Environments { get; } = Enum.GetValues<TenantEnvironment>();
-    public IReadOnlyList<string> ApproverRoles { get; } = SeparationOfDuties.RecommendedApproverRoles;
     public IReadOnlyList<AiRedactionMode> RedactionModes { get; } = Enum.GetValues<AiRedactionMode>();
 
     public ObservableCollection<CertificateInfo> Certificates { get; } = new();
@@ -233,8 +230,6 @@ public sealed class SettingsViewModel : PageViewModel
 
     public string ProvisionDisplayName { get => _provisionDisplayName; set => SetProperty(ref _provisionDisplayName, value); }
     public string ProvisionOwners { get => _provisionOwners; set => SetProperty(ref _provisionOwners, value); }
-    public string ProvisionApprover { get => _provisionApprover; set => SetProperty(ref _provisionApprover, value); }
-    public string ProvisionApproverRole { get => _provisionApproverRole; set => SetProperty(ref _provisionApproverRole, value); }
     public CertificateAlgorithm ProvisionAlgorithm { get => _provisionAlgorithm; set => SetProperty(ref _provisionAlgorithm, value); }
     public int ProvisionMonths { get => _provisionMonths; set => SetProperty(ref _provisionMonths, value); }
     public int ProvisionSecretMonths { get => _provisionSecretMonths; set => SetProperty(ref _provisionSecretMonths, value); }
@@ -607,9 +602,7 @@ public sealed class SettingsViewModel : PageViewModel
                     ProvisionDryRun,
                     ProvisionAcknowledge,
                     BuildAuth(),
-                    System.Environment.UserName,
-                    ProvisionApprover.Trim(),
-                    ProvisionApproverRole),
+                    System.Environment.UserName),
                 new ProvisioningAuthorization(SelectedEnvironment, _settings.Disclaimer, _productionConfirmation))
                 .ConfigureAwait(true);
 
@@ -636,6 +629,9 @@ public sealed class SettingsViewModel : PageViewModel
         if (!result.Succeeded || result.Auth is null) return;
 
         AuthMode = result.Auth.Mode;
+        // The application and tenant the run created are the live connection; fill them in so the
+        // operator never retypes ids the flow already knows.
+        if (!string.IsNullOrWhiteSpace(result.Auth.TenantId)) TenantId = result.Auth.TenantId;
         ClientId = result.Auth.ClientId;
         Thumbprint = result.Auth.CertificateThumbprint ?? string.Empty;
         ClientSecret = result.Auth.ClientSecret ?? string.Empty;
@@ -668,15 +664,16 @@ public sealed class SettingsViewModel : PageViewModel
         Busy = true;
         try
         {
-            if (string.IsNullOrWhiteSpace(TenantId))
-            {
-                WizardAdministratorStatus = "Enter the tenant id of the administrator connection above before signing in.";
-                return;
-            }
-
+            // No tenant id is required: the browser prompt picks the account and the tenant is read
+            // from the sign-in, so the wizard can create the application without a typed id.
             var result = await _administratorSignIn.SignInAsync(TenantId.Trim()).ConfigureAwait(true);
             WizardAdministratorVerified = result.Succeeded;
             WizardAdministratorStatus = result.Message;
+
+            if (result.Succeeded && !string.IsNullOrWhiteSpace(result.TenantId))
+            {
+                TenantId = result.TenantId!;
+            }
             WizardStatus = result.Succeeded
                 ? "Signed in interactively. Review the read-only Microsoft Graph permissions in step 3, then provision."
                 : "Administrator sign-in did not complete, so provisioning stays locked.";
@@ -717,10 +714,8 @@ public sealed class SettingsViewModel : PageViewModel
                 owners,
                 false,
                 ProvisionAcknowledge,
-                BuildAuth(),
+                BuildBootstrapAuth(),
                 System.Environment.UserName,
-                ProvisionApprover,
-                ProvisionApproverRole,
                 ProvisionMonths,
                 ProvisionSecretMonths));
 
@@ -1080,6 +1075,30 @@ public sealed class SettingsViewModel : PageViewModel
         }
 
         return prices;
+    }
+
+    /// <summary>
+    /// The administrator sign-in is the bootstrap when no saved credential exists yet, so a first
+    /// run needs no application id. A saved certificate or secret still wins, so an existing
+    /// connection is never replaced mid-flow.
+    /// </summary>
+    private AuthConfiguration BuildBootstrapAuth()
+    {
+        var saved = BuildAuth();
+        var hasSavedCredential =
+            (saved.Mode == AuthMode.Certificate && !string.IsNullOrWhiteSpace(saved.CertificateThumbprint)) ||
+            (saved.Mode == AuthMode.ClientSecret && !string.IsNullOrWhiteSpace(saved.ClientSecret));
+
+        if (hasSavedCredential) return saved;
+
+        return new AuthConfiguration(
+            AuthMode.Interactive,
+            TenantId.Trim(),
+            EntraInteractiveSignIn.PublicClientId,
+            null,
+            null,
+            null,
+            saved.Cloud);
     }
 
     private AuthConfiguration BuildAuth() => new(

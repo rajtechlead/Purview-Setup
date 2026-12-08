@@ -64,6 +64,31 @@ public class XamlAccessibilityTests
     }
 
     [Fact]
+    public void ThemeBrushesStayMutableAndComboBoxesUseTheThemedTemplate()
+    {
+        // ThemeManager switches palette by recolouring the shared brush instances, and views hold
+        // those instances through StaticResource. A frozen brush cannot be recoloured, so a switch
+        // would look like it did nothing. The stock ComboBox template also paints its closed
+        // selection box with fixed system brushes, which hid the selected value; the style must
+        // therefore own its template.
+        var theme = Load(Path.Combine(UiDirectory, "Styles", "Theme.xaml"));
+
+        var brushes = Descendants(theme, "SolidColorBrush").ToArray();
+        Assert.NotEmpty(brushes);
+        Assert.All(brushes, brush => Assert.Equal("False",
+            brush.Attributes().FirstOrDefault(attribute =>
+                attribute.Name.LocalName == "Freeze" &&
+                attribute.Name.NamespaceName.Contains("presentation/options", StringComparison.Ordinal))?.Value));
+
+        var comboBox = Descendants(theme, "Style")
+            .Single(style => Attribute(style, "TargetType") == "ComboBox");
+        Assert.Contains(comboBox.Descendants(), element => element.Name.LocalName == "Popup");
+        Assert.Contains(comboBox.Descendants(), element =>
+            element.Name.LocalName == "ContentPresenter" &&
+            (Attribute(element, "Content") ?? string.Empty).Contains("SelectionBoxItem", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void EveryInputControlHasAnAccessibleName()
     {
         var missing = new List<string>();

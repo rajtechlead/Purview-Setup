@@ -86,19 +86,6 @@ public class ProvisioningTests
         Assert.Contains("acknowledgement", result.Summary, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Theory]
-    [InlineData("alice", "Change Manager")]
-    [InlineData("bob", "Global Administrator")]
-    public async Task SeparationOfDuties_BlocksSelfApprovalAndAdminRoles(string approver, string role)
-    {
-        var service = new AuthenticationProvisioningService(new FakeGateway(), new FakeCertificates(), new FakeAudit(), new FakeClock());
-
-        var result = await service.ProvisionAsync(Request(approver: approver, approverRole: role), Safety());
-
-        Assert.False(result.Succeeded);
-        Assert.Contains("Separation of duties", result.Summary, StringComparison.Ordinal);
-    }
-
     [Fact]
     public async Task UnsupportedValidity_IsRejected()
     {
@@ -248,10 +235,10 @@ public class ProvisioningTests
         var authorization = new ProvisioningAuthorization(
             TenantEnvironment.Production, Accepted(), confirmation);
 
-        var refused = await service.ProvisionAsync(Request(approver: "alice"), authorization);
+        var refused = await service.ProvisionAsync(Request(months: 18), authorization);
 
         Assert.False(refused.Succeeded);
-        Assert.Contains("Separation of duties", refused.Summary, StringComparison.Ordinal);
+        Assert.Contains("6, 12, 24, 36, 60 or 120", refused.Summary, StringComparison.Ordinal);
         Assert.False(confirmation.IsConfirmed);
         AssertNoGatewayWrites(gateway);
 
@@ -331,8 +318,6 @@ public class ProvisioningTests
         AuthMode mode = AuthMode.Certificate,
         int months = 12,
         bool acknowledge = true,
-        string approver = "bob",
-        string approverRole = "Change Manager",
         ProvisioningEnvironment environment = ProvisioningEnvironment.Production,
         int secretMonths = 12) =>
         new(
@@ -347,9 +332,7 @@ public class ProvisioningTests
             dryRun,
             acknowledge,
             new AuthConfiguration(AuthMode.Interactive, Tenant, Client, null, null, null),
-            "alice",
-            approver,
-            approverRole);
+            "alice");
 
     private sealed class FakeGateway : IAuthenticationProvisioningGateway
     {

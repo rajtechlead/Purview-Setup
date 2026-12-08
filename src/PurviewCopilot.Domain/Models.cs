@@ -392,9 +392,7 @@ public sealed record ProvisioningRequest(
     bool DryRun,
     bool AcknowledgeLongLivedCertificate,
     AuthConfiguration BootstrapAuth,
-    string Operator,
-    string Approver,
-    string ApproverRole);
+    string Operator);
 
 public sealed record ProvisioningStep(string Name, string Status, string Detail);
 

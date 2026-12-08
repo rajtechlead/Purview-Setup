@@ -78,7 +78,7 @@ public sealed class AuthenticationProvisioningService
 
             if (request.DryRun)
             {
-                steps.Add(new ProvisioningStep("Validate request", "planned", "Separation of duties, validity and environment checks passed."));
+                steps.Add(new ProvisioningStep("Validate request", "planned", "Validity and environment checks passed."));
                 steps.Add(new ProvisioningStep("Create application", "planned", $"Display name '{request.DisplayName}', single tenant."));
                 steps.Add(new ProvisioningStep("Create service principal", "planned", "Enterprise application and service principal."));
                 steps.Add(request.Mode == AuthMode.ClientSecret
@@ -159,7 +159,7 @@ public sealed class AuthenticationProvisioningService
             steps.Add(new ProvisioningStep("Validate authentication", ok ? "done" : "failed", message));
 
             await SafeAuditAsync(request.Operator, "AuthProvisioned", request.TenantId,
-                $"ApplicationId={application.ApplicationId}; ServicePrincipal={servicePrincipalId}; Mode={request.Mode}; Approver={request.Approver}; Role={request.ApproverRole}",
+                $"ApplicationId={application.ApplicationId}; ServicePrincipal={servicePrincipalId}; Mode={request.Mode}; Operator={request.Operator}",
                 cancellationToken).ConfigureAwait(false);
 
             return new ProvisioningResult(
@@ -230,8 +230,9 @@ public sealed class AuthenticationProvisioningService
         if (string.IsNullOrWhiteSpace(request.DisplayName))
             throw new InvalidOperationException("An application display name is required.");
 
-        SeparationOfDuties.Validate(request.Operator, request.Approver, request.ApproverRole);
-
+        // Connecting a tenant is done by the administrator who signs in for it, so authentication
+        // provisioning carries no separate approver. Deployment phases still keep the rule
+        // (SeparationOfDuties is enforced by the phased deployment service).
         if (request.Mode == AuthMode.ClientSecret)
         {
             if (request.Environment != ProvisioningEnvironment.Lab)

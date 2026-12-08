@@ -16,7 +16,12 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
 {
     // First-party public client used by the Microsoft Graph PowerShell module. It is a public
     // client (no secret) and supports the interactive browser flow against any tenant.
-    private const string PublicClientId = "14d82eec-204b-4c2f-b7e8-296a70dab67e";
+    public const string PublicClientId = "14d82eec-204b-4c2f-b7e8-296a70dab67e";
+
+    // "organizations" lets the browser prompt choose any work or school account, which is how the
+    // wizard discovers the tenant instead of asking the operator to type its id first.
+    private const string AnyTenantAuthority = "organizations";
+
     private static readonly string[] Scopes = ["https://graph.microsoft.com/Organization.Read.All"];
 
     private readonly HttpClient _http;
@@ -27,10 +32,12 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
         string tenantId,
         CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(tenantId) || !Guid.TryParse(tenantId, out _))
+        var requested = tenantId?.Trim() ?? string.Empty;
+
+        if (requested.Length > 0 && !Guid.TryParse(requested, out _))
         {
             return AdministratorSignInResult.Failed(
-                "Enter the tenant id of the administrator connection above before signing in.");
+                "The tenant id, if entered, must be a GUID. Leave it empty to sign in and detect the tenant.");
         }
 
         if (!OperatingSystem.IsWindows())
@@ -39,11 +46,13 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
                 "Interactive administrator sign-in needs a Windows desktop session; this build cannot open the Entra browser prompt.");
         }
 
+        var authority = requested.Length == 0 ? AnyTenantAuthority : requested;
+
         try
         {
             var credential = new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
             {
-                TenantId = tenantId,
+                TenantId = authority,
                 ClientId = PublicClientId
             });
 
@@ -53,10 +62,13 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
             var token = await credential.GetTokenAsync(
                 new TokenRequestContext(Scopes), cancellationToken).ConfigureAwait(false);
 
-            var name = await ReadOrganizationAsync(tenantId, token.Token, cancellationToken).ConfigureAwait(false);
+            var tenant = string.IsNullOrWhiteSpace(record.TenantId) ? requested : record.TenantId;
+            var name = await ReadOrganizationAsync(token.Token, cancellationToken).ConfigureAwait(false);
             return new AdministratorSignInResult(
                 true,
-                $"Signed in as {record.Username} with read access to {name ?? "the tenant"}.");
+                $"Signed in as {record.Username} with read access to {name ?? "the tenant"}; detected tenant {tenant}.",
+                record.Username,
+                string.IsNullOrWhiteSpace(tenant) ? null : tenant);
         }
         catch (AuthenticationFailedException ex)
         {
@@ -69,11 +81,11 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
         }
     }
 
-    private async Task<string?> ReadOrganizationAsync(string tenantId, string token, CancellationToken cancellationToken)
+    private async Task<string?> ReadOrganizationAsync(string token, CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            $"https://graph.microsoft.com/v1.0/organization?$select=displayName");
+            "https://graph.microsoft.com/v1.0/organization?$select=displayName");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);

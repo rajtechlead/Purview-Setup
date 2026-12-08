@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
 
     <!-- Palette -->
     <Color x:Key="BgColor">#0B1220</Color>
@@ -41,25 +42,28 @@
     <Color x:Key="LightSelectionColor">#D6E4F8</Color>
     <Color x:Key="LightItemHoverColor">#E3EAF5</Color>
 
-    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" />
-    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
-    <SolidColorBrush x:Key="SurfaceAltBrush" Color="{StaticResource SurfaceAltColor}" />
-    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
-    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" />
-    <SolidColorBrush x:Key="AccentDeepBrush" Color="{StaticResource AccentDeepColor}" />
-    <SolidColorBrush x:Key="OkBrush" Color="{StaticResource OkColor}" />
-    <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" />
-    <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}" />
-    <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
-    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
-    <SolidColorBrush x:Key="NavBrush" Color="{StaticResource NavColor}" />
-    <SolidColorBrush x:Key="NavHoverBrush" Color="{StaticResource NavHoverColor}" />
-    <SolidColorBrush x:Key="ButtonHoverBrush" Color="{StaticResource ButtonHoverColor}" />
-    <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource SelectionColor}" />
-    <SolidColorBrush x:Key="ItemHoverBrush" Color="{StaticResource ItemHoverColor}" />
-    <SolidColorBrush x:Key="OnAccentBrush" Color="{StaticResource OnAccentColor}" />
+    <!-- po:Freeze="False" is load-bearing: ThemeManager recolours these shared instances to switch
+         palette, and a frozen brush cannot be mutated, so the views keep their StaticResource
+         reference and only the colour changes. -->
+    <SolidColorBrush x:Key="BgBrush" Color="{StaticResource BgColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="SurfaceAltBrush" Color="{StaticResource SurfaceAltColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="AccentDeepBrush" Color="{StaticResource AccentDeepColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="OkBrush" Color="{StaticResource OkColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="WarnBrush" Color="{StaticResource WarnColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="BadBrush" Color="{StaticResource BadColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="NavBrush" Color="{StaticResource NavColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="NavHoverBrush" Color="{StaticResource NavHoverColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="ButtonHoverBrush" Color="{StaticResource ButtonHoverColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource SelectionColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="ItemHoverBrush" Color="{StaticResource ItemHoverColor}" po:Freeze="False" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="{StaticResource OnAccentColor}" po:Freeze="False" />
     <!-- The supplied company mark is white artwork, so it keeps a white plate in both themes. -->
-    <SolidColorBrush x:Key="LogoPlateBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="LogoPlateBrush" Color="#FFFFFF" po:Freeze="False" />
 
     <FontFamily x:Key="UiFont">Segoe UI</FontFamily>
     <FontFamily x:Key="IconFont">Segoe MDL2 Assets</FontFamily>
@@ -195,12 +199,68 @@
         <Setter Property="Padding" Value="10,7" />
     </Style>
 
+    <!-- The stock ComboBox template paints its closed selection box with fixed system brushes, so
+         the theme's light ink landed on a light box and the chosen value disappeared. This template
+         draws the frame, the selected value and the arrow from theme brushes, and keeps the popup
+         on the themed surface. -->
     <Style TargetType="ComboBox">
         <Setter Property="Background" Value="{StaticResource SurfaceAltBrush}" />
         <Setter Property="Foreground" Value="{StaticResource InkBrush}" />
         <Setter Property="BorderBrush" Value="{StaticResource LineBrush}" />
         <Setter Property="Padding" Value="8,5" />
         <Setter Property="FontSize" Value="13" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBox">
+                    <Grid>
+                        <Border x:Name="Frame" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ContentPresenter Grid.Column="0" Margin="{TemplateBinding Padding}"
+                                                  VerticalAlignment="Center" HorizontalAlignment="Left"
+                                                  Content="{TemplateBinding SelectionBoxItem}"
+                                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                  ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                                  TextElement.Foreground="{TemplateBinding Foreground}"
+                                                  IsHitTestVisible="False" />
+                                <Path Grid.Column="1" Data="M0,0 L4,4 L8,0" Stroke="{TemplateBinding Foreground}"
+                                      StrokeThickness="1.4" Margin="0,0,10,0" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+                        <ToggleButton Focusable="False" ClickMode="Press" Background="Transparent"
+                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="Transparent" />
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                               IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}"
+                               PopupAnimation="Fade">
+                            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                                    BorderThickness="1" CornerRadius="6"
+                                    MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                    MaxHeight="{TemplateBinding MaxDropDownHeight}">
+                                <ScrollViewer CanContentScroll="True">
+                                    <ItemsPresenter />
+                                </ScrollViewer>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- The stock drop-down paints a light system popup over light text. An explicit item
@@ -222,7 +282,9 @@
                             <Setter TargetName="root" Property="Background" Value="{StaticResource ItemHoverBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="root" Property="Background" Value="{StaticResource SelectionBrush}" />
+                            <Setter TargetName="root" Property="Background" Value="{StaticResource AccentDeepBrush}" />
+                            <Setter Property="Foreground" Value="{StaticResource OnAccentBrush}" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

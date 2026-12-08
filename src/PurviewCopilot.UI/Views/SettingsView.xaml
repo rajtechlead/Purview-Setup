@@ -19,6 +19,8 @@
         <Border Style="{StaticResource Card}" Margin="0,0,0,14">
             <StackPanel>
                 <TextBlock Text="Connection" Style="{StaticResource SectionHeader}" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="Manual connection details. The plug-and-play section below fills the tenant id from the administrator sign-in and both ids from the application it creates, so these only need typing when you are reusing an existing app registration." />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="170" />
@@ -69,7 +71,7 @@
             <StackPanel>
                 <TextBlock Text="Connect a tenant — plug-and-play" Style="{StaticResource SectionHeader}" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"
-                           Text="Four guided steps: choose certificate or client-secret authentication, choose the credential lifetime, sign in with an administrator of the tenant, review the Microsoft Graph permissions, then provision. One run creates the app registration, service principal and credential, uploads the certificate or secret, assigns the read-only Graph app roles, grants admin consent, validates the new credential and saves it as the live connection." />
+                           Text="Four guided steps: choose certificate or client-secret authentication, choose the credential lifetime, sign in with an administrator of the tenant, review the Microsoft Graph permissions, then provision. The sign-in detects the tenant and the run creates the app registration, so the tenant and application ids are filled in automatically — nothing needs typing in the Connection section first. One run creates the app registration, service principal and credential, uploads the certificate or secret, assigns the read-only Graph app roles, grants admin consent, validates the new credential and saves it as the live connection." />
 
                 <TextBlock Text="1 · Authentication and lifetime" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,4" />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
@@ -86,6 +88,8 @@
                 </StackPanel>
 
                 <TextBlock Text="2 · Administrator sign-in" FontWeight="SemiBold" FontSize="12" Margin="0,0,6,4" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6"
+                           Text="The administrator account decides the tenant and creates the application; its tenant id appears below once the sign-in completes." />
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                     <Button Content="Sign in as administrator" Command="{Binding WizardSignInCommand}" Margin="0,0,10,0"
                             AutomationProperties.Name="Sign in with the administrator bootstrap connection" />
@@ -130,14 +134,8 @@
                               ItemsSource="{Binding ProvisioningEnvironments}" SelectedItem="{Binding ProvisionEnvironment}" Margin="0,4" />
 
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="Owners (UPN/GUID)" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <TextBox AutomationProperties.Name="Connection owners" Grid.Row="1" Grid.Column="1"
-                             Text="{Binding ProvisionOwners}" Margin="0,4,16,4" ToolTip="Separate multiple owners with semicolons." />
-                    <TextBlock Grid.Row="1" Grid.Column="2" Text="Approver / role" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
-                    <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal">
-                        <TextBox AutomationProperties.Name="Connection approver" Width="120" Text="{Binding ProvisionApprover}" Margin="0,4,6,4" />
-                        <ComboBox AutomationProperties.Name="Connection approver role" Width="150" ItemsSource="{Binding ApproverRoles}"
-                                  SelectedItem="{Binding ProvisionApproverRole}" Margin="0,4" />
-                    </StackPanel>
+                    <TextBox AutomationProperties.Name="Connection owners" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3"
+                             Text="{Binding ProvisionOwners}" Margin="0,4" ToolTip="Separate multiple owners with semicolons." />
                 </Grid>
 
                 <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
@@ -160,7 +158,7 @@
             <StackPanel>
                 <TextBlock Text="Authentication Provisioning Center" Style="{StaticResource SectionHeader}" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
-                           Text="Creates the app registration, enterprise application and service principal, certificate or lab secret, owners, least-privilege Graph permissions and admin consent, then validates sign-in. Start with Dry run. The current connection is used as the administrator bootstrap. Operators cannot approve their own request." />
+                           Text="Creates the app registration, enterprise application and service principal, certificate or lab secret, owners, least-privilege Graph permissions and admin consent, then validates sign-in. Start with Dry run. The current connection is used as the administrator bootstrap." />
 
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -191,12 +189,7 @@
                     <ComboBox AutomationProperties.Name="Provisioning environment" Grid.Row="2" Grid.Column="3" ItemsSource="{Binding ProvisioningEnvironments}" SelectedItem="{Binding ProvisionEnvironment}" Margin="0,4" />
 
                     <TextBlock Grid.Row="3" Grid.Column="0" Text="Owners (UPN/GUID)" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <TextBox AutomationProperties.Name="Owners (UPN/GUID)" Grid.Row="3" Grid.Column="1" Text="{Binding ProvisionOwners}" Margin="0,4,16,4" ToolTip="Separate multiple owners with semicolons." />
-                    <TextBlock Grid.Row="3" Grid.Column="2" Text="Approver / role" Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                    <StackPanel Grid.Row="3" Grid.Column="3" Orientation="Horizontal">
-                        <TextBox AutomationProperties.Name="Provisioning approver" Width="120" Text="{Binding ProvisionApprover}" Margin="0,4,6,4" />
-                        <ComboBox AutomationProperties.Name="Provisioning approver role" Width="150" ItemsSource="{Binding ApproverRoles}" SelectedItem="{Binding ProvisionApproverRole}" Margin="0,4" />
-                    </StackPanel>
+                    <TextBox AutomationProperties.Name="Owners (UPN/GUID)" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding ProvisionOwners}" Margin="0,4" ToolTip="Separate multiple owners with semicolons." />
 
                     <StackPanel Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,8,0,0">
                         <CheckBox Content="Dry run" IsChecked="{Binding ProvisionDryRun}" VerticalAlignment="Center" Margin="0,0,14,0" />

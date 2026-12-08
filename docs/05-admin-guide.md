@@ -28,13 +28,12 @@ For a one-command publish + EXE setup + checksum, run `powershell -File installe
 
 ### Automated (recommended)
 
-Before a live provisioning run, accept the disclaimer and classify the tenant; the same production-confirmation gate used for deployment applies. Settings → **Authentication Provisioning Center** creates the app registration, enterprise application and service principal, certificate (RSA 2048/3072/4096 or ECC P-256/P-384; 6–120 months) or lab-only secret, owners, least-privilege Graph role assignments and admin consent, then validates the credential. The current connection is the administrator bootstrap.
+Before a live provisioning run, accept the disclaimer and classify the tenant; the same production-confirmation gate used for deployment applies. Settings → **Authentication Provisioning Center** creates the app registration, enterprise application and service principal, certificate (RSA 2048/3072/4096 or ECC P-256/P-384; 6–120 months) or lab-only secret, owners, least-privilege Graph role assignments and admin consent, then validates the credential. A saved certificate or secret connection is the administrator bootstrap; with none saved, the plug-and-play administrator sign-in is.
 
-1. Complete the existing connection fields (tenant, client and an admin-capable credential) and **Test connection**.
-2. In the provisioning center choose **Dry run** and run it once; every check must pass and no tenant change occurs.
-3. Enter an approver and role. The approver must differ from the signed-in operator and must be a change manager, CAB member, governance/compliance/risk officer or business owner. A 10-year certificate needs the acknowledgement checkbox.
-4. Clear **Dry run** and **Provision authentication**. The step list shows each Graph action; success saves the new client id/thumbprint into settings and registers the tenant profile.
-5. Save the generated **rollback script** before rollout. It removes the service principal, application and local certificate.
+1. In **Connect a tenant — plug-and-play**, sign in as a tenant administrator. The browser prompt chooses the account and the tenant id is detected from it, so nothing has to be typed into the Connection section first. **Test connection** still validates a saved connection when you are reusing one.
+2. Choose the method and lifetime, then in the provisioning center choose **Dry run** and run it once; every check must pass and no tenant change occurs. A 10-year certificate needs the acknowledgement checkbox.
+3. Clear **Dry run** and **Provision authentication**. The step list shows each Graph action; success fills the tenant id and the new client id into the connection fields, saves the thumbprint (or lab secret) and registers the tenant profile. Connecting a tenant needs no separate approver: the administrator who signs in for it is the one who provisions it. Deployment phases keep the operator/approver separation.
+4. Save the generated **rollback script** before rollout. It removes the service principal, application and local certificate.
 
 Client-secret mode is accepted only when Environment is **Lab**, stores the secret through the DPAPI-protected settings store and should not be used for production. Prefer certificate authentication.
 

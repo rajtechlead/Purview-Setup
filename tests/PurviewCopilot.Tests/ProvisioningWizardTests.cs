@@ -110,8 +110,7 @@ public sealed class ProvisioningWizardTests
 
         var request = wizard.CreateRequest(Inputs(
             tenantId: "  contoso.onmicrosoft.com  ",
-            environment: ProvisioningEnvironment.Production,
-            approver: "  Approver One  "));
+            environment: ProvisioningEnvironment.Production));
 
         Assert.Equal("contoso.onmicrosoft.com", request.TenantId);
         Assert.Equal("Provisioned by test", request.DisplayName);
@@ -119,7 +118,6 @@ public sealed class ProvisioningWizardTests
         Assert.Equal(36, request.CertificateMonths);
         Assert.Equal(9, request.SecretMonths);
         Assert.Equal(ProvisioningEnvironment.Production, request.Environment);
-        Assert.Equal("Approver One", request.Approver);
         Assert.Equal(new[] { "owner@contoso.com" }, request.Owners);
         Assert.False(request.DryRun);
         Assert.True(request.AcknowledgeLongLivedCertificate);
@@ -146,8 +144,7 @@ public sealed class ProvisioningWizardTests
 
     private static ProvisioningWizardInputs Inputs(
         string tenantId = "contoso.onmicrosoft.com",
-        ProvisioningEnvironment environment = ProvisioningEnvironment.Lab,
-        string approver = "Approver")
+        ProvisioningEnvironment environment = ProvisioningEnvironment.Lab)
     {
         return new ProvisioningWizardInputs(
             tenantId,
@@ -160,8 +157,6 @@ public sealed class ProvisioningWizardTests
             BootstrapAuth: new AuthConfiguration(
                 AuthMode.Certificate, tenantId, Guid.NewGuid().ToString(), null, null, null),
             Operator: "operator@contoso.com",
-            Approver: approver,
-            ApproverRole: "Change Manager",
             CertificateMonths: 12,
             SecretMonths: 9);
     }

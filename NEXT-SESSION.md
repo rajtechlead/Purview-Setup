@@ -83,7 +83,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 659 tests / 655 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 658 tests / 654 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -556,8 +556,32 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
 - **Store race audit.** Only the settings store can change active state; its desktop writes are
   single-writer and gated by `Busy`, while backups are tenant-scoped and the audit log is
   append-only, so no further guard was added.
-- **Tests:** 659 total / 655 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
+- **Tests:** 658 total / 654 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — theme switch, readable selection and a plug-and-play connect
+
+- **The theme switch now reaches the screen.** `Theme.xaml` declares every brush
+  `po:Freeze="False"`, so the shared instances views hold through `StaticResource` stay mutable and
+  `ThemeManager` recolours them in place. Previously the brushes loaded frozen, the manager wrote a
+  replacement into the application dictionary, and nothing already on screen changed.
+- **The selected value is readable.** The stock ComboBox template paints its closed selection box
+  with fixed system brushes, which hid the theme ink. The ComboBox style now owns its template
+  (themed frame, value, arrow and popup) and the selected item is drawn on the accent with white
+  text, so the chosen option is obvious. `XamlAccessibilityTests` grew a seventh fact guarding both
+  (frozen brushes and a template-less ComboBox both fail it).
+- **Plug-and-play detects the ids instead of asking for them.** The administrator sign-in may run
+  without a tenant id; the browser prompt picks the account, the tenant id is read from the sign-in
+  and filled in, and a successful provisioning run fills the tenant and application ids and saves
+  them as the live connection. With no saved credential the sign-in itself is the bootstrap, so a
+  first connection needs nothing typed in the Connection section.
+- **No approver for connecting a tenant.** The approver/role fields are gone from both the
+  plug-and-play section and the Authentication Provisioning Center, `ProvisioningRequest` no longer
+  carries them, and authentication provisioning no longer validates separation of duties. Deployment
+  phases still require a separate approver (`SeparationOfDuties` is unchanged for them).
+- **Tests:** 658 total / 654 pass / 4 Windows-only skipped. The two provisioning separation-of-duties
+  cases were retired with the rule and one theme fact was added. Nothing here was seen on Windows:
+  the theme switch, the ComboBox rendering and the browser sign-in still need a live desktop check.
 
 ## 8 December 2026 — read-only snapshot export for the SDK/REST comparison
 

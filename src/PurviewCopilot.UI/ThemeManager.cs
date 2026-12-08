@@ -53,14 +53,10 @@ public static class ThemeManager
             if (Find(application.Resources, prefix + colorKey) is not Color color) continue;
             if (Find(application.Resources, brushKey) is not SolidColorBrush brush) continue;
 
-            if (brush.IsFrozen)
-            {
-                application.Resources[brushKey] = new SolidColorBrush(color);
-            }
-            else
-            {
-                brush.Color = color;
-            }
+            // Views hold these brushes through StaticResource, so only recolouring the same instance
+            // reaches them. Theme.xaml declares po:Freeze="False" for exactly that reason; a frozen
+            // brush here would mean the palette silently stops switching.
+            brush.Color = color;
         }
     }
 
