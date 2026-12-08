@@ -5,11 +5,22 @@ and attestation, and installing the captured setup on Windows. Both are document
 commands and the expected result of each step. Nothing in this page creates a tag or runs the
 release job by itself.
 
-Current captured artefacts (from `ci` run 150, `main` @ `2a0b205`, workflow disabled afterwards):
+Current captured artefacts (from `ci` run 151, `main` @ `67b5ccb`, workflow disabled afterwards):
+
+| Artefact | Size | SHA-256 |
+| --- | --- | --- |
+| `Purview-Deployment-Governance-Assistant-Setup.exe` (artifact `16200512287`) | 55,418,616 | `a95c2e25bddeb1001b3210f7f749c712a5405726a6847fd50cc26e3fd60c1571` |
+
+Run 150 (`main` @ `2a0b205`) produced the previous setup and is the first run whose installer step proved the app starts; its figures were:
 
 | Artefact | Size | SHA-256 |
 | --- | --- | --- |
 | `Purview-Deployment-Governance-Assistant-Setup.exe` (artifact `16112423985`) | 54,691,263 | `3ad6dfe385ef45268383e2bea495c912679529cad7e03ef56ee43ca3d14a6ab2` |
+
+Run 150's companion artefacts:
+
+| Artefact | Size | SHA-256 |
+| --- | --- | --- |
 | CycloneDX SBOM + release manifest (artifact `16112319100`) | — | manifest records the EXE and payload hashes |
 | `test-results` TRX (artifact `16114445397`) | 159,036 | `f77bd38699edc2092fa790fcfc2a8f3ddb22574095b7f9157c0f9abc65161266` |
 

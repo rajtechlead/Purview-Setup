@@ -556,3 +556,15 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   append-only, so no further guard was added.
 - **Tests:** 657 total / 653 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — ci run 151 proves the installer smoke
+
+- `ci` run 151 (`48132808742`, `main` @ `67b5ccb`) passed build, 602/602 desktop, 55/55 service and
+  16/16 Windows smoke tests, then the new **Installer smoke (install, launch, uninstall)** step:
+  the setup installed silently, the installed app stayed running through start-up, and the
+  uninstaller removed it. Trivy, SBOM and provenance followed, and the setup artefact was uploaded.
+- Captured EXE: 55,418,616 bytes, SHA-256
+  `a95c2e25bddeb1001b3210f7f749c712a5405726a6847fd50cc26e3fd60c1571`, artifact `16200512287`
+  (the shipped `.sha256` was verified against the extracted file). TE-190 and G10 now record the pass.
+- The workflow was disabled again after the run. G10 stays **Open** only for the manual upgrade and
+  data-retention pass in `docs/project/runbooks/release-and-installer-validation.md`.
