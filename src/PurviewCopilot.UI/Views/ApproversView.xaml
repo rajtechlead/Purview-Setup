@@ -1,0 +1,147 @@
+<UserControl x:Class="PurviewCopilot.UI.Views.ApproversView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel>
+        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Approval mail" Style="{StaticResource SectionHeader}" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,10"
+                           Text="Approval mail and the invitation mail are sent by the registered Entra application. Its provisioning run already declares and admin-consents Mail.Send and Mail.Read, so nothing has to be added in the portal. Set the mailbox the application sends from and reads replies from." />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="300" />
+                        <ColumnDefinition Width="150" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Mailbox (UPN)" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                    <TextBox Grid.Row="0" Grid.Column="1" AutomationProperties.Name="Approval mailbox"
+                             Text="{Binding MailboxUpn, UpdateSourceTrigger=PropertyChanged}" Margin="0,4,16,4"
+                             ToolTip="The sending account, for example approvals@contoso.com. Mail.Send and Mail.Read are granted to the app for it." />
+
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="Link base URL" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                    <TextBox Grid.Row="0" Grid.Column="3" AutomationProperties.Name="Approval link base URL"
+                             Text="{Binding LinkBaseUrl, UpdateSourceTrigger=PropertyChanged}" Margin="0,4"
+                             ToolTip="Where the Approve and Deny buttons point. The default is this workstation's local listener." />
+
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Tenant" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding TenantLabel}" VerticalAlignment="Center" Margin="0,4" />
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Invite an approver from the connected tenant" Style="{StaticResource SectionHeader}" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <Button Content="Load tenant users" Command="{Binding LoadUsersCommand}" Margin="0,0,10,0" />
+                    <TextBlock Text="Role" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox AutomationProperties.Name="Approver role" Width="180" ItemsSource="{Binding Roles}"
+                              SelectedItem="{Binding SelectedRole}" Margin="0,0,10,0" />
+                    <Button Content="Invite as approver" Style="{StaticResource PrimaryButton}" Command="{Binding InviteCommand}" />
+                </StackPanel>
+                <ListBox AutomationProperties.Name="Tenant users" MaxHeight="220" ItemsSource="{Binding Candidates}"
+                         SelectedItem="{Binding SelectedUser}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding DisplayName, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" Width="220" />
+                                <TextBlock Text="{Binding UserPrincipalName, Mode=OneWay}" FontSize="13" Style="{StaticResource Muted}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Invited approvers" Style="{StaticResource SectionHeader}" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="An approver moves from invited to accepted when they use the invitation link, and to verified when the tenant directory confirms the account is still enabled. Only accepted or verified approvers receive approval requests." />
+                <ItemsControl ItemsSource="{Binding Invitations}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="120" />
+                                        <ColumnDefinition Width="90" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Upn, Mode=OneWay}" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Role, Mode=OneWay}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Status, Mode=OneWay}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="3" Content="Verify" Command="{Binding DataContext.VerifyCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <TextBlock Text="Invitation token" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBox AutomationProperties.Name="Invitation token" Width="300" Text="{Binding InvitationToken, UpdateSourceTrigger=PropertyChanged}"
+                             Margin="0,0,10,0" ToolTip="Paste the token from the invitation link when testing acceptance on this workstation." />
+                    <Button Content="Accept invitation" Command="{Binding AcceptInvitationCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+            <StackPanel>
+                <TextBlock Text="Send the approval request" Style="{StaticResource SectionHeader}" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding PlanSummary}" />
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding RecipientSummary}" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <CheckBox Content="Attach the plan JSON" IsChecked="{Binding AttachPlan}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                    <Button Content="Send approval request" Style="{StaticResource PrimaryButton}" Command="{Binding SendRequestCommand}" Margin="0,0,10,0" />
+                    <Button Content="Check replies" Command="{Binding CheckRepliesCommand}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Start approval listener" Command="{Binding StartListenerCommand}" Margin="0,0,10,0" />
+                    <Button Content="Stop listener" Command="{Binding StopListenerCommand}" Margin="0,0,10,0" />
+                    <TextBlock Text="{Binding ListenerStatus}" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="620" />
+                </StackPanel>
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"
+                           Text="The listener only receives the buttons for recipients who can reach this workstation. Point the link base URL at a customer-hosted endpoint to receive them from anywhere; a reply with approved or denied in the first line is recorded either way." />
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Card}">
+            <StackPanel>
+                <TextBlock Text="Decisions recorded" Style="{StaticResource SectionHeader}" />
+                <TextBlock Text="{Binding DecisionSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" />
+                <ItemsControl ItemsSource="{Binding Decisions}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="140" />
+                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="200" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Upn, Mode=OneWay}" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Decision, Mode=OneWay}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Source, Mode=OneWay}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="3" Text="{Binding DecidedUtc, Mode=OneWay, StringFormat='{}{0:u}'}" Style="{StaticResource Muted}" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

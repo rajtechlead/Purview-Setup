@@ -25,6 +25,7 @@ public sealed class SqliteStore :
     ISettingsStore,
     ITenantProfileStore,
     IAuditImportStore,
+    IApproverStore,
     IDisposable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -308,6 +309,28 @@ public sealed class SqliteStore :
                 updated_utc TEXT NOT NULL,
                 payload TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS approver_invitations (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                upn TEXT NOT NULL,
+                status TEXT NOT NULL,
+                invited_utc TEXT NOT NULL,
+                payload TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_approver_invitations_tenant ON approver_invitations(tenant_id, invited_utc DESC);
+
+            CREATE TABLE IF NOT EXISTS approver_decisions (
+                id TEXT PRIMARY KEY,
+                tenant_id TEXT NOT NULL,
+                invitation_id TEXT NOT NULL,
+                plan_id TEXT NOT NULL,
+                decided_utc TEXT NOT NULL,
+                payload TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS ix_approver_decisions_tenant ON approver_decisions(tenant_id, decided_utc DESC);
+            -- One decision per approver per plan, whatever channel delivered it.
+            CREATE UNIQUE INDEX IF NOT EXISTS ux_approver_decision ON approver_decisions(invitation_id, plan_id);
 
             CREATE TABLE IF NOT EXISTS audit_imports (
                 id TEXT PRIMARY KEY,
@@ -701,6 +724,90 @@ public sealed class SqliteStore :
 
     Task<IReadOnlyList<FindingAction>> IFindingActionStore.ListAsync(string tenantId, CancellationToken cancellationToken) =>
         ListFindingActionsAsync(tenantId, cancellationToken);
+
+    // ---------------- Approver invitations and decisions ----------------
+
+    public Task SaveInvitationAsync(ApproverInvitation invitation, CancellationToken cancellationToken = default)
+    {
+        Execute(
+            """
+            INSERT INTO approver_invitations(id, tenant_id, upn, status, invited_utc, payload)
+            VALUES ($id,$tenant,$upn,$status,$invited,$payload)
+            ON CONFLICT(id) DO UPDATE SET
+                status=$status, payload=$payload
+            """,
+            ("$id", invitation.Id.ToString()),
+            ("$tenant", invitation.TenantId),
+            ("$upn", invitation.Upn),
+            ("$status", invitation.Status.ToString()),
+            ("$invited", Iso(invitation.InvitedUtc)),
+            ("$payload", JsonSerializer.Serialize(invitation, Json)));
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<ApproverInvitation>> ListInvitationsAsync(
+        string tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        var invitations = new List<ApproverInvitation>();
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT payload FROM approver_invitations WHERE tenant_id=$tenant ORDER BY invited_utc DESC";
+        command.Parameters.AddWithValue("$tenant", tenantId);
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (JsonSerializer.Deserialize<ApproverInvitation>(reader.GetString(0), Json) is { } invitation)
+            {
+                invitations.Add(invitation);
+            }
+        }
+
+        return Task.FromResult<IReadOnlyList<ApproverInvitation>>(invitations);
+    }
+
+    public Task SaveDecisionAsync(ApproverDecisionRecord decision, CancellationToken cancellationToken = default)
+    {
+        Execute(
+            """
+            INSERT INTO approver_decisions(id, tenant_id, invitation_id, plan_id, decided_utc, payload)
+            VALUES ($id,$tenant,$invitation,$plan,$decided,$payload)
+            """,
+            ("$id", decision.Id.ToString()),
+            ("$tenant", decision.TenantId),
+            ("$invitation", decision.InvitationId.ToString()),
+            ("$plan", decision.PlanId.ToString()),
+            ("$decided", Iso(decision.DecidedUtc)),
+            ("$payload", JsonSerializer.Serialize(decision, Json)));
+
+        return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyList<ApproverDecisionRecord>> ListDecisionsAsync(
+        string tenantId,
+        CancellationToken cancellationToken = default)
+    {
+        var decisions = new List<ApproverDecisionRecord>();
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText =
+            "SELECT payload FROM approver_decisions WHERE tenant_id=$tenant ORDER BY decided_utc DESC";
+        command.Parameters.AddWithValue("$tenant", tenantId);
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            if (JsonSerializer.Deserialize<ApproverDecisionRecord>(reader.GetString(0), Json) is { } decision)
+            {
+                decisions.Add(decision);
+            }
+        }
+
+        return Task.FromResult<IReadOnlyList<ApproverDecisionRecord>>(decisions);
+    }
 
     // ---------------- AI usage ----------------
 

@@ -32,6 +32,12 @@ Complete.
 - **Reporting** — six audience profiles (Full, Executive, Governance, Security, Compliance, Remediation); HTML, PDF, Markdown and JSON reflect the profile; CSV/XLSX remain raw data tables.
 - **Persona dashboards** — Executive, Security, Governance and Compliance tabs with risk heatmap, trend series, maturity trail and portfolio.
 - **MSP mode** — per-customer profiles with DPAPI-protected credentials and Viewer/Operator/Approver/Administrator access; portfolio and CSV export.
+- **Approvals by mail** — the Approvers page invites tenant users as approvers (validated against
+  the tenant directory), mails the change summary, implementation detail, risks and rollback with
+  per-approver Approve/Deny links, and records the decision from either a link or a reply in the
+  audit log. The two mail permissions are granted by the provisioning run. The click endpoint is a
+  local listener by default; a customer-hosted endpoint is the production path and is not built.
+  No live tenant or mailbox was available, so mail delivery and the link round trip remain unverified.
 - **Monitoring** — drift, alerts, HTTPS webhook, in-app schedule and a generated Task Scheduler job for headless `pgc assess`. There is no Windows service or native email/Teams connector; that is a convenience gap, not a missing requirement.
 - **Licence optimisation** — exact utilisation plus optional per-SKU pricing for monetary opportunity.
 - **Greenfield and mode differentiation** — empty-tenant detection and distinct behaviour for all six modes.

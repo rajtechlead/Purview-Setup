@@ -46,7 +46,7 @@ On the Windows guest, open **Settings → Authentication Provisioning Center** a
 2. Keep the defaults: display name `Purview Deployment & Governance Assistant`, **RSA 4096**,
    **12 months**, environment **Production**. A 10-year certificate needs the explicit
    acknowledgement and is not recommended for this run.
-3. Run **Dry run** once. Confirm the planned steps include the certificate, 14 Graph permissions and
+3. Run **Dry run** once. Confirm the planned steps include the certificate, 16 Graph permissions and
    validation, and that no tenant change occurred.
 4. Clear **Dry run** and run **Provision authentication** after the disclaimer and production
    confirmation gate pass.
@@ -92,11 +92,13 @@ Get-ChildItem Cert:\CurrentUser\My |
   Format-List Subject, Thumbprint, NotBefore, NotAfter, HasPrivateKey
 ```
 
-## 3. The 14 Graph app roles and admin consent
+## 3. The 16 Graph app roles and admin consent
 
-These are the exact entries in `GraphPermissionManifest.Required`; all are read-only. Provisioning
-resolves each name to the role id published by the tenant's Microsoft Graph service principal and
-does not hardcode role GUIDs.
+These are the exact entries in `GraphPermissionManifest.Provisioned`: 14 read-only discovery roles
+from `Required`, plus the two approval-mail roles from `ApprovalMail` that the Approvers page cannot
+work without. Provisioning resolves each name to the role id published by the tenant's Microsoft
+Graph service principal and does not hardcode role GUIDs, so both mail permissions are declared and
+admin-consented by the same run — no manual portal step.
 
 | # | Graph application permission | Used for |
 | --- | --- | --- |
@@ -114,8 +116,10 @@ does not hardcode role GUIDs.
 | 12 | `DeviceManagementManagedDevices.Read.All` | Device onboarding coverage |
 | 13 | `Sites.Read.All` | SharePoint site counts |
 | 14 | `Team.ReadBasic.All` | Team counts |
+| 15 | `Mail.Send` | Send approver invitations and approval requests from the configured mailbox |
+| 16 | `Mail.Read` | Read approver replies as the fallback approval/denial channel (app-wide; scope the mailbox and review with the customer) |
 
-`Exchange.ManageAsApp` is **not** one of the 14 Graph roles. The manual Purview/Compliance PowerShell
+`Exchange.ManageAsApp` is **not** one of the 16 Graph roles. The manual Purview/Compliance PowerShell
 fallback also needs that Exchange permission and a Compliance Administrator role assignment; add it
 only if the run is meant to exercise the compliance enrichment, and record it separately.
 
@@ -390,7 +394,8 @@ to support. Do not change tracker statuses from this runbook alone; review the a
 - [ ] No secrets, PFX, private keys, tokens or admin passwords in the evidence folder.
 - [ ] Commit and Windows build recorded.
 - [ ] Certificate thumbprint/expiry and public `.cer` present.
-- [ ] All 14 Graph app roles evidenced by the app registration and/or assignments.
+- [ ] All 16 Graph app roles evidenced by the app registration and/or assignments, including
+      `Mail.Send` and `Mail.Read` for the approval workflow.
 - [ ] Consent path and timestamp recorded.
 - [ ] REST and SDK `snapshot` exports present for `ARC-05`, with REST captured first and the fact
       diff recorded.

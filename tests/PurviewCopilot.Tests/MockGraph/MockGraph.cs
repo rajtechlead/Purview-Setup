@@ -26,7 +26,7 @@ public sealed class MockGraph : HttpMessageHandler
 
     public MockGraph(int activeIncidents = 3, int highSeverityIncidents = 1, bool denyOrganizationRead = false)
     {
-        _graphRoles = GraphPermissionManifest.Names
+        _graphRoles = GraphPermissionManifest.ProvisionedNames
             .Select(name => new MockGraphRole(Guid.NewGuid().ToString(), name))
             .ToArray();
         _activeIncidents = activeIncidents;

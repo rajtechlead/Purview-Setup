@@ -123,8 +123,8 @@ public class MockGraphTests
         Assert.Single(app.Owners);
         Assert.Contains($"directoryObjects/{AdministratorUserId}", app.Owners[0]);
 
-        Assert.Equal(GraphPermissionManifest.Names.Count, graph.GraphRoles.Count);
-        Assert.Equal(GraphPermissionManifest.Names.Count, graph.Assignments.Count);
+        Assert.Equal(GraphPermissionManifest.ProvisionedNames.Count, graph.GraphRoles.Count);
+        Assert.Equal(GraphPermissionManifest.ProvisionedNames.Count, graph.Assignments.Count);
         Assert.All(graph.Assignments, assignment => Assert.Equal(servicePrincipalId, assignment.ServicePrincipalId));
         Assert.Equal(graph.GraphRoles.Select(role => role.Id).OrderBy(id => id),
             graph.Assignments.Select(assignment => assignment.AppRoleId).OrderBy(id => id));

@@ -108,6 +108,66 @@ public sealed record ApprovalRequest(
     string RequestedBy = "",
     DateTimeOffset? ExpiresUtc = null);
 
+/// <summary>Lifecycle of an invited tenant approver.</summary>
+public enum ApproverStatus
+{
+    Invited = 0,
+    Accepted,
+    Verified,
+    Declined
+}
+
+/// <summary>One account read from the connected tenant's directory, used to invite approvers.</summary>
+public sealed record TenantUser(string Id, string? DisplayName, string? UserPrincipalName, bool AccountEnabled);
+
+/// <summary>
+/// An invited tenant approver. <paramref name="TokenHash"/> is the hash of the one-time invite link
+/// token and is never mailed or shown; the decision links for this approver are derived from it, so
+/// a link cannot be forged without the stored record and is bound to one plan.
+/// </summary>
+public sealed record ApproverInvitation(
+    Guid Id,
+    string TenantId,
+    string Upn,
+    string DisplayName,
+    string Role,
+    ApproverStatus Status,
+    string TokenHash,
+    DateTimeOffset InvitedUtc,
+    DateTimeOffset? AcceptedUtc = null,
+    DateTimeOffset? VerifiedUtc = null);
+
+/// <summary>An approver's decision on one plan, recorded from a mail link, a mail reply or the app.</summary>
+public sealed record ApproverDecisionRecord(
+    Guid Id,
+    string TenantId,
+    Guid InvitationId,
+    string Upn,
+    Guid PlanId,
+    string PlanHash,
+    ApprovalDecision Decision,
+    string Source,
+    string Comment,
+    DateTimeOffset DecidedUtc);
+
+/// <summary>One message to send through the registered Entra application.</summary>
+public sealed record ApprovalMailMessage(
+    string To,
+    string Subject,
+    string TextBody,
+    string HtmlBody,
+    IReadOnlyList<ApprovalMailAttachment> Attachments);
+
+public sealed record ApprovalMailAttachment(string FileName, string ContentType, string Base64Content);
+
+/// <summary>A reply read from the approval mailbox for the fallback decision path.</summary>
+public sealed record ApprovalInboxMessage(
+    string Id,
+    string FromAddress,
+    string Subject,
+    string Body,
+    DateTimeOffset ReceivedUtc);
+
 /// <summary>Scoring outcome for one module.</summary>
 public sealed record ModuleScore(
     ModuleKey Module,

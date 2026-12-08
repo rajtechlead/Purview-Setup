@@ -40,6 +40,9 @@
             <DataTemplate DataType="{x:Type vm:AiAssistantViewModel}">
                 <views:AiAssistantView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:ApproversViewModel}">
+                <views:ApproversView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
                 <views:SettingsView />
             </DataTemplate>

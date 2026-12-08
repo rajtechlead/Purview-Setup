@@ -99,7 +99,7 @@ public class GraphAuthenticationProvisionerWireTests
     }
 
     private static GraphAppRole[] GraphRoles() =>
-        GraphPermissionManifest.Names
+        GraphPermissionManifest.ProvisionedNames
             .Select(name => new GraphAppRole(name, Guid.NewGuid().ToString()))
             .ToArray();
 

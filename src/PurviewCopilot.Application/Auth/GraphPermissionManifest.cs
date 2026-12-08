@@ -3,7 +3,9 @@ namespace PurviewCopilot.Application.Auth;
 /// <summary>
 /// The single source of truth for the app-only Microsoft Graph permissions the product needs.
 /// Names are resolved to role ids against the tenant's Graph service principal at provisioning
-/// time, so no permission GUID is hardcoded. Every entry is read-only by design.
+/// time, so no permission GUID is hardcoded. Discovery stays read-only; the approver workflow adds
+/// the two mailbox permissions it cannot work without, and provisioning grants them in the same run
+/// so connecting a tenant needs no manual consent step afterwards.
 /// </summary>
 public sealed record GraphPermission(string Name, string Feature, string Reason);
 
@@ -29,8 +31,27 @@ public static class GraphPermissionManifest
         new("Team.ReadBasic.All", "Data map", "Team counts.")
     };
 
+    /// <summary>
+    /// Mail permissions for the approver workflow. <c>Mail.Send</c> sends the invitation and approval
+    /// mail from the configured mailbox; <c>Mail.Read</c> reads the replies used when an approver
+    /// cannot use the buttons. They are application permissions scoped to the mailboxes the operator
+    /// configures, and they are declared, consented and verified by the same provisioning run.
+    /// </summary>
+    public static IReadOnlyList<GraphPermission> ApprovalMail { get; } = new GraphPermission[]
+    {
+        new("Mail.Send", "Approvals", "Send approver invitations and approval requests from the configured mailbox."),
+        new("Mail.Read", "Approvals", "Read approver replies as the fallback approval/denial channel.")
+    };
+
+    /// <summary>Everything one provisioning run declares and admin-consents, discovery plus approvals.</summary>
+    public static IReadOnlyList<GraphPermission> Provisioned { get; } =
+        Required.Concat(ApprovalMail).ToArray();
+
     public static IReadOnlyList<string> Names { get; } =
         Required.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+    public static IReadOnlyList<string> ProvisionedNames { get; } =
+        Provisioned.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     /// <summary>True when every permission is a read-only role; guards against a write scope creeping in.</summary>
     public static bool IsReadOnly(IEnumerable<string> names) =>

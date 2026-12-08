@@ -45,7 +45,8 @@ public sealed class ProvisioningWizard
 
     public string Summary =>
         $"{(UsesCertificate ? "Certificate" : "Client secret")} authentication · {Months}-month credential · " +
-        $"{GraphPermissionManifest.Names.Count} read-only Microsoft Graph app roles assigned with admin consent" +
+        $"{GraphPermissionManifest.Names.Count} read-only Microsoft Graph app roles plus the approval mailbox " +
+        $"send/read permissions assigned with admin consent" +
         (UsesCertificate ? "." : ", lab environment only.");
 
     /// <summary>Selects the method and keeps the lifetime on a value the new method supports.</summary>

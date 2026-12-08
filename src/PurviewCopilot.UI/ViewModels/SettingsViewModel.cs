@@ -300,7 +300,7 @@ public sealed class SettingsViewModel : PageViewModel
 
     public IReadOnlyList<AppTheme> Themes { get; } = Enum.GetValues<AppTheme>();
     public IReadOnlyList<AuthMode> WizardAuthModes { get; } = new[] { AuthMode.Certificate, AuthMode.ClientSecret };
-    public IReadOnlyList<GraphPermission> WizardPermissions { get; } = GraphPermissionManifest.Required;
+    public IReadOnlyList<GraphPermission> WizardPermissions { get; } = GraphPermissionManifest.Provisioned;
     public IReadOnlyList<int> WizardDurations => _wizard.Durations;
     public bool WizardCanProvision => _wizard.CanProvision;
 

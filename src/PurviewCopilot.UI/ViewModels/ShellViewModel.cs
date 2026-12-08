@@ -125,6 +125,7 @@ public sealed class ShellViewModel : ObservableObject
         AuditInsightsViewModel => "\uE7C3",
         ReportsViewModel => "\uE9F9",
         AiAssistantViewModel => "\uE99A",
+        ApproversViewModel => "\uE8FB",
         SettingsViewModel => "\uE713",
         OnboardingViewModel => "\uE82D",
         HelpViewModel => "\uE897",

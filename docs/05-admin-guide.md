@@ -37,6 +37,32 @@ Before a live provisioning run, accept the disclaimer and classify the tenant; t
 
 Client-secret mode is accepted only when Environment is **Lab**, stores the secret through the DPAPI-protected settings store and should not be used for production. Prefer certificate authentication.
 
+### Approvers and approval mail
+
+**Approvers** invites people from the connected tenant to approve changes, mails them the change and
+tracks their answer.
+
+1. Set the **mailbox** the registered application sends from and reads replies from, for example
+   `approvals@contoso.com`, and the **link base URL** the Approve and Deny buttons point at. Both are
+   saved with the settings. The two mail permissions (`Mail.Send`, `Mail.Read`) are already declared
+   and admin-consented by the provisioning run, so there is no portal step; `Mail.Read` is
+   application-wide, so scope the approval mailbox and review it with the customer.
+2. **Load tenant users**, select one, choose a role (change manager, CAB member, governance,
+   compliance or risk officer, business owner — administrator roles are refused) and **Invite as
+   approver**. The invitation mail carries an accept link.
+3. The invited user follows the link (or you paste the token under **Accept invitation**) and then
+   **Verify** checks the tenant directory: the account must still exist, be enabled and match the
+   invited UPN.
+4. **Send approval request** mails every accepted or verified approver the latest change plan: a
+   what/why/how summary, the operations, validation, risks and rollback, the plan JSON as an
+   attachment, and Approve / Deny / Request changes buttons bound to that approver and that plan.
+5. Decisions return two ways: the buttons land on the configured endpoint (the local listener the
+   page can start, for recipients who can reach this workstation, or a customer-hosted endpoint),
+   or the approver replies `approved` or `denied` in the first line and **Check replies** records it.
+   Each channel is recorded once per approver per plan, and `ApproverInvited`, `ApproverAccepted`,
+   `ApproverVerified`, `ApprovalRequestSent` and `ApprovalDecisionRecorded` are written to the
+   audit log.
+
 ### Manual fallback
 
 1. **Entra admin center → App registrations → New registration**. Name `Purview Deployment & Governance Assistant`, single tenant, no redirect URI (app-only).

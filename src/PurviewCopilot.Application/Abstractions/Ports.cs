@@ -155,6 +155,37 @@ public interface IAuthenticationProvisioningGateway
         AuthConfiguration auth, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Reads the connected tenant's users so an administrator can invite approvers from it.</summary>
+public interface ITenantUserDirectory
+{
+    Task<IReadOnlyList<TenantUser>> ListUsersAsync(AuthConfiguration auth, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Sends approval mail through the registered Entra application (Graph sendMail).</summary>
+public interface IApprovalMailer
+{
+    Task SendAsync(AuthConfiguration auth, string fromMailbox, ApprovalMailMessage message, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Reads replies to approval requests from the approval mailbox.</summary>
+public interface IApprovalInbox
+{
+    Task<IReadOnlyList<ApprovalInboxMessage>> ListAsync(
+        AuthConfiguration auth, string mailbox, DateTimeOffset sinceUtc, CancellationToken cancellationToken = default);
+}
+
+/// <summary>Durable approver invitations and decisions; the audit log records every transition.</summary>
+public interface IApproverStore
+{
+    Task SaveInvitationAsync(ApproverInvitation invitation, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ApproverInvitation>> ListInvitationsAsync(string tenantId, CancellationToken cancellationToken = default);
+
+    Task SaveDecisionAsync(ApproverDecisionRecord decision, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ApproverDecisionRecord>> ListDecisionsAsync(string tenantId, CancellationToken cancellationToken = default);
+}
+
 public interface IKeyVaultCertificateStore
 {
     Task<string?> DownloadPfxBase64Async(string secretName, CancellationToken cancellationToken = default);
@@ -274,6 +305,19 @@ public sealed record AppSettings
 
     /// <summary>Light or dark presentation, or System to follow the Windows app theme.</summary>
     public AppTheme Theme { get; set; } = AppTheme.System;
+
+    /// <summary>
+    /// Mailbox the registered application sends approver mail from and reads replies from. Empty
+    /// until the operator sets it on the Approvers page.
+    /// </summary>
+    public string? ApprovalMailboxUpn { get; set; }
+
+    /// <summary>
+    /// Base URL the approve/deny buttons in the mail point at. The default is the local listener the
+    /// app hosts, which only works for recipients who can reach this workstation; a customer-hosted
+    /// endpoint is used by pointing this at it.
+    /// </summary>
+    public string ApprovalLinkBaseUrl { get; set; } = "http://127.0.0.1:5287/approvals/decide";
 
     /// <summary>Tenant environment classification; Unknown blocks configuration changes.</summary>
     public Safety.TenantEnvironment Environment { get; set; } = Safety.TenantEnvironment.Unknown;

@@ -145,7 +145,7 @@ public sealed class GraphAuthenticationProvisioner : IAuthenticationProvisioning
             $"/servicePrincipals/{graphServicePrincipalId}?$select=appRoles", bootstrap, null, cancellationToken)
             .ConfigureAwait(false);
 
-        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, GraphPermissionManifest.Names);
+        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, GraphPermissionManifest.ProvisionedNames);
         if (missing.Count > 0)
         {
             throw new InvalidOperationException(

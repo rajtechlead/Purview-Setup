@@ -2,6 +2,7 @@ using System.IO;
 using System.Net.Http;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Ai;
+using PurviewCopilot.Application.Approvals;
 using PurviewCopilot.Application.Assessment;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Monitoring;
@@ -11,6 +12,7 @@ using PurviewCopilot.Application.Reporting;
 using PurviewCopilot.Application.Workspace;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Ai;
+using PurviewCopilot.Infrastructure.Approvals;
 using PurviewCopilot.Infrastructure.Auth;
 using PurviewCopilot.Infrastructure.Data;
 using PurviewCopilot.Infrastructure.Deployment;
@@ -40,6 +42,10 @@ public sealed class AppServices
         ObjectBackupService objectBackups,
         Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVaultFactory,
         AlertNotifier alerts,
+        ITenantUserDirectory tenantUserDirectory,
+        IApprovalMailer approvalMailer,
+        IApprovalInbox approvalInbox,
+        ApproverWorkflow approvers,
         IClock clock)
     {
         Workspace = workspace;
@@ -57,6 +63,10 @@ public sealed class AppServices
         ObjectBackups = objectBackups;
         KeyVaultFactory = keyVaultFactory;
         Alerts = alerts;
+        TenantUserDirectory = tenantUserDirectory;
+        ApprovalMailer = approvalMailer;
+        ApprovalInbox = approvalInbox;
+        Approvers = approvers;
         Clock = clock;
     }
 
@@ -75,6 +85,10 @@ public sealed class AppServices
     public ObjectBackupService ObjectBackups { get; }
     public Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory { get; }
     public AlertNotifier Alerts { get; }
+    public ITenantUserDirectory TenantUserDirectory { get; }
+    public IApprovalMailer ApprovalMailer { get; }
+    public IApprovalInbox ApprovalInbox { get; }
+    public ApproverWorkflow Approvers { get; }
     public IClock Clock { get; }
 
     public static AppServices Create()
@@ -138,8 +152,14 @@ public sealed class AppServices
         var provisioner = new GraphAuthenticationProvisioner(tokens, verifier, http);
         var authProvisioning = new AuthenticationProvisioningService(provisioner, certificates, store, clock);
 
+        var tenantUserDirectory = new GraphTenantUserDirectory(tokens, http);
+        var approvalMailer = new GraphApprovalMailer(tokens, http);
+        var approvalInbox = new GraphApprovalInbox(tokens, http);
+        var approvers = new ApproverWorkflow(store, store, clock);
+
         return new AppServices(workspace, store, certificates, copilot, store, verifier, authProvisioning, providerTester,
             new EntraInteractiveSignIn(http),
-            registry, phasedDeployment, liveExecutor, objectBackups, keyVault, alerts, clock);
+            registry, phasedDeployment, liveExecutor, objectBackups, keyVault, alerts,
+            tenantUserDirectory, approvalMailer, approvalInbox, approvers, clock);
     }
 }

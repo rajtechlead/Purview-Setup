@@ -83,7 +83,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 658 tests / 654 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 666 tests / 662 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -556,8 +556,34 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
 - **Store race audit.** Only the settings store can change active state; its desktop writes are
   single-writer and gated by `Busy`, while backups are tenant-scoped and the audit log is
   append-only, so no further guard was added.
-- **Tests:** 658 total / 654 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
+- **Tests:** 666 total / 662 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — approvers invited, mailed and tracked
+
+- **New Approvers page.** Loads the connected tenant's users through the registered application,
+  invites one in a recommended approver role (administrator roles are refused), and follows the
+  invitation from invited to accepted (single-use token, 14-day window) to verified (the directory
+  must still show the same, enabled account).
+- **Approval mail.** Each accepted or verified approver receives one message: what/why/how, the
+  operations, validation, risks and rollback, the plan JSON as an attachment, and Approve / Deny /
+  Request changes buttons bound to that approver and plan by a derived token. The subject carries
+  the change title.
+- **Decisions are tracked and audited.** A decision link, and the reply fallback (`approved` or
+  `denied` in the first line, with the quoted mail carrying the token), both land in
+  `ApproverDecisionRecorded`; each approver decides a plan once, enforced in the workflow and by a
+  unique store index. Invitations, sends and verifications are audited too.
+- **Permissions automated.** `GraphPermissionManifest` now has an `ApprovalMail` set (`Mail.Send`,
+  `Mail.Read`) beside the 14 read-only discovery roles, and provisioning declares and
+  admin-consents all 16 in the same run. `Mail.Read` is application-wide: scope the approval mailbox
+  and review it with the customer.
+- **The link endpoint is local by default.** The page can host a loopback listener for the mail
+  buttons, which only works for recipients who can reach the workstation; the base URL is
+  configurable so a customer-hosted endpoint can be used instead. That hosted endpoint is not built.
+- **Unverified live.** No tenant, mailbox or mail was available here: invite, send, click and reply
+  paths are proved against fakes and the real encrypted store only (TE-192, 8 tests). The page
+  itself was not rendered; it is in the Windows smoke-suite backlog. Tests: 666 total / 662 pass /
+  4 Windows-only skipped.
 
 ## 8 December 2026 — theme switch, readable selection and a plug-and-play connect
 

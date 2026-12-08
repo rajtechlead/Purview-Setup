@@ -109,7 +109,7 @@ public class MvvmTests
     {
         var app = File.ReadAllText(Path.Combine(Root, Ui, "App.xaml.cs"));
 
-        Assert.Equal(11, ViewFiles().Length);
+        Assert.Equal(12, ViewFiles().Length);
 
         foreach (var view in ViewFiles())
         {
