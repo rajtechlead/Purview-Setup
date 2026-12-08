@@ -98,7 +98,7 @@ public static class ApprovalMailBuilder
         var text = new StringBuilder();
         text.AppendLine($"Hello {recipient.DisplayName},");
         text.AppendLine();
-        text.AppendLine($"{organisation} asks you, as {recipient.Role}, to approve or deny this change.");
+        text.AppendLine(StageLine(recipient, organisation));
         text.AppendLine();
         text.AppendLine("WHAT");
         text.AppendLine($"  {plan.Title} — {plan.Operations.Count} operation(s) in {plan.Mode} mode.");
@@ -178,9 +178,19 @@ public static class ApprovalMailBuilder
         var heading = $"Approval requested: {plan.Title}";
         return Html(heading,
             $"<p>Hello {E(recipient.DisplayName)},</p>" +
-            $"<p>{E(organisation)} asks you, as <strong>{E(recipient.Role)}</strong>, to approve or deny this change.</p>" +
+            $"<p>{E(StageLine(recipient, organisation))}</p>" +
             html);
     }
+
+    /// <summary>
+    /// Says which stage this recipient's role decides, so nobody expects a CAB approval to satisfy
+    /// the security gate: a decision counts only while the plan is on that role's stage.
+    /// </summary>
+    private static string StageLine(ApproverInvitation recipient, string organisation) =>
+        ApprovalRolePolicy.StageFor(recipient.Role) is { } stage
+            ? $"{organisation} asks you, as {recipient.Role}, to decide the {stage} stage of this change. " +
+              $"A decision counts at that stage; at any other stage it is refused and the link keeps working."
+            : $"{organisation} asks you, as {recipient.Role}, to approve or deny this change.";
 
     private static string HtmlList(string title, IReadOnlyList<string> items) =>
         items.Count == 0

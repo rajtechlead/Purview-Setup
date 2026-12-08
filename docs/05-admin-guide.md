@@ -52,6 +52,19 @@ tracks their answer.
 2. **Load tenant users**, select one, choose a role (change manager, CAB member, governance,
    compliance or risk officer, business owner — administrator roles are refused) and **Invite as
    approver**. The invitation mail carries an accept link.
+
+   The role decides which approval stage that person's answer counts for:
+
+   | Role | Stage |
+   | --- | --- |
+   | Risk Officer | Security |
+   | Compliance Officer | Compliance |
+   | Change Manager, CAB Member, Governance Officer, Business Owner | CAB |
+
+   A decision is accepted only while the plan is on that stage. At any other stage the click is
+   refused, written to the audit log as `ApprovalStageRefused`, and the message names the roles the
+   current stage needs. The link keeps working, so the same person can decide when the plan reaches
+   their stage — a business owner cannot satisfy the security gate.
 3. The invited user follows the link (or you paste the token under **Accept invitation**) and then
    **Verify** checks the tenant directory: the account must still exist, be enabled and match the
    invited UPN.

@@ -83,7 +83,7 @@ for that approved run.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 673 tests / 669 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
+  9 Unsupported, 1 Blocked); 674 tests / 670 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
   INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -556,8 +556,32 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
 - **Store race audit.** Only the settings store can change active state; its desktop writes are
   single-writer and gated by `Busy`, while backups are tenant-scoped and the audit log is
   append-only, so no further guard was added.
-- **Tests:** 673 total / 669 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
+- **Tests:** 674 total / 670 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — approvals follow their stage, the upgrade step is tightened, and Approvers is smoke-tested
+
+- **A mailed decision counts only for its role's stage.** `ApprovalRolePolicy` maps the recommended
+  approver roles to the three stages: risk officer → security, compliance officer → compliance,
+  change manager, CAB member, governance officer and business owner → CAB. A decision from a role
+  whose stage is not the plan's current stage is refused before it is recorded, audited as
+  `ApprovalStageRefused`, and says which roles the current stage needs — so a business owner can no
+  longer satisfy the security gate, and their link still works when the plan reaches CAB. The
+  approval mail now names the stage the recipient's role decides.
+- **The CI upgrade step was re-read and tightened.** It now reads the installed version from the
+  Inno uninstall key (`DisplayVersion`) instead of guessing from the uninstaller's file version,
+  waits for the database and key to appear rather than sleeping a fixed time, reuses the 1.0.0
+  setup the previous step already built (one rebuild instead of two), and waits for the executable
+  to be writable after the app stops before upgrading over it. The data-survival proof is unchanged:
+  both files must keep their SHA-256 and the upgraded app must open them. Still **unrun** until the
+  next Windows dispatch.
+- **The Approvers page is in the WPF smoke suite.** The test lays the real view out with the real
+  view model, requires the page's own headings and buttons, loads tenant users from a directory fake,
+  mails an invitation to a recording mailbox, accepts it with the token taken from that mail,
+  verifies the approver, checks that sending is unavailable with no plan, and reads an empty inbox.
+  Windows-only: it compiles here and is unrun.
+- **Tests:** 11 approver facts (1 new) and the 17th smoke test; 674 total / 670 pass / 4 skipped;
+  solution and smoke projects build clean.
 
 ## 8 December 2026 — the interactive bootstrap asks for what it needs, and a theme can never crash start-up
 

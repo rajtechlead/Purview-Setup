@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -9,6 +10,7 @@ using System.Windows.Threading;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Application.Ai;
 using PurviewCopilot.Application.Analytics;
+using PurviewCopilot.Application.Approvals;
 using PurviewCopilot.Application.Assessment;
 using PurviewCopilot.Application.Auth;
 using PurviewCopilot.Application.Deployment;
@@ -607,6 +609,10 @@ public class UiSmokeTests
             ProviderTester = new AiProviderConnectionTester(factory);
 
             Notifier = new AlertNotifier(_http);
+
+            // The Approvers page drives the real workflow over the temporary store; the directory,
+            // the mailbox sender and the inbox are fakes, because no tenant or mailbox is contacted.
+            Approvers = new ApproverWorkflow(Store, Store, Clock, Store);
         }
 
         public string Directory { get; }
@@ -624,6 +630,41 @@ public class UiSmokeTests
         public AiProviderConnectionTester ProviderTester { get; }
         public IAdministratorSignIn AdministratorSignIn { get; } = new NeverSignedInAdministrator();
         public AlertNotifier Notifier { get; }
+        public ITenantUserDirectory TenantDirectory { get; } = new OneTenantUser();
+        public RecordingApprovalMailer Mailer { get; } = new();
+        public IApprovalInbox Inbox { get; } = new EmptyApprovalInbox();
+        public ApproverWorkflow Approvers { get; }
+
+        private sealed class OneTenantUser : ITenantUserDirectory
+        {
+            public Task<IReadOnlyList<TenantUser>> ListUsersAsync(
+                AuthConfiguration auth, CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<TenantUser>>(new[]
+                {
+                    new TenantUser("user-1", "Approver One", "approver@contoso.com", AccountEnabled: true)
+                });
+        }
+
+        internal sealed class RecordingApprovalMailer : IApprovalMailer
+        {
+            public List<ApprovalMailMessage> Sent { get; } = new();
+
+            public Task SendAsync(
+                AuthConfiguration auth, string fromMailbox, ApprovalMailMessage message,
+                CancellationToken cancellationToken = default)
+            {
+                Sent.Add(message);
+                return Task.CompletedTask;
+            }
+        }
+
+        private sealed class EmptyApprovalInbox : IApprovalInbox
+        {
+            public Task<IReadOnlyList<ApprovalInboxMessage>> ListAsync(
+                AuthConfiguration auth, string mailbox, DateTimeOffset sinceUtc,
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult<IReadOnlyList<ApprovalInboxMessage>>(Array.Empty<ApprovalInboxMessage>());
+        }
 
         /// <summary>Never called: the Settings page only stores the factory.</summary>
         public Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory =>
@@ -935,6 +976,94 @@ public class UiSmokeTests
             Assert.Contains("Windows DPAPI", viewModel.Status);
             Render(view);
             Assert.Contains(viewModel.Status, Texts(view));
+        });
+    }
+
+    [WindowsUiFact]
+    public void ApproversPageRendersAndCarriesOneInvitationToVerified()
+    {
+        WithServices(services =>
+        {
+            // The page reads users with the saved tenant id; the directory fake answers instead of
+            // Graph, so nothing leaves this machine.
+            var settings = services.Store.LoadAsync().GetAwaiter().GetResult();
+            settings.Auth = new AuthConfiguration(
+                AuthMode.Certificate,
+                "11111111-1111-1111-1111-111111111111",
+                "22222222-2222-2222-2222-222222222222",
+                "smoke-thumbprint",
+                null,
+                null);
+            services.Store.SaveAsync(settings).GetAwaiter().GetResult();
+
+            var viewModel = new ApproversViewModel(
+                services.Workspace, services.Store, services.Store, services.TenantDirectory,
+                services.Mailer, services.Inbox, services.Approvers, services.Clock);
+            viewModel.RefreshAsync().GetAwaiter().GetResult();
+
+            var view = new ApproversView { DataContext = viewModel };
+            Render(view);
+
+            var texts = Texts(view);
+            var buttons = Buttons(view);
+            Assert.Contains("Approval mail", texts);
+            Assert.Contains("Invite an approver from the connected tenant", texts);
+            Assert.Contains("Invited approvers", texts);
+            Assert.Contains("Send the approval request", texts);
+            Assert.Contains("Decisions recorded", texts);
+            Assert.Contains("Load tenant users", buttons);
+            Assert.Contains("Invite as approver", buttons);
+            Assert.Contains("Accept invitation", buttons);
+            Assert.Contains("Send approval request", buttons);
+            Assert.Contains("Check replies", buttons);
+
+            // Nothing to invite before the tenant list is read.
+            Assert.False(viewModel.InviteCommand.CanExecute(null));
+            viewModel.LoadUsersCommand.Execute(null);
+            PumpUntil(
+                () => viewModel.Candidates.Count > 0,
+                $"The tenant user list never loaded: {viewModel.StatusMessage}");
+
+            viewModel.SelectedUser = viewModel.Candidates[0];
+            viewModel.MailboxUpn = "approvals@contoso.com";
+            viewModel.LinkBaseUrl = "https://approvals.contoso.com/decide";
+            Render(view);
+            Assert.True(viewModel.InviteCommand.CanExecute(null));
+
+            viewModel.InviteCommand.Execute(null);
+            PumpUntil(
+                () => viewModel.Invitations.Count == 1,
+                $"The invitation was never sent: {viewModel.StatusMessage}");
+
+            // The invitation mail is the only thing a fake mailbox received.
+            var mail = Assert.Single(services.Mailer.Sent);
+            Assert.Equal("approver@contoso.com", mail.To);
+            Assert.Contains("Accept the invitation", mail.HtmlBody);
+            var token = Regex.Match(mail.HtmlBody, "accept=([A-Za-z0-9_-]+)").Groups[1].Value;
+            Assert.False(string.IsNullOrWhiteSpace(token), "The invitation mail carried no accept token.");
+
+            // Accept with the token from that mail, then verify against the directory.
+            viewModel.InvitationToken = token;
+            viewModel.AcceptInvitationCommand.Execute(null);
+            PumpUntil(
+                () => viewModel.Invitations[0].Status == ApproverStatus.Accepted,
+                $"The invitation was not accepted: {viewModel.StatusMessage}");
+
+            viewModel.VerifyCommand.Execute(viewModel.Invitations[0]);
+            PumpUntil(
+                () => viewModel.Invitations[0].Status == ApproverStatus.Verified,
+                $"The approver was not verified: {viewModel.StatusMessage}");
+            Render(view);
+            Assert.Contains(viewModel.RecipientSummary, Texts(view));
+
+            // No plan exists yet, so sending the request is unavailable; replies still read cleanly.
+            Assert.False(viewModel.SendRequestCommand.CanExecute(null));
+            viewModel.CheckRepliesCommand.Execute(null);
+            PumpUntil(
+                () => viewModel.StatusMessage.Contains("mailbox message", StringComparison.Ordinal),
+                $"Checking replies left no result: {viewModel.StatusMessage}");
+            Render(view);
+            Assert.Contains(viewModel.ListenerStatus, Texts(view));
         });
     }
 

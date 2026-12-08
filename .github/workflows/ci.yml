@@ -103,27 +103,36 @@ jobs:
         shell: pwsh
         run: ./installer/build.ps1 -Version 1.0.0
 
-      # G10 upgrade proof: install the previous version, let it create its real data directory, then
-      # upgrade in place with the new setup and require the saved database and key material to be
-      # byte-identical and the upgraded app to open them. The installer version, not the payload,
-      # drives Inno's upgrade path, so building the same payload as 0.9.0 exercises it honestly.
+      # G10 upgrade proof: install the version before, start it so the real encrypted database and
+      # key exist, then upgrade in place with the version under test. The saved files must be
+      # byte-identical afterwards and the upgraded app must open them. The installer version, not
+      # the payload, drives Inno's upgrade path, so the same payload is built as 0.9.0 first.
       - name: Installer upgrade smoke (previous build, upgrade, saved data, uninstall)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $data = Join-Path $env:LOCALAPPDATA 'PurviewGovernanceCopilot'
           $install = Join-Path $env:RUNNER_TEMP 'pgc-upgrade-smoke'
+          $work = Join-Path $env:RUNNER_TEMP 'pgc-upgrade-build'
           $log = Join-Path $env:RUNNER_TEMP 'pgc-upgrade.log'
           $exe = Join-Path $install 'PurviewGovernanceCopilot.exe'
-          if (Test-Path $install) { Remove-Item $install -Recurse -Force }
-          if (Test-Path $data) { Remove-Item $data -Recurse -Force }
+          $database = Join-Path $data 'purviewcopilot.db'
+          $keyMaterial = Join-Path $data 'purviewcopilot.key'
+          # Inno registers one per-user uninstall key from AppId, and its DisplayVersion is the
+          # installed version. The uninstaller's own file version is not used for that.
+          $uninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{7C1B54A9-4E2D-4B7A-9C3E-5D1F8A2B6E40}_is1'
 
+          Remove-Item $install -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $work | Out-Null
+
+          # The step above already built 1.0.0, so keep that setup and rebuild only the older one.
+          $current = Join-Path $work 'current-setup.exe'
+          Copy-Item 'dist/Purview-Deployment-Governance-Assistant-Setup.exe' $current -Force
           ./installer/build.ps1 -Version 0.9.0
-          $previous = Join-Path $env:RUNNER_TEMP 'pgc-previous-setup.exe'
+          $previous = Join-Path $work 'previous-setup.exe'
           Copy-Item 'dist/Purview-Deployment-Governance-Assistant-Setup.exe' $previous -Force
-
-          ./installer/build.ps1 -Version 1.0.0
-          $current = (Resolve-Path 'dist/Purview-Deployment-Governance-Assistant-Setup.exe').Path
 
           function Install-Setup([string]$setup) {
             $p = Start-Process -FilePath $setup -Wait -PassThru -ArgumentList @(
@@ -134,55 +143,69 @@ jobs:
             }
           }
 
-          function Start-And-RequireRunning([string]$file, [string]$what) {
-            $app = Start-Process -FilePath $file -PassThru
-            Start-Sleep -Seconds 10
-            $app.Refresh()
-            if ($app.HasExited) { throw "$what exited during start-up (code $($app.ExitCode))." }
+          function Installed-Version {
+            (Get-ItemProperty -Path $uninstallKey -ErrorAction Stop).DisplayVersion
+          }
+
+          # Starts the installed build, requires it to stay alive, then stops it and waits for the
+          # executable to be writable again so the next setup can replace it in place.
+          function Start-And-Stop([string]$what) {
+            $app = Start-Process -FilePath $exe -PassThru
+            $deadline = (Get-Date).AddSeconds(15)
+            while ((Get-Date) -lt $deadline) {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw "$what exited during start-up (code $($app.ExitCode))." }
+            }
             Stop-Process -Id $app.Id -Force
-            Start-Sleep -Seconds 3
+            Wait-Process -Id $app.Id -ErrorAction SilentlyContinue
+            for ($i = 0; $i -lt 30; $i++) {
+              try { $stream = [IO.File]::Open($exe, 'Open', 'ReadWrite', 'None'); $stream.Close(); return }
+              catch { Start-Sleep -Seconds 1 }
+            }
+            throw "$exe stayed locked after $what was stopped."
           }
 
           Install-Setup $previous
-          $uninstaller = Join-Path $install 'unins000.exe'
-          if (-not (Test-Path $exe)) { throw "The previous setup did not install $exe." }
-          if (-not (Test-Path $uninstaller)) { throw 'The previous setup registered no uninstaller.' }
-          $previousVersion = (Get-Item $uninstaller).VersionInfo.FileVersion
-          Write-Host "Previous build installed: $previousVersion"
+          $before = Installed-Version
+          if ($before -ne '0.9.0') { throw "The previous setup registered version $before, not 0.9.0." }
 
-          # One start-up creates the encrypted database and its key: the saved settings and tenant.
-          Start-And-RequireRunning $exe 'The previous build'
-          $database = Join-Path $data 'purviewcopilot.db'
-          $keyMaterial = Join-Path $data 'purviewcopilot.key'
+          # The store is created while the app builds its services, before any window appears, so
+          # one start produces the encrypted database and its key. Wait for both, do not sleep.
+          Start-And-Stop 'The previous build'
+          $deadline = (Get-Date).AddSeconds(30)
+          while (-not ((Test-Path $database) -and (Test-Path $keyMaterial)) -and (Get-Date) -lt $deadline) {
+            Start-Sleep -Seconds 1
+          }
           foreach ($file in @($database, $keyMaterial)) {
             if (-not (Test-Path $file)) { throw "The previous build created no $file, so there is no saved state to preserve." }
           }
           $databaseHash = (Get-FileHash $database -Algorithm SHA256).Hash
           $keyHash = (Get-FileHash $keyMaterial -Algorithm SHA256).Hash
 
+          # Upgrade over the installation, without an uninstall first. The app is stopped and the
+          # executable is unlocked, so the silent setup replaces it in place.
           Install-Setup $current
-          $upgradedVersion = (Get-Item $uninstaller).VersionInfo.FileVersion
-          Write-Host "Upgraded to: $upgradedVersion"
-          if ($upgradedVersion -notlike '1.0*') { throw "The upgrade left version $upgradedVersion installed." }
+          $after = Installed-Version
+          if ($after -ne '1.0.0') { throw "The upgrade registered version $after, not 1.0.0." }
           if ((Get-FileHash $database -Algorithm SHA256).Hash -ne $databaseHash) {
-            throw 'The upgrade changed the saved database and lost the operator settings or tenant.'
+            throw 'The upgrade changed the saved database, so the operator settings or tenant were lost.'
           }
           if ((Get-FileHash $keyMaterial -Algorithm SHA256).Hash -ne $keyHash) {
-            throw 'The upgrade changed the saved key material, so the database can no longer be opened.'
+            throw 'The upgrade changed the saved key material, so the saved database can no longer be opened.'
           }
 
-          # Opening the pre-existing encrypted database is the real compatibility check: a broken
-          # key or store migration would throw before the window appears.
-          Start-And-RequireRunning $exe 'The upgraded app'
+          # Opening the pre-existing encrypted database is the real compatibility check.
+          Start-And-Stop 'The upgraded app'
 
+          $uninstaller = Join-Path $install 'unins000.exe'
+          if (-not (Test-Path $uninstaller)) { throw "The upgrade left no uninstaller in $install." }
           $uninstall = Start-Process -FilePath $uninstaller -Wait -PassThru -ArgumentList @(
             '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
           if ($uninstall.ExitCode -ne 0) { throw "The uninstaller exited with code $($uninstall.ExitCode)." }
           if (Test-Path $exe) { throw 'The uninstaller left the installed executable behind.' }
           if (-not (Test-Path $database)) { throw 'The uninstaller removed the operator data directory.' }
-          Write-Host 'Upgrade preserved the saved settings and tenant; uninstall removed the program and kept the data.'
-
-      # G10 proof: the compiled setup must install silently, produce a launchable app and uninstall
+          Write-Host "Upgrade $before -> $after kept the saved settings and tenant; uninstall removed the program and kept the data."      # G10 proof: the compiled setup must install silently, produce a launchable app and uninstall
       # cleanly. A XAML or packaging regression that only shows at startup is caught here, before the
       # artefact is published.
       - name: Installer smoke (install, launch, uninstall)
