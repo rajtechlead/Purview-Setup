@@ -28,6 +28,13 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
    `Blocked` (1) and `Partial` (6). Reclassify them with the prompt's vocabulary and give each one an
    owner-run path. Owner exclusions stay excluded: MSI, portable, auto-updater, mandatory Authenticode,
    WinUI replacement. Files: `01-requirements.csv`, `00-dashboard.md`, `06-roadmap.md`.
+   `TrackerIntegrityTests` fixes the current six statuses (`Tested`, `Implemented`, `Simulated`,
+   `Partial`, `Unsupported`, `Blocked`), so this step starts by teaching that test and the dashboard
+   summary the new vocabulary, then rewrites the rows. The rows to move first, because they are
+   environment-only validation: INS-07 (installer binary built, install unverified), DEP-03 (live
+   apply/rollback), ARC-05 (SDK parity), SRV-07 (desktop collaboration wiring), IDN-01/02/03
+   (interactive SSO and role separation). Genuine owner exclusions stay as they are: SEC-11, SEC-16,
+   ARC-01, ARC-02, INS-02.
 2. **Named gaps need owner-run paths or tested local alternatives.** DSC-15/16 (governance coverage),
    AIA-02 (Security Copilot), IDN-01 (interactive Entra SSO), IDN-02/03 (role and session separation),
    SRV-07 (desktop collaboration wiring), DSC-11 (unavailable signals), DEP-03 (live apply/rollback),

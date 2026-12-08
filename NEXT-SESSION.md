@@ -1,6 +1,6 @@
 # Next session checkpoint
 
-**Date:** 2026-12-08. **Branch:** `main`. **Baseline:** the commit below this session's push.
+**Date:** 2026-12-08. **Branch:** `main`. **Baseline:** `1b083d4` (pushed); fetch latest HEAD first.
 **State:** buildable, tests green; 676 total / 672 pass / 4 Windows-only skipped.
 
 ## Next session starts here — the December 2026 master prompt
