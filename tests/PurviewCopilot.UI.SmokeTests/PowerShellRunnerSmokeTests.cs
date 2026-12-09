@@ -26,15 +26,15 @@ public class PowerShellRunnerSmokeTests
 
     private static string Quote(string path) => path.Replace("'", "''", StringComparison.Ordinal);
 
-    private static int ReadChildId(string idFile)
+    /// <summary>
+    /// Fails unless the process the child recorded has ended. A surviving child keeps running, so
+    /// WaitForExit returns false and the fact fails; an id the system no longer knows is also proof.
+    /// </summary>
+    private static void AssertChildWasKilled(string idFile)
     {
         Assert.True(File.Exists(idFile), "The child never recorded its process id, so it did not start.");
-        return int.Parse(File.ReadAllText(idFile).Trim(), CultureInfo.InvariantCulture);
-    }
+        var processId = int.Parse(File.ReadAllText(idFile).Trim(), CultureInfo.InvariantCulture);
 
-    /// <summary>A killed process is gone, or at least reaped within a few seconds; both are proof.</summary>
-    private static void AssertChildIsGone(int processId)
-    {
         try
         {
             using var child = Process.GetProcessById(processId);
@@ -74,7 +74,7 @@ public class PowerShellRunnerSmokeTests
             Assert.Equal(-1, result.ExitCode);
             Assert.Contains("Timed out after", result.Error, StringComparison.Ordinal);
             Assert.True(started.Elapsed < TimeSpan.FromSeconds(30), $"The timeout took {started.Elapsed}.");
-            AssertChildIsGone(ReadChildId(idFile));
+            AssertChildWasKilled(idFile);
         }
         finally
         {
@@ -98,7 +98,7 @@ public class PowerShellRunnerSmokeTests
 
             started.Stop();
             Assert.True(started.Elapsed < TimeSpan.FromSeconds(30), $"Cancellation took {started.Elapsed}.");
-            AssertChildIsGone(ReadChildId(idFile));
+            AssertChildWasKilled(idFile);
         }
         finally
         {
