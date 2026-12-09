@@ -25,10 +25,11 @@ No Windows host, tenant or live service was available, so nothing here is a live
 
 **Fixed.** On caller cancellation the runner threw before the two stream readers finished. The
 process was then disposed under them, so a reader could fault as an unobserved task. Both readers
-are now observed before the process is disposed, and their text is kept on a timeout.
+are now observed before the process is disposed, and the captured output is kept on a timeout.
 
-**Residual.** The runner has no automated test: it needs Windows PowerShell. Neither script was
-executed here, so the cmdlet behaviour remains unverified until an owner run.
+**Residual.** The runner now has three Windows-only smoke facts (TE-199) for the normal, timeout and
+cancellation paths, but they have not executed yet, so the runner still has no executed test. Neither
+script was executed here, so the cmdlet behaviour remains unverified until an owner run.
 
 ## 2. SQLite lifetime and key lifecycle
 

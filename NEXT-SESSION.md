@@ -34,6 +34,12 @@ work it in the prompt's order: audit, plan, implement, verify, reconcile, report
    Implemented-Pending-Owner-Validation (DEP-03, IDN-01, IDN-03, INS-07). Each row names the exact
    run, and the admin guide carries the portal steps.
 
+6. ~~Final reconcile and report.~~ **Done on 9 December 2026.**
+   [`docs/project/final-reconciliation-dec2026.md`](docs/project/final-reconciliation-dec2026.md)
+   reconciles the trackers against the proof, lists the 11 owner-run rows, and states that the Windows
+   evidence belongs to `1f93ad0`, `fc92702` and `67b5ccb`, not to HEAD. The master-prompt work order
+   is complete; what remains is owner-run evidence and the release decision.
+
 Do not enable Actions, dispatch workflows, publish releases or attempt Windows/QEMU here.
 
 **GitHub Actions policy:** every workflow in `.github/workflows` (`ci`, `codeql`,

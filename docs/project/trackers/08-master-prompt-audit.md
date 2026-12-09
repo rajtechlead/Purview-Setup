@@ -65,6 +65,13 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
    The mailed-approval audit (scopes, token reuse, stage mapping, quorum, self-approval, tenant
    isolation, refusal order) was already complete; see the 8 Dec sections in `NEXT-SESSION.md`.
 
+6. ~~Final reconcile and report.~~ **Done 9 December 2026.**
+   [`docs/project/final-reconciliation-dec2026.md`](../final-reconciliation-dec2026.md) reconciles
+   all 160 rows and the 197 evidence rows against the eight counts, records that the Windows evidence
+   belongs to `1f93ad0`, `fc92702` and `67b5ccb` and not to HEAD, lists the 11 owner-run rows and the
+   two extra owner actions (one Windows smoke run at HEAD and the manual installer pass), and states
+   plainly what is and is not verified. The decision is unchanged: not releasable.
+
 ## Rules that stay in force
 
 - Do not enable Actions, dispatch or rerun workflows, publish releases or create tags.
