@@ -12,6 +12,34 @@ public class TrackerIntegrityTests
 {
     private static readonly string Root = FindRepositoryRoot();
 
+    /// <summary>
+    /// The status vocabulary the December 2026 master prompt asks for. The proof-level codes say what
+    /// was actually run; the two owner codes say why an item is not done. The older Tested,
+    /// Implemented and Simulated codes stay for rows whose evidence level has not been restated.
+    /// </summary>
+    private static readonly string[] Statuses =
+    {
+        "Tested", "Tested-Local", "Tested-Contract", "Simulated", "Implemented",
+        "Implemented-Pending-Owner-Validation", "Guided-Manual", "Not-in-scope-by-owner-decision"
+    };
+
+    /// <summary>
+    /// Statuses that still owe a live run or an owner-run step. The ledger must list them. The legacy
+    /// Partial, Unsupported and Blocked codes are gone: no row carries one, so the row check above
+    /// rejects them before this list is used.
+    /// </summary>
+    private static readonly string[] OpenStatuses =
+    {
+        "Tested-Local", "Tested-Contract", "Guided-Manual", "Implemented-Pending-Owner-Validation"
+    };
+
+    /// <summary>Longest first, so "Tested-Local" is not read as "Tested".</summary>
+    private static readonly string StatusPattern = string.Join("|", Statuses
+        .OrderByDescending(s => s.Length)
+        .Select(System.Text.RegularExpressions.Regex.Escape));
+
+    private static readonly string[] PassedStatuses = { "Tested", "Tested-Local", "Tested-Contract" };
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -107,10 +135,9 @@ public class TrackerIntegrityTests
         Assert.Equal(160, rows.Count);
         Assert.Equal(rows.Count, rows.Select(r => r["id"]).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
-        var known = new[] { "Tested", "Implemented", "Simulated", "Partial", "Unsupported", "Blocked" };
         foreach (var row in rows)
         {
-            Assert.True(known.Contains(row["status"], StringComparer.Ordinal),
+            Assert.True(Statuses.Contains(row["status"], StringComparer.Ordinal),
                 $"{row["id"]} has unknown status '{row["status"]}'.");
         }
     }
@@ -156,7 +183,7 @@ public class TrackerIntegrityTests
         var covered = evidence.SelectMany(e => ExpandRequirements(e["requirement_ids"]))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var untested = requirements
-            .Where(r => r["status"] == "Tested" && !covered.Contains(r["id"]))
+            .Where(r => PassedStatuses.Contains(r["status"], StringComparer.Ordinal) && !covered.Contains(r["id"]))
             .Select(r => r["id"])
             .ToArray();
 
@@ -209,7 +236,8 @@ public class TrackerIntegrityTests
     public void SimulatedAndImplementedRowsNameAnExplicitBlockerOrMissingProof()
     {
         var incomplete = Requirements()
-            .Where(r => r["status"] is "Simulated" or "Implemented")
+            .Where(r => r["status"] is "Simulated" or "Implemented" ||
+                        OpenStatuses.Contains(r["status"], StringComparer.Ordinal))
             .Where(r => !System.Text.RegularExpressions.Regex.IsMatch(
                 r["test_evidence"], @"\b(?:Blocker|Missing proof):\s*\S",
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase))
@@ -254,7 +282,7 @@ public class TrackerIntegrityTests
     public void EveryOpenRequirementAppearsInTheCompletionLedger()
     {
         var open = Requirements()
-            .Where(r => r["status"] is "Partial" or "Unsupported" or "Blocked")
+            .Where(r => OpenStatuses.Contains(r["status"], StringComparer.Ordinal))
             .Select(r => r["id"])
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -462,7 +490,7 @@ public class TrackerIntegrityTests
         {
             var text = File.ReadAllText(Path.Combine(Root, relative));
             var matches = System.Text.RegularExpressions.Regex.Matches(
-                text, @"(\d+)\s+(Tested|Implemented|Simulated|Partial|Unsupported|Blocked)\b");
+                text, $@"(\d+)\s+({StatusPattern})\b");
             Assert.True(matches.Count > 0, $"{relative} states no status counts.");
 
             foreach (System.Text.RegularExpressions.Match match in matches)
@@ -484,7 +512,7 @@ public class TrackerIntegrityTests
         // history ("moved to", "was briefly") and quoted corrections are deliberately not matched:
         // they describe what was true when written and must stay that way.
         var claim = new System.Text.RegularExpressions.Regex(
-            @"((?:`[A-Z]{2,3}-\d{2}`(?:\s*(?:,|and)\s*)?)+)\s*(?:is|are|remains?|stays?)\s+(Tested|Implemented|Simulated|Partial|Unsupported|Blocked)\b",
+            $@"((?:`[A-Z]{{2,3}}-\d{{2}}`(?:\s*(?:,|and)\s*)?)+)\s*(?:is|are|remains?|stays?)\s+({StatusPattern})\b",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
         // CHANGELOG.md is dated history, not current state. Scanning it would force every past

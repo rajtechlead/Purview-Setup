@@ -281,7 +281,7 @@ record and the difference cannot be mistaken for a collection failure.
 
 6. **Evidence gap.** The export and the mock parity test (TE-191) prove the export contract and that
    the two collectors agree in-process. They do not prove the SDK path on a real tenant, so `ARC-05`
-   stays Partial until both exports come from the same disposable tenant at the recorded commit
+   stays Tested-Contract until both exports come from the same disposable tenant at the recorded commit
    inside the approved window, `facts` matches key for key, and a reviewer signs the diff. Do not
    promote the row from a single transport, from a mock run, or from the export existing.
 

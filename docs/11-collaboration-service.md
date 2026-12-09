@@ -88,7 +88,7 @@ configured, or when `SqlServer` is selected without a connection string.
    membership table**, so an Entra role alone grants nothing.
 3. Grant the desktop client permission to request that scope. The typed client and shared session
    are built, but interactive sign-in is not; today the API is exercised by tests and by direct
-   HTTPS calls (`SRV-07` remains Partial until sign-in and a desktop run are verified).
+   HTTPS calls (`SRV-07` stays Tested-Contract until sign-in and a desktop run are verified).
 4. Set `AzureAd:Authority` and `AzureAd:Audience` on the service host.
 
 The API validates issuer, audience, lifetime and signing key, with a two-minute clock skew. It never
@@ -199,7 +199,7 @@ enabled. The script never installs a certificate for you.
 | API tests (`WebApplicationFactory`) | 16 pass: 401/403, cross-tenant denial, body tenant spoofing, role denial, full approval journey, self-approval, stale `If-Match`, audit verification, membership rules, `/api/me`, bootstrap admin, fail-closed startup |
 | SQL Server | Not run — no instance available |
 | Live Entra token | Not run — no tenant available |
-| Desktop client integration | Typed client, `DesktopSharedSession` and injectable WPF view-model wiring implemented; one local test drives publish/approve through the test host. Desktop controls not executed; interactive sign-in not verified (SRV-07 Partial) |
+| Desktop client integration | Typed client, `DesktopSharedSession` and injectable WPF view-model wiring implemented; one local test drives publish/approve through the test host. Desktop controls not executed; interactive sign-in not verified (SRV-07 Tested-Contract) |
 | Windows service install | Script provided; not executed on a clean Windows host here |
 
 ## Known gaps

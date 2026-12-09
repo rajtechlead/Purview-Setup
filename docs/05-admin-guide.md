@@ -93,6 +93,47 @@ tracks their answer.
    `ApproverVerified`, `ApprovalRequestSent` and `ApprovalDecisionRecorded` are written to the
    audit log.
 
+### Manual coverage for workloads without a supported API
+
+Some workloads have no supported API, or need a live account that is not available here. For those,
+the product tells you the exact portal check instead of inventing a score. Record the result with the
+date, your account and the tenant. These steps close the `Guided-Manual` rows in the completion
+ledger.
+
+**Compliance Manager score and Defender for Cloud Apps connectors** (`DSC-11`)
+
+1. **Purview portal → Compliance Manager** → read the current score and the improvement actions.
+   No public API exists, so the app reports the score as unavailable and never estimates it.
+2. **Defender portal → Cloud apps → Connected apps** → count the connected apps. No supported API
+   enumerates them.
+3. Record both values, the date and the account in the evidence pack.
+
+**Data Map and Unified Catalog** (`DSC-15`) — existing accounts only
+
+1. Use **Purview portal → Data Map** on an existing account. Do not create a new legacy governance
+   account: Microsoft is retiring it on 12 November 2027.
+2. Record sources, scans, collections or domains, data products, lineage and data quality, and label
+   the result **existing account / maintenance / transition planning**.
+3. For a transition plan, list the governance outcomes that must move to Fabric or OneLake, with the
+   licensing and sequencing gaps. Do not claim one-to-one parity.
+4. The Data Map REST API needs a Purview account; it can be automated only where one exists.
+
+**Adaptive Protection, Information Barriers, PAM and Data Security Investigations** (`DSC-16`)
+
+1. For each workload, record whether it is licensed, configured and enabled, and the role that can
+   read it (Compliance Administrator, Insider Risk Management Administrator, Exchange Administrator
+   or Purview Administrator as appropriate).
+2. Record the expected state: policies in force, barriers in force, eligible PAM requests, open
+   investigations.
+3. File a screenshot or export per workload with the date. Automating these needs a live tenant and
+   a separate permission set per workload.
+
+**Microsoft Security Copilot** (`AIA-02`)
+
+1. Use Security Copilot in the portal: run the prompt, record the session ID and the answer.
+2. The Graph beta session and prompt route needs an SCU-provisioned workspace and the Security
+   Copilot Contributor role. Record that route on the requirement row; it is not automated.
+
 ### Manual fallback
 
 1. **Entra admin center → App registrations → New registration**. Name `Purview Deployment & Governance Assistant`, single tenant, no redirect URI (app-only).

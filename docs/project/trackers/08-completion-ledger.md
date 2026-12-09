@@ -1,93 +1,73 @@
-# Completion ledger — Partial, Unsupported and Blocked requirements
+# Completion ledger — requirements that still owe an owner-run step
 
-Status counts on 6 December 2026: 108 Tested, 12 Implemented, 24 Simulated, **6 Partial**,
-**9 Unsupported**, **1 Blocked** (160 total). Owner decisions D-06 to D-16 record the .NET 10
-supersession, the gate-only change-safety design, waived code signing, the Windows/Bottles route,
-the adminconsent model and the live-tenant test authorisations. The product-owner decision of
-28 November moved legacy packages and automatic updates out of scope, added the EXE setup and the
-disclaimer gate, and left the compiled setup artifact blocked on Windows CI.
+Status counts on 8 December 2026: 108 Tested, 1 Tested-Local, 2 Tested-Contract, 24 Simulated,
+12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual and
+5 Not-in-scope-by-owner-decision (160 total). Owner decisions D-06 to D-16 still record the
+.NET 10 supersession, the gate-only change-safety design, waived code signing, the Windows/Bottles
+route, the admin-consent model and the live-tenant test authorisations.
 
-This ledger exists so no Partial, Unsupported or Blocked requirement is left implicit, and so the
-next action is unambiguous. A requirement may only leave this list with real code and a test that
-exercises it; the blocker column says what this repository cannot supply on its own.
+The statuses mean:
 
-## What can and cannot close locally (6 December 2026)
+- **Tested** — a test on this host proves the criterion; an evidence row names it.
+- **Tested-Local** — the parts that can run here are proven; a live step is recorded below.
+- **Tested-Contract** — proven against the in-process mock or test host, not a live service.
+- **Simulated** — modelled behaviour, no live run (see each row's stated blocker).
+- **Implemented** — build- or document-verified only.
+- **Implemented-Pending-Owner-Validation** — built and shipped; an owner Windows or live run is the
+  only missing proof.
+- **Guided-Manual** — the capability is delivered as documented portal steps with roles, expected
+  state and evidence, because no supported API exists or no live account is available here.
+- **Not-in-scope-by-owner-decision** — the owner excluded it; it is not a defect.
 
-No remaining Partial, Unsupported or Blocked row can be closed without external input. The last two
-Implemented rows with a locally verifiable missing proof were `PLT-02` and `ARC-03`: the current
-Windows smoke run rendered the shell and every page and exercised their commands, so both are now
-Tested (TE-174, with TE-176 for the Assessment Learn path). The other Implemented rows still need
-an independent design/security/threat review, tenant evidence for the CIS mapping, live Intune/MECM
-execution, a desktop composition run with no service, an offline published run, a screen-reader
-pass or the manual release job.
+This ledger lists every row that still owes an owner-run step or carries an owner exclusion. A row
+leaves the open list only with real code, a test that exercises it, and the recorded run.
 
-Two Simulated rows still have locally verifiable proof increments that stop short of their
-acceptance criteria:
+## What closes which status
 
-- `OFF-03` — the Commercial, GCC, GCC High and DoD authority, Graph, scope, compliance and consent
-  endpoint contracts are executed locally by `CloudProfileTests` and `AdminConsentLinkTests`
-  (TE-04, 12 tests). That proves endpoint selection, not sovereign-cloud behaviour. The criterion now
-  requires a live tenant in each supported cloud to acquire a token, read Graph and open the
-  compliance connection where defined; that still needs GCC High/DoD tenants, certificates and
-  consent.
-- `AUT-08` — the provisioning validation flow is locally testable and tested with the fake gateway
-  (TE-22, `ProvisioningTests`): the dry-run plan, separation-of-duties and lifetime rules, and the
-  `Validate authentication` step are orchestrated in order. `ConnectionVerifierTests` (TE-182) also
-  prove the real verifier sends the Bearer token to `/organization?$select=id,displayName`, parses
-  the displayed tenant name and reports a 403 as missing `Organization.Read.All` consent; the same
-  200/403 paths run through the in-process MockGraph (TE-185). That is response handling, not the live check: a real token and `/organization` response still need a
-  live tenant, certificate and admin consent.
+- The **Tested-Local** rows are proven on this host; one live step named in the row is still open.
+- The **Tested-Contract** rows need one live run each, compared with the local contract result.
+- The **Guided-Manual** rows need one owner portal session and a recorded evidence pack. The steps,
+  roles and evidence are in `docs/05-admin-guide.md`, section "Manual coverage for workloads without
+  a supported API".
+- The **Implemented-Pending-Owner-Validation** rows need the Windows or live run named in the row.
+  The runbooks are `docs/project/runbooks/release-and-installer-validation.md` and
+  `docs/project/runbooks/windows-live-tenant-execution.md`.
+- The **Not-in-scope-by-owner-decision** rows stay closed until the owner reverses the decision.
 
-Neither row can move status locally, but local contract tests can still reduce risk. That is
-different from the genuinely external work: `IDN-02`/`IDN-03` need an interactive Entra identity,
-`DEP-03` needs a live tenant and Windows host, `ARC-05` needs live SDK discovery, `DSC-11` needs a
-Microsoft API that does not exist, and `INS-07` needs an install/upgrade/uninstall run.
+## Tested-Local (1)
 
-`SRV-07` now has the local shared wiring: the Assessment and Deployment view models accept an
-injected `ISharedSession`, publish an assessment or plan through `CollaborationClient` and
-start/decide the service's staged approval with its `If-Match` stamp. A local service test drives
-that session through the real in-process collaboration host for all four operations. What it does
-not prove: the WPF controls were only compiled here, no production session is constructed, and
-interactive Entra sign-in (`IDN-01`) is not implemented or live-verified. The desktop therefore
-still defaults to local storage and `SRV-07` stays Partial.
+| Requirement | What is already real | Owner-run step |
+| --- | --- | --- |
+| `IDN-02` | The seven roles, the permission matrix, legacy-claim mapping, the stored legacy-role reload and the app-role registration payload are all proved locally (TE-165, TE-169, TE-170, TE-175). | Assign a user to one of the seven app roles and show its claim at interactive sign-in; that needs `IDN-01`. |
 
-The approved Windows runs on 6 December 2026 closed the two Implemented UI rows above.
-`ui-smoke` run 9 passed 16/16, and `ci` run 142 passed all 571 desktop, 54 service and 16 smoke
-tests on Windows (including the four DPAPI facts) before failing at the Inno Setup bootstrap. On 7
-December `ci` run 145 passed 587/587 desktop, 55/55 service and 16/16 smoke tests, compiled and
-uploaded the EXE (SHA-256
-`f27c9e4214276c4689d7f348fee428b52f213e4403088d8776dfcc6e791caa14`), passed the Trivy scan with 0
-findings, and uploaded the CycloneDX SBOM and release manifest. The installer has still not been
-installed, upgraded or uninstalled, and no GitHub release or attestation was published, so `INS-07`
-stays Blocked and `SEC-17` remains Implemented.
+## Tested-Contract (2)
 
-## Partial (6)
+| Requirement | What is already real | Owner-run step |
+| --- | --- | --- |
+| `ARC-05` | `GraphSdkTenantCollector` reads the full discovery through `Microsoft.Graph`; `GraphCollectorFactory` keeps REST as the default and selects the SDK with `PURVIEW_GRAPH_TRANSPORT=sdk`; TE-177 proves SDK/REST parity against the in-process mock and TE-191 exports the live comparison input. | Run discovery once with the SDK transport against a disposable tenant and compare it with the REST `pgc snapshot` export. |
+| `SRV-07` | Typed client with `If-Match`, staged approval, audit and members; `DesktopSharedSession` publishes assessments and plans and decides approvals; one local test drives it against the real in-process collaboration host (TE-183). | Sign in with a production identity (`IDN-01`), construct the session from it, and run publish → approve on Windows. |
 
-| Requirement | What is already real | Exact blocker to completion | What closes it |
-| --- | --- | --- | --- |
-| `DSC-11` | Secure score and Defender XDR incident counts are collected from Graph v1.0; `CPM-09` scores the incident signal. | The Compliance Manager score has no public API at all, so it is reported unavailable rather than estimated, and no supported API enumerates Defender for Cloud Apps connectors. | A Microsoft-published Compliance Manager API and a live tenant run. |
-| `DEP-03` | Review, modify, three-stage approval and pre-change backup are implemented and tested; apply is gated to script generation. | No Windows host, live tenant or signing certificate exists here, so no apply or rollback can be executed and observed. | Execute apply → verify → rollback against a disposable tenant from a Windows host. |
-| `ARC-05` | `GraphSdkTenantCollector` uses `Microsoft.Graph` and typed models for the full discovery read; `GraphCollectorFactory` keeps REST as the default and selects the SDK with `PURVIEW_GRAPH_TRANSPORT=sdk`; TE-177 proves parity against the in-process mock. | The SDK path has not been run against a live tenant, so ARC-05 stays Partial until that verification. | A disposable tenant run with the SDK transport selected, compared with the REST run's read-only `pgc snapshot` export (see the Windows live-tenant runbook). |
-| `IDN-02` | All seven roles and the permission matrix are enforced by the collaboration service; the desktop uses the same names with legacy `Administrator` values preserved; provisioning now declares the seven enabled, user-assignable app roles with stable GUIDs and only read-only Graph permissions. `UserRoleAlignmentTests` (4), `TenantAccessTests` (5), the SQLite legacy-role reload, `UserRoleClaimsTests` (5) and `ApplicationRoleManifestTests` (4, TE-175) cover the JSON and claim mapping. | No interactive Entra identity exists to assign a role and receive its claim at sign-in. | `IDN-01`, a user assigned to an app role, and the claim wired into the desktop session. |
-| `IDN-03` | Certificate-based app-only automation identity exists. | There is no interactive user identity to separate from the automation registration. | `IDN-01`, then a separation test proving no shared credential or permission set. |
-| `SRV-07` | Typed client with `If-Match`, staged approval, audit and members; `DesktopSharedSession` publishes assessments/plans and starts/decides approvals; Assessment and Deployment view models accept an injectable session; one local test drives the session against the real collaboration test host. | The WPF controls were compiled but not executed here; no production session is constructed, and interactive sign-in (`IDN-01`) is not implemented or live-verified. | `IDN-01`, then construct a session from the signed-in identity and run the desktop publish/approve flow on Windows. |
+## Guided-Manual (4)
 
-## Unsupported (9)
+| Requirement | What is already real | Owner-run step |
+| --- | --- | --- |
+| `DSC-11` | Secure score and Defender XDR incident counts are collected from Graph v1.0; `CPM-09` scores the incident signal and warns when it was not read. | Read the Compliance Manager score and the Defender for Cloud Apps connector count in the portal and record them with the date; no supported API exists. |
+| `DSC-15` | No Data Map or Unified Catalog module exists; the Data Map REST API route is researched and recorded in the requirement row. | Assess existing Purview accounts with the portal checklist, label them existing account, maintenance and transition planning, and do not create a new legacy account. |
+| `DSC-16` | None of Adaptive Protection, Information Barriers, PAM or Data Security Investigations is implemented. | Run the portal checks in the admin guide, record each workload's state, role and licence, and file the evidence. |
+| `AIA-02` | No Security Copilot integration is written; the Graph beta session/prompt route and its permission are recorded. | Use Security Copilot in the portal and record the prompts and answers; the API route needs an SCU workspace and a Contributor role. |
 
-| Requirement | Why it is not supported |
-| --- | --- |
-| `AIA-02` | Microsoft Security Copilot has no implemented API integration. The Graph beta session/prompt resources exist but need an SCU workspace and live role; see the requirement row. |
-| `ARC-02` | WinUI 3 was not chosen: it could not be built or verified in this environment, so the shell is WPF with UI-agnostic core layers. |
-| `ARC-01` | Superseded by owner decision D-06: the .NET 9 criterion is replaced by .NET 10 LTS (`PLT-05`), which the Release build and the test suites run on. |
-| `IDN-01` | Interactive Entra SSO through WAM needs the `Azure.Identity.Broker` package and a Windows broker; the browser fallback exists as the Interactive auth mode. See the requirement row for the exact next step. |
-| `INS-02` | Superseded by the product-owner decision: only the installable EXE setup is distributed. |
-| `SEC-11` | Waived by the product owner (decision D-08): code signing is not required; releases rely on SHA-256, SBOM and provenance, and unsigned builds must never be described as publisher-verified. |
-| `SEC-16` | Excluded by the product owner: manual versioned releases only; no hosted manifest, custom update server, in-app auto-check or auto-install. |
-| `DSC-15` | Data Map and Unified Catalog (sources, scans, collections, products, lineage, quality) are absent — the largest Purview coverage gap. |
-| `DSC-16` | Adaptive Protection, Information Barriers, PAM and Data Security Investigations are absent. |
+## Implemented-Pending-Owner-Validation (4)
 
-## Blocked (1)
+| Requirement | What is already real | Owner-run step |
+| --- | --- | --- |
+| `DEP-03` | Review, modify, three-stage approval, per-stage quorum, plan-hash binding, expiry, drift recheck and pre-change backup are implemented and tested; apply is gated to script generation. | Execute apply → verify → rollback against a disposable tenant from a Windows host. |
+| `IDN-01` | The browser fallback exists as the Interactive auth mode (loopback redirect); the WAM broker needs the `Azure.Identity.Broker` package. | Run a Windows WAM sign-in, or accept the browser fallback, and record the result. |
+| `IDN-03` | The certificate app-only automation identity exists. | After `IDN-01`, prove the user sign-in and the automation registration share no credential or permission set. |
+| `INS-07` | CI built and uploaded the setup (ci run 151, 55,418,616 bytes, SHA-256 `a95c2e25bddeb1001b3210f7f749c712a5405726a6847fd50cc26e3fd60c1571`, artifact `16200512287`), and the automated install/launch/uninstall step passed. | Install, upgrade over a previous version, verify the saved settings and tenant survive, then uninstall and confirm the data directory stays. |
 
-| Requirement | Blocker |
-| --- | --- |
-| `INS-07` | The sandbox has no Windows host or Inno Setup compiler, so the EXE must come from CI. ci run 142 failed at the Inno Setup bootstrap; the fixed step passed in ci run 145, which uploaded `Purview-Deployment-Governance-Assistant-Setup.exe` (54,437,315 bytes, SHA-256 `f27c9e4214276c4689d7f348fee428b52f213e4403088d8776dfcc6e791caa14`, artifact `16095102315`) after a clean Trivy scan. ci run 150 rebuilt the setup after the icon start-up fix (54,691,263 bytes, SHA-256 `3ad6dfe385ef45268383e2bea495c912679529cad7e03ef56ee43ca3d14a6ab2`, artifact `16112423985`). The `ci` job now silently installs, start-up checks and uninstalls the setup in the same run (TE-190, passed in ci run 151 on 2026-12-08 at `67b5ccb`, which also rebuilt the setup at 55,418,616 bytes, SHA-256 `a95c2e25bddeb1001b3210f7f749c712a5405726a6847fd50cc26e3fd60c1571`, artifact `16200512287`), and the manual install/upgrade/uninstall plan is `docs/project/runbooks/release-and-installer-validation.md`; the automated pass is recorded, but until a manual upgrade and data-retention pass is recorded the requirement stays Blocked. |
+## Not-in-scope-by-owner-decision (5) — closed, not open
+
+These rows are not defects and are not in the open list. Decisions are recorded in
+[05](05-risks-decisions.csv): SEC-11 waives code signing (D-08); SEC-16 excludes every automatic
+updater; ARC-01 supersedes .NET 9 with .NET 10 LTS (D-06); ARC-02 keeps WPF instead of WinUI 3; and
+INS-02 removes the legacy installer packages in favour of the EXE setup.

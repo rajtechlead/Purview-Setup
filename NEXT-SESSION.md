@@ -11,21 +11,22 @@ claim with evidence. The audit started in
 [`docs/project/trackers/08-master-prompt-audit.md`](docs/project/trackers/08-master-prompt-audit.md);
 work it in the prompt's order: audit, plan, implement, verify, reconcile, report.
 
-1. **Reclassify the requirement statuses.** 160 requirements still use `Unsupported`/`Blocked`/`Partial`.
-   Apply the prompt's vocabulary (`Tested-Local`, `Tested-Contract`, `Simulated`, `Guided-Manual`,
-   `Implemented-Pending-Owner-Validation`, `Not-in-scope-by-owner-decision`) and give each row an
-   owner-run path. Start with the 9 Unsupported and 1 Blocked rows; keep MSI, portable, auto-updater
-   and mandatory Authenticode as owner exclusions.
-2. **Owner-run paths for the named gaps.** DSC-15/16, AIA-02, IDN-01, IDN-02/03, SRV-07, DSC-11,
-   DEP-03, ARC-05 and INS-07 each need a runbook step or a tested local alternative, not a block.
-3. **Fabric/OneLake transition assessment.** New in-scope work: inventory outcomes, map them to
+1. ~~Reclassify the requirement statuses.~~ **Done on 8 December 2026.** The 16 Unsupported, Blocked
+   and Partial rows now use `Tested-Local`, `Tested-Contract`, `Guided-Manual`,
+   `Implemented-Pending-Owner-Validation` and `Not-in-scope-by-owner-decision`; the ledger and the
+   tracker tests carry the same vocabulary.
+2. **Fabric/OneLake transition assessment.** New in-scope work: inventory outcomes, map them to
    verified Fabric capabilities, and report gaps, licensing and sequencing. Check Microsoft Learn
    first; do not claim parity or automate migration.
-4. **Lifecycle alignment.** DSPM classic retirement (end of Jan 2027), Defender for Cloud Apps file
+3. **Lifecycle alignment.** DSPM classic retirement (end of Jan 2027), Defender for Cloud Apps file
    policies (6 Jan 2027), Data Governance retirement (12 Nov 2027, existing accounts only) and the
    non-Microsoft connected-app preview must be described with source URL, date checked and status.
-5. **Remaining audits.** PowerShell invocation, SQLite lifetime and key lifecycle, composition-root
+4. **Remaining audits.** PowerShell invocation, SQLite lifetime and key lifecycle, composition-root
    lifetimes, dependency vulnerabilities and secret redaction. The mailed-approval audit is done.
+5. **Owner-run evidence.** The 11 open rows wait on the owner: Tested-Local (IDN-02), Tested-Contract
+   (ARC-05, SRV-07), Guided-Manual (DSC-11, DSC-15, DSC-16, AIA-02) and
+   Implemented-Pending-Owner-Validation (DEP-03, IDN-01, IDN-03, INS-07). Each row names the exact
+   run, and the admin guide carries the portal steps.
 
 Do not enable Actions, dispatch workflows, publish releases or attempt Windows/QEMU here.
 
@@ -88,8 +89,9 @@ for that approved run.
   hooks are being removed; Windows runs on the owner's host via Bottles/Wine (this sandbox has no
   KVM or privilege escalation); the commercial tenant consents once through `/adminconsent`; the
   Graph SDK, WAM SSO, live apply, desktop/service wiring, one manual `ci` run and independent review
-  are scheduled. Current counts: 108 Tested, 12 Implemented, 24 Simulated, 6 Partial, 9 Unsupported,
-  1 Blocked.
+  are scheduled. Current counts (8 December 2026): 108 Tested, 1 Tested-Local, 2 Tested-Contract,
+  24 Simulated, 12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual and
+  5 Not-in-scope-by-owner-decision.
 
 ## Completed
 
@@ -108,9 +110,10 @@ for that approved run.
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Thirteen disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 160 requirements (108 Tested, 12 Implemented, 24 Simulated, 6 Partial,
-  9 Unsupported, 1 Blocked); 676 tests / 672 pass / 4 Windows-only skipped; SEC-11, SEC-16 and
-  INS-02 are unsupported by owner decision; INS-07 is blocked on a Windows build.
+- **Trackers reconciled:** 160 requirements (108 Tested, 1 Tested-Local, 2 Tested-Contract,
+  24 Simulated, 12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual,
+  5 Not-in-scope-by-owner-decision); 676 tests / 672 pass / 4 Windows-only skipped; SEC-11, SEC-16,
+  ARC-01, ARC-02 and INS-02 are excluded by owner decision; INS-07 waits on an owner install run.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
   system- or user-assigned credential without certificate material, interactive sign-in builds the
@@ -584,6 +587,25 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   append-only, so no further guard was added.
 - **Tests:** 675 total / 671 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 8 December 2026 — the status vocabulary migration, and the Master prompt queue moves on
+
+- **New vocabulary in the trackers.** `TrackerIntegrityTests` now accepts and checks
+  `Tested-Local`, `Tested-Contract`, `Guided-Manual`, `Implemented-Pending-Owner-Validation` and
+  `Not-in-scope-by-owner-decision` beside `Tested`, `Implemented` and `Simulated`. It also requires a
+  `Missing proof:` or `Blocker:` sentence on every contract, guided and pending row, and treats the
+  contract, guided and pending rows as open in the completion ledger.
+- **The 16 rows reclassified.** Five owner exclusions moved to `Not-in-scope-by-owner-decision`
+  (SEC-11, SEC-16, ARC-01, ARC-02, INS-02); two contract-tested (ARC-05, SRV-07); one locally tested
+  (IDN-02); four built and waiting for the owner (DEP-03, IDN-01, IDN-03, INS-07); four guided manual
+  (DSC-11, DSC-15, DSC-16, AIA-02). Each open row now names the exact run that closes it.
+- **The guided manual rows have real steps.** The admin guide gained "Manual coverage for workloads
+  without a supported API": portal steps, roles, expected state and the evidence to file for the
+  Compliance Manager score and Defender for Cloud Apps connectors, the Data Map on existing accounts,
+  the four missing workloads and Security Copilot.
+- **Counts:** 108 Tested, 1 Tested-Local, 2 Tested-Contract, 24 Simulated, 12 Implemented,
+  4 Implemented-Pending-Owner-Validation, 4 Guided-Manual, 5 Not-in-scope-by-owner-decision.
+  676 total / 672 pass / 4 skipped; no test was added or removed.
 
 ## 8 December 2026 — the approval mail shows the plan's stage, and an unsubmitted plan is a warning
 
