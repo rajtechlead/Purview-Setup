@@ -126,90 +126,54 @@ token. **Closes:** `IDN-01` → Tested. It unblocks `IDN-02`, `IDN-03` and `SRV-
 
 ## Step 4 — `IDN-02` role claim at sign-in
 
-**Closes `IDN-02`.**
+**Closes `IDN-02`.** **Runbook:** [`windows-live-tenant-execution.md`](windows-live-tenant-execution.md)
+section "IDN-02 and IDN-03" holds the role-assignment commands.
 
-1. Assign the test user to one app role, for example `Approver`:
+**Steps:** assign the test user to one app role (`Approver` is a good choice). Sign in again and read
+the role claim the app receives.
 
-   ```powershell
-   Connect-MgGraph -Scopes 'Application.Read.All','AppRoleAssignment.ReadWrite.All','User.Read.All'
-   $sp   = Get-MgServicePrincipal -Filter "appId eq '<app-id>'"
-   $role = $sp.AppRoles | Where-Object { $_.DisplayName -eq 'Approver' }
-   $user = Get-MgUser -UserId '<upn>'
-   New-MgServicePrincipalAppRoleAssignedTo -ServicePrincipalId $sp.Id -PrincipalId $user.Id `
-     -ResourceId $sp.Id -AppRoleId $role.Id
-   Get-MgUserAppRoleAssignment -UserId $user.Id
-   ```
-
-2. Sign in again as that user.
-3. Read the role claim the app receives (Settings shows the signed-in role, or the tenant profile in
-   the app after sign-in).
-4. Check that the role maps to the matching permissions and that the page reflects it.
-
+**Expected:** the claim carries the assigned role and maps to its permissions; the page reflects it.
 **Record:** the role assignment output, the claim value, and the screen showing the role. **Closes:**
 `IDN-02` → Tested.
 
 ## Step 5 — `IDN-03` separate identities
 
-**Closes `IDN-03`.** Run after step 3.
+**Closes `IDN-03`.** Run after step 3. **Runbook:**
+[`windows-live-tenant-execution.md`](windows-live-tenant-execution.md) section "IDN-02 and IDN-03"
+holds the comparison commands.
 
-1. Compare the user sign-in identity with the automation app registration:
+**Steps:** list the user sign-in identity and the automation app registration. Compare their
+credentials and permissions.
 
-   ```powershell
-   Get-MgServicePrincipalAppRoleAssignment -ServicePrincipalId '<automation-sp-id>' |
-     Select-Object PrincipalDisplayName, AppRoleId
-   Get-MgApplication -Filter "appId eq '<automation-app-id>'" |
-     Select-Object DisplayName, AppId, PasswordCredentials, KeyCredentials
-   ```
-
-2. Confirm the automation registration holds only application permissions with its certificate, and
-   the user holds only a delegated sign-in with no certificate.
-
-**Record:** both permission lists side by side and the credential type of each identity. **Closes:**
-`IDN-03` → Tested.
+**Expected:** the automation registration holds only application permissions with its certificate; the
+user holds only a delegated sign-in with no certificate. **Record:** both permission lists side by side
+and the credential type of each identity. **Closes:** `IDN-03` → Tested.
 
 ## Step 6 — `ARC-05` SDK versus REST
 
-**Closes `ARC-05`.** REST stays the default; the SDK run is a separate process.
+**Closes `ARC-05`.** REST stays the default; the SDK run is a separate process. **Runbook:**
+[`windows-live-tenant-execution.md`](windows-live-tenant-execution.md) §4 "ARC-05: SDK versus REST"
+holds the two `snapshot` commands and the fact table.
 
-1. REST baseline, variable unset:
+**Steps:** run the REST snapshot first with `PURVIEW_GRAPH_TRANSPORT` unset, then the SDK snapshot in a
+fresh shell, then compare the `facts` blocks key by key. Only `transport`, `collectedUtc`,
+`warningCount` and `warnings` may differ. Explain every warning difference.
 
-   ```powershell
-   Remove-Item Env:\PURVIEW_GRAPH_TRANSPORT -ErrorAction SilentlyContinue
-   dotnet run --project C:\pgc\repo\src\PurviewCopilot.Cli -c Release -- snapshot `
-     --tenant <tenant-id> --client <app-id> --thumbprint <thumbprint> `
-     --out C:\evidence\<date>-arc05\snapshot-rest.json
-   ```
-
-2. SDK run in a fresh shell:
-
-   ```powershell
-   $env:PURVIEW_GRAPH_TRANSPORT = 'sdk'
-   dotnet run --project C:\pgc\repo\src\PurviewCopilot.Cli -c Release -- snapshot `
-     --tenant <tenant-id> --client <app-id> --thumbprint <thumbprint> `
-     --out C:\evidence\<date>-arc05\snapshot-sdk.json
-   Remove-Item Env:\PURVIEW_GRAPH_TRANSPORT
-   ```
-
-3. Compare the `facts` blocks key by key. Only `transport`, `collectedUtc`, `warningCount` and
-   `warnings` may differ. Explain every warning difference.
-
-**Record:** both JSON files; a one-line-per-key comparison; the transport line each console printed.
-**Closes:** `ARC-05` → Tested; note the result in decision `D-11`.
+**Evidence:** both JSON files, a one-line-per-key comparison, and the transport line each console
+printed. **Closes:** `ARC-05` → Tested; note the result in decision `D-11`.
 
 ## Step 7 — `DEP-03` apply, verify, rollback
 
-**Closes `DEP-03`.** Run last. Use the disposable tenant and one reversible phase only.
+**Closes `DEP-03`.** Run last. Use the disposable tenant and one reversible phase only. **Runbook:**
+[`windows-live-tenant-execution.md`](windows-live-tenant-execution.md) §4 step 7 holds the apply,
+verify and rollback procedure.
 
-1. In the app, open **Deployment**, build a plan for one low-risk module, simulate it and get the
-   required approvals.
-2. Enable live execution for that phase only, inside the approved window.
-3. Apply the phase.
-4. Verify the expected object exists (portal or Graph read).
-5. Run the reviewed reversal script.
-6. Confirm the tenant is back to its starting state.
+**Steps:** build and approve a plan for one low-risk module. Enable live execution for that phase
+inside the approved window, apply it, verify the object exists, run the reviewed reversal script, and
+confirm the tenant is back to its starting state.
 
-**Record:** the phase log, before/after object identifiers, verification output, the rollback output,
-and the audit rows for the phase. **Closes:** `DEP-03` → Tested; G7 note updated.
+**Evidence:** the phase log, before/after object identifiers, verification output, rollback output and
+the audit rows for the phase. **Closes:** `DEP-03` → Tested; G7 note updated.
 
 **Stop immediately** on any irreversible operation, any production tenant, or any plan without the
 full approval set. Record the refusal; that is a valid result.

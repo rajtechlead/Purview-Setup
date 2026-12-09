@@ -226,6 +226,33 @@ Inside Windows:
    sign-in, publish one assessment to the collaboration service, approve it and record the claim and
    audit rows. Use a separate automation identity/certificate for `IDN-03`.
 
+### IDN-02 and IDN-03: role assignment and the two identities
+
+Assign the test user to one app role, then read the claim the app receives at sign-in:
+
+```powershell
+Connect-MgGraph -Scopes 'Application.Read.All','AppRoleAssignment.ReadWrite.All','User.Read.All'
+$sp   = Get-MgServicePrincipal -Filter "appId eq '<app-id>'"
+$role = $sp.AppRoles | Where-Object { $_.DisplayName -eq 'Approver' }
+$user = Get-MgUser -UserId '<upn>'
+New-MgServicePrincipalAppRoleAssignedTo -ServicePrincipalId $sp.Id -PrincipalId $user.Id `
+  -ResourceId $sp.Id -AppRoleId $role.Id
+Get-MgUserAppRoleAssignment -UserId $user.Id
+```
+
+Compare the user identity with the automation app registration:
+
+```powershell
+Get-MgServicePrincipalAppRoleAssignment -ServicePrincipalId '<automation-sp-id>' |
+  Select-Object PrincipalDisplayName, AppRoleId
+Get-MgApplication -Filter "appId eq '<automation-app-id>'" |
+  Select-Object DisplayName, AppId, PasswordCredentials, KeyCredentials
+```
+
+Record the claim value and both permission lists. The automation registration must hold only
+application permissions with its certificate; the user must hold only a delegated sign-in with no
+certificate.
+
 ### ARC-05: SDK versus REST
 
 REST stays the default transport (D-11). `PURVIEW_GRAPH_TRANSPORT` is read once per process, so the
