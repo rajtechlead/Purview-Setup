@@ -77,8 +77,9 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
 
 The six prompt items above are done. What is left is evidence this host cannot produce. Full detail
 is in [`final-reconciliation-dec2026.md`](../final-reconciliation-dec2026.md). The steps, expected
-evidence and recording locations are in [`owner-run-pack-dec2026.md`](../owner-run-pack-dec2026.md);
-the ordered version is [`runbooks/owner-runbook-dec2026.md`](../runbooks/owner-runbook-dec2026.md).
+The ordered procedure, the recording table and the worked example are in
+[`runbooks/owner-runbook-dec2026.md`](../runbooks/owner-runbook-dec2026.md); the four portal packs are
+in [`owner-run-pack-dec2026.md`](../owner-run-pack-dec2026.md).
 
 | Open item | What closes it | Value |
 | --- | --- | --- |

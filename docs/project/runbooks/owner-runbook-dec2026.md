@@ -19,17 +19,41 @@ status until its run is on record.
 
 ## Where each result is recorded
 
-| File | What changes |
-| --- | --- |
-| `docs/project/trackers/04-test-evidence.csv` | One new row with its 8 columns: `test_id` (next free id, `TE-201` today), `requirement_ids`, `level`, `automation` (a test file that exists), `expected_result`, `command`, `last_result` (start with `Pass` only on a pass), `run_date`. |
-| `docs/project/trackers/01-requirements.csv` | `status`, `verification`, `test_evidence`, `review_date`; delete the `Missing proof:` sentence when the row closes. |
-| `docs/project/trackers/08-completion-ledger.md` | Delete the row, decrement the section heading count, and update the status-count sentence at the top. |
-| `docs/project/trackers/00-dashboard.md` | The `Progress` table count and share for both statuses, the `108 Tested requirements` figure, the `Open-item ledger` counts, and `Last verified`. |
-| `docs/project/trackers/07-release-gates.md` | G4's count line; G2 after step 1, G10 after step 2, G5 and G7 after the live runs. |
-| `README.md`, `NEXT-SESSION.md`, `08-master-prompt-audit.md`, `final-reconciliation-dec2026.md`, `09-suggested-next-steps.md` | The stated counts, the open-row figure and any sentence that says a row "stays" its old status. |
+The tracker guards in `TrackerIntegrityTests` fail when these files disagree, so change them in one
+commit. A dry run on 9 December 2026 found that the first version of this table named the wrong CSV
+columns and missed four files.
 
-The exact before and after values for one row are in the
-[owner run pack](../owner-run-pack-dec2026.md), section 1.1.
+| File | Exact edit |
+| --- | --- |
+| `docs/project/trackers/04-test-evidence.csv` | Add one row with its 8 columns in this order: `test_id` (next free id — `TE-201` today; ids are not sequential), `requirement_ids` (`IDN-01`; ranges such as `AIA-06..AIA-10` are allowed), `level` (reuse an existing value: `Unit`, `Integration`, `UI smoke`, `Component`, `Simulation`, `Artifact`, `CLI`, `Contract`, `Release scan` or `Static/configuration`; there is no `Manual` level, so a live tenant run uses `Integration`), `automation` (a path to a test file that exists — the guard checks it), `expected_result`, `command`, `last_result` (start it with `Pass` only when the run passed), `run_date` (`yyyy-mm-dd`). |
+| `docs/project/trackers/01-requirements.csv` | 13 columns; change only `status`, `verification`, `test_evidence` and `review_date`. Keep the `Missing proof:` sentence while the row is open. When the row closes, delete that sentence and state what the run proved. |
+| `docs/project/trackers/08-completion-ledger.md` | Delete the row from its status table — the guard fails on a stale row. Decrement the count in that section heading, and update the status-count sentence at the top of the file. The ledger has no column for a closing note; the proof lives in the requirement row and the `TE` row. |
+| `docs/project/trackers/00-dashboard.md` | Four places: the `Progress` table count and share for both statuses, the `108 Tested requirements still hold passing evidence` figure in the Evidence index, the `Open-item ledger` row counts, and `Last verified`. Add a clause that names the new `TE` row. |
+| `docs/project/trackers/07-release-gates.md` | G4's count line, G2 for a smoke run, G10 for the installer, and G5 when the last live row closes. |
+| `README.md` | The `Status` paragraph counts. |
+| `NEXT-SESSION.md` | A dated section with the result, and every stated count — the guard reads all of them. |
+| `docs/project/trackers/08-master-prompt-audit.md` | Section 7's row and the `11 owner-run rows` figure. |
+| `docs/project/final-reconciliation-dec2026.md` | The status table, the open-row count and the evidence-row count. |
+| `docs/project/trackers/09-suggested-next-steps.md` | Any sentence that says a row "stays" its old status. |
+
+### Worked example — the dry run for `IDN-01`
+
+`IDN-01` is still `Implemented-Pending-Owner-Validation`. A passing owner sign-in would change these
+values, and nothing else:
+
+| File | Before | After |
+| --- | --- | --- |
+| `01-requirements.csv` | `status` = `Implemented-Pending-Owner-Validation`; `verification` = `Build-verified; owner validation pending`; `test_evidence` ends with `Missing proof: a Windows WAM broker sign-in; ...`; `review_date` = `2026-12-08` | `status` = `Tested`; `verification` = `Owner-run on Windows: browser fallback sign-in`; the `Missing proof:` sentence is replaced by the run result; `review_date` = the run date |
+| `04-test-evidence.csv` | 199 rows, last id `TE-200` | one new row `TE-201`: `IDN-01`, `Integration`, `tests/PurviewCopilot.Tests/AuthModeTests.cs`, the expected sign-in result, the command or UI path, `Pass (date, host, tenant id, method)`, the run date |
+| `08-completion-ledger.md` | `Implemented-Pending-Owner-Validation (4)` with the `IDN-01` row; top line `4 Implemented-Pending-Owner-Validation` | `(3)`; row deleted; top line `3 Implemented-Pending-Owner-Validation` |
+| `00-dashboard.md` | `Tested \| 108 \| 68%`; `Implemented-Pending-Owner-Validation \| 4 \| 3%`; `108 Tested requirements`; `Implemented-Pending-Owner-Validation (4)` in the ledger row | `109 \| 68%`; `3 \| 2%`; `109 Tested requirements`; `(3)` |
+| `07-release-gates.md` | G4: `108 Tested ... 4 Implemented-Pending-Owner-Validation` | `109 Tested ... 3 Implemented-Pending-Owner-Validation` |
+| `README.md` | `108 Tested ... 4 Implemented-Pending-Owner-Validation` | `109 Tested ... 3 ...` |
+| `NEXT-SESSION.md` | the three count sentences | the same three, with 109 and 3 |
+| `08-master-prompt-audit.md` | section 7 row for `IDN-01`; `11 owner-run rows` | row marked done; `10 owner-run rows` |
+| `final-reconciliation-dec2026.md` | table `108` / `4`; `11 rows carry an open status`; `198 rows` in the evidence index | `109` / `3`; `10 rows`; `199 rows` |
+
+The share column is rounded to a whole percent: 109/160 = 68%, 3/160 = 2%.
 
 A row moves to `Tested` only when the run proves its whole acceptance criterion. A partial run keeps
 the current status and adds evidence.
@@ -70,6 +94,11 @@ bytes, SHA-256 `a95c2e25…`) is an example from ci run 151, not a requirement.
 It holds the hash check, the silent install, the launch, the seed data, the in-place upgrade, the
 silent uninstall and the reinstall, with the expected result of each. That file is the only copy of
 these commands; do not copy them here.
+
+Or run [`scripts/New-InstallerEvidence.ps1`](../../../scripts/New-InstallerEvidence.ps1) from the
+repository. It performs those steps and writes the hashes, exit codes and log paths into the evidence
+folder in one go. It pauses where a person is needed: saving a tenant, and looking at the upgraded
+app.
 
 **What to confirm by eye after the upgrade** (CI cannot check these):
 

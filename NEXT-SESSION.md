@@ -13,14 +13,14 @@ report. The status is in
 evidence this host cannot produce.
 
 The ordered steps, the exact commands, the evidence to keep and the tracker rows each result closes
-are in the [owner runbook](docs/project/runbooks/owner-runbook-dec2026.md). The wider pack is the
-[owner run pack](docs/project/owner-run-pack-dec2026.md).
+are in the [owner runbook](docs/project/runbooks/owner-runbook-dec2026.md). The
+[owner run pack](docs/project/owner-run-pack-dec2026.md) now holds only the four portal packs.
 
-**Part A is done.** `ui-smoke` run 10 (`48400276694`) passed all 20 facts on `main` @ `35554bb` on
+**Step 1 is done.** `ui-smoke` run 10 (`48400276694`) passed all 20 facts on `main` @ `35554bb` on
 9 December 2026, including the Approvers page and the three PowerShell-runner facts (`TE-196`,
 `TE-199`, `TE-200`). The workflow was disabled again.
 
-**Start here: the manual installer pass for `INS-07` and G10** (Part B of the pack). Install the
+**Start here: the manual installer pass for `INS-07` and G10** (step 2 of the runbook). Install the
 captured setup on a clean Windows VM, upgrade in place, prove the saved tenant and settings survive,
 then uninstall and confirm the data directory stays.
 

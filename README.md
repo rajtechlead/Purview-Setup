@@ -113,7 +113,7 @@ dotnet run --project src/PurviewCopilot.Cli -c Release -- verify-audit
 | [Microsoft lifecycle alignment](docs/project/microsoft-lifecycle-alignment.md) | Dated Purview and Defender changes to 2027: what retires, what replaces it, status and sources, checked 9 December 2026 |
 | [Remaining audits](docs/project/remaining-audits-dec2026.md) | PowerShell invocation, SQLite lifetime and keys, composition root, dependencies and secret redaction, with the fixes and the unverified parts |
 | [Owner runbook](docs/project/runbooks/owner-runbook-dec2026.md) | One ordered runbook for the owner: the Windows smoke dispatch, the manual installer upgrade, and the live tenant runs for IDN-01, IDN-02, IDN-03, ARC-05 and DEP-03, with exact commands, what to record and the tracker rows each closes |
-| [Owner run pack](docs/project/owner-run-pack-dec2026.md) | One pack for the 11 open rows, the Windows smoke run and the manual installer pass: steps, expected evidence and where each result is recorded |
+| [Owner run pack](docs/project/owner-run-pack-dec2026.md) | The four portal packs the owner must run by hand (DSC-11, DSC-15, DSC-16, AIA-02); the ordered procedure for everything else is the owner runbook |
 | [Final reconciliation](docs/project/final-reconciliation-dec2026.md) | The trackers reconciled against the proof, the 11 owner-run rows, the gates and what must not be claimed, 9 December 2026 |
 | [SECURITY.md](SECURITY.md) | Vulnerability disclosure and the severity bug bar |
 
