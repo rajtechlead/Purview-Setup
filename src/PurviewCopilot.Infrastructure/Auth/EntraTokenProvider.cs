@@ -41,7 +41,8 @@ public sealed class EntraTokenProvider : IGraphTokenSource
                 ? new ManagedIdentityCredential()
                 : new ManagedIdentityCredential(auth.ManagedIdentityClientId),
 
-            AuthMode.Interactive => CreateInteractiveCredential(auth, authority),
+            // WAM on Windows, browser elsewhere: one builder, shared with the administrator sign-in.
+            AuthMode.Interactive => WindowsBrokerSignIn.Create(AuthorityTenant(auth), auth.ClientId, authority),
 
             AuthMode.ClientSecret => new ClientSecretCredential(
                 auth.TenantId, auth.ClientId, auth.ClientSecret,
@@ -52,15 +53,11 @@ public sealed class EntraTokenProvider : IGraphTokenSource
     }
 
     /// <summary>
-    /// WAM on Windows, browser elsewhere. The broker shows the Windows account picker with no hidden
-    /// redirect; the fallback keeps the loopback redirect. Both are the same credential type, so the
-    /// rest of the code does not change.
+    /// Interactive sign-in may start with no tenant typed. "organizations" then asks Entra to accept
+    /// any work or school account, and the account picker reports the real tenant.
     /// </summary>
-    private static InteractiveBrowserCredential CreateInteractiveCredential(AuthConfiguration auth, Uri authority)
-    {
-        var tenant = string.IsNullOrWhiteSpace(auth.TenantId) ? AnyTenant : auth.TenantId;
-        return WindowsBrokerSignIn.Create(tenant, auth.ClientId, authority);
-    }
+    private static string AuthorityTenant(AuthConfiguration auth) =>
+        string.IsNullOrWhiteSpace(auth.TenantId) ? AnyTenant : auth.TenantId.Trim();
 
     public async Task<string> GetGraphTokenAsync(AuthConfiguration auth, CancellationToken cancellationToken = default)
     {
@@ -71,7 +68,7 @@ public sealed class EntraTokenProvider : IGraphTokenSource
         if (auth.Mode == AuthMode.Interactive)
         {
             var resourceRoot = InteractiveAdminScopes.ResourceRoot(profile.GraphScope);
-            var cacheTenant = string.IsNullOrWhiteSpace(auth.TenantId) ? AnyTenant : auth.TenantId;
+            var cacheTenant = AuthorityTenant(auth);
             if (InteractiveTokenCache.TryGet(cacheTenant, resourceRoot, DateTimeOffset.UtcNow, out var cached))
             {
                 return cached;

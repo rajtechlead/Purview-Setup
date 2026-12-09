@@ -1012,10 +1012,7 @@ public sealed class SettingsViewModel : PageViewModel
         var endpoint = NewBuiltInEndpoint.Trim();
         var model = NewBuiltInModel.Trim();
 
-        if (endpoint.Length == 0 || model.Length == 0 ||
-            !Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttps &&
-             !(preset.IsLocal && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
+        if (endpoint.Length == 0 || model.Length == 0 || !IsUsableEndpoint(endpoint, preset.IsLocal))
         {
             ProviderStatus = "An endpoint and a model are required for a built-in provider. The endpoint must be an absolute HTTPS URL; a local provider may use HTTP on loopback only.";
             return;
@@ -1040,16 +1037,22 @@ public sealed class SettingsViewModel : PageViewModel
         ProviderStatus = $"Added {preset.DisplayName}. Connect it to validate the configuration, then save settings.";
     }
 
+    /// <summary>
+    /// Both provider paths share one rule: absolute HTTPS, except a local provider, which may use
+    /// plain HTTP on loopback only.
+    /// </summary>
+    private static bool IsUsableEndpoint(string endpoint, bool isLocal) =>
+        Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttps ||
+         (isLocal && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback));
+
     private void AddCustomProvider()
     {
         var name = NewProviderName.Trim();
         var endpoint = NewProviderEndpoint.Trim();
         var model = NewProviderModel.Trim();
 
-        if (name.Length == 0 || model.Length == 0 ||
-            !Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttps &&
-             !(NewProviderIsLocal && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
+        if (name.Length == 0 || model.Length == 0 || !IsUsableEndpoint(endpoint, NewProviderIsLocal))
         {
             ProviderStatus = "A name, model and absolute endpoint are required. Non-local providers must use HTTPS; local providers may use HTTP on loopback only.";
             return;

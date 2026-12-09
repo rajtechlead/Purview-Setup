@@ -64,4 +64,20 @@ public class SettingsProviderTests
         Assert.Contains("absolute HTTPS URL", viewModel.ProviderStatus);
         Assert.Contains("local provider may use HTTP on loopback", viewModel.ProviderStatus);
     }
+
+    [Fact]
+    public void ALocalBuiltInProviderMayUsePlainHttpOnLoopback()
+    {
+        var viewModel = ViewModel();
+        viewModel.SelectedBuiltInProvider = AiProviderPresets.All.Single(preset => preset.Id == "ollama-local");
+
+        viewModel.NewBuiltInEndpoint = "http://localhost:11434";
+        viewModel.NewBuiltInKeyRef = string.Empty;
+        viewModel.AddBuiltInProviderCommand.Execute(null);
+
+        var added = Assert.Single(viewModel.Providers);
+        Assert.True(added.Descriptor.IsLocal);
+        Assert.Equal("http://localhost:11434", added.Descriptor.Endpoint);
+        Assert.Equal(string.Empty, added.Descriptor.ApiKeyRef);
+    }
 }

@@ -20,10 +20,6 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
     // client (no secret) and supports the interactive browser flow against any tenant.
     public const string PublicClientId = "14d82eec-204b-4c2f-b7e8-296a70dab67e";
 
-    // "organizations" lets the prompt choose any work or school account, which is how the wizard
-    // discovers the tenant instead of asking the operator to type its id first.
-    private const string AnyTenantAuthority = "organizations";
-
     // Sign-in asks for the whole provisioning set, so the consent prompt happens once, up front,
     // instead of failing later inside the provisioning call. The cloud is commercial here because
     // sign-in runs before the tenant's cloud is known; a sovereign run asks again on its own host.
@@ -51,7 +47,9 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
                 "Interactive administrator sign-in needs a Windows desktop session; this build cannot open the Entra browser prompt.");
         }
 
-        var authority = requested.Length == 0 ? AnyTenantAuthority : requested;
+        // "organizations" lets the prompt choose any work or school account, which is how the wizard
+        // discovers the tenant instead of asking the operator to type its id first.
+        var authority = requested.Length == 0 ? EntraTokenProvider.AnyTenant : requested;
 
         try
         {
@@ -64,7 +62,13 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
             var granted = await credential.GetTokenAsync(
                 new TokenRequestContext(Scopes), cancellationToken).ConfigureAwait(false);
 
-            var tenant = string.IsNullOrWhiteSpace(record.TenantId) ? requested : record.TenantId;
+            var tenant = string.IsNullOrWhiteSpace(record.TenantId) ? requested : record.TenantId.Trim();
+            if (tenant.Length == 0)
+            {
+                // Provisioning needs a tenant id, so a silent success with none must not unlock it.
+                return AdministratorSignInResult.Failed(
+                    "Sign-in completed, but Entra reported no tenant id. Enter the tenant id and sign in again.");
+            }
 
             // Provisioning reuses this token, so the operator is not asked to sign in a second time.
             InteractiveTokenCache.Store(
@@ -76,7 +80,7 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
                 true,
                 $"Signed in as {record.Username} with read access to {name ?? "the tenant"}; detected tenant {tenant}.",
                 record.Username,
-                string.IsNullOrWhiteSpace(tenant) ? null : tenant);
+                tenant);
         }
         catch (AuthenticationFailedException ex) when (ProvisioningConsent.LooksLikeConsentFailure(ex.Message))
         {
