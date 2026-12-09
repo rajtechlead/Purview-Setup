@@ -59,19 +59,7 @@ public sealed class EntraTokenProvider : IGraphTokenSource
     private static InteractiveBrowserCredential CreateInteractiveCredential(AuthConfiguration auth, Uri authority)
     {
         var tenant = string.IsNullOrWhiteSpace(auth.TenantId) ? AnyTenant : auth.TenantId;
-        var broker = WindowsBrokerSignIn.TryCreateOptions(tenant, auth.ClientId, authority);
-        if (broker is not null)
-        {
-            return new InteractiveBrowserCredential(broker);
-        }
-
-        return new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
-        {
-            TenantId = tenant,
-            ClientId = auth.ClientId,
-            RedirectUri = new Uri("http://localhost"),
-            AuthorityHost = authority
-        });
+        return WindowsBrokerSignIn.Create(tenant, auth.ClientId, authority);
     }
 
     public async Task<string> GetGraphTokenAsync(AuthConfiguration auth, CancellationToken cancellationToken = default)

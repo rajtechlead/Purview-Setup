@@ -8,8 +8,9 @@ using PurviewCopilot.Domain;
 namespace PurviewCopilot.Infrastructure.Auth;
 
 /// <summary>
-/// Prompts a tenant administrator to sign in through the supported Entra browser flow
-/// (<see cref="InteractiveBrowserCredential"/>), then proves the session can read the tenant.
+/// Prompts a tenant administrator to sign in through the shared interactive credential (the Windows
+/// Web Account Manager broker on Windows, the browser elsewhere), then proves the session can read
+/// the tenant.
 /// A build without an interactive desktop session fails with a clear message instead of pretending
 /// the saved bootstrap connection is an administrator sign-in.
 /// </summary>
@@ -19,8 +20,8 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
     // client (no secret) and supports the interactive browser flow against any tenant.
     public const string PublicClientId = "14d82eec-204b-4c2f-b7e8-296a70dab67e";
 
-    // "organizations" lets the browser prompt choose any work or school account, which is how the
-    // wizard discovers the tenant instead of asking the operator to type its id first.
+    // "organizations" lets the prompt choose any work or school account, which is how the wizard
+    // discovers the tenant instead of asking the operator to type its id first.
     private const string AnyTenantAuthority = "organizations";
 
     // Sign-in asks for the whole provisioning set, so the consent prompt happens once, up front,
@@ -54,11 +55,8 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
 
         try
         {
-            var credential = new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
-            {
-                TenantId = authority,
-                ClientId = PublicClientId
-            });
+            var credential = WindowsBrokerSignIn.Create(
+                authority, PublicClientId, CloudProfiles.For(CloudEnvironment.Commercial).AuthorityHost);
 
             var record = await credential.AuthenticateAsync(
                 new TokenRequestContext(Scopes), cancellationToken).ConfigureAwait(false);

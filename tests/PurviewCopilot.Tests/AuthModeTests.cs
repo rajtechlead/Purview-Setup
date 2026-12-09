@@ -20,6 +20,35 @@ public class AuthModeTests
 
     private static EntraTokenProvider Provider() => new(null!);
 
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, "src"))) return directory.FullName;
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("Repository root not found.");
+    }
+
+    [Fact]
+    public void EveryInteractiveCredentialIsBuiltInOnePlace()
+    {
+        // The settings sign-in, the provisioning bootstrap and the interactive auth mode must all get
+        // the same credential: WAM on Windows, browser elsewhere. A second construction site is how
+        // the bootstrap silently went back to a browser-only credential.
+        var offenders = Directory
+            .EnumerateFiles(Path.Combine(FindRepositoryRoot(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") &&
+                           !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
+            .Where(path => File.ReadAllText(path).Contains("new InteractiveBrowserCredential", StringComparison.Ordinal))
+            .Select(Path.GetFileName)
+            .ToList();
+
+        Assert.Equal(new[] { "WindowsBrokerSignIn.cs" }, offenders);
+    }
+
     [Fact]
     public void CertificateIsTheDefaultAuthMode()
     {

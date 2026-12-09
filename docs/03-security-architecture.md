@@ -19,7 +19,7 @@
 | --- | --- | --- |
 | `Certificate` (default) | `ClientCertificateCredential` with an RSA private key from `CurrentUser\My` | Production, unattended, app-only |
 | `ManagedIdentity` | `ManagedIdentityCredential` (optional client ID) | Azure-hosted or managed workstation |
-| `Interactive` | `InteractiveBrowserCredential` (loopback redirect) | First-run/diagnostic only |
+| `Interactive` | `InteractiveBrowserCredential` — Windows broker (WAM) on Windows, loopback browser elsewhere; built once in `WindowsBrokerSignIn` and shared by the settings sign-in and the provisioning bootstrap | First-run/diagnostic only |
 | `ClientSecret` | `ClientSecretCredential` | Lab/testing only, labelled in the UI |
 
 Certificate requirements: RSA 2048/3072/4096 or ECC P-256/P-384, SHA-256/384, client-auth EKU, 12-month default validity (6/12/24/36/60/120 months; 120 needs explicit acknowledgement), subject `CN=Purview Deployment & Governance Assistant` (configurable). The certificate is created in the per-user store, never machine-wide, and export requires an operator-chosen PFX password. Graph receives only the public DER as `keyCredentials`.
