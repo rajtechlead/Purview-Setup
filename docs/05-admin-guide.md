@@ -115,7 +115,9 @@ ledger.
 2. Record sources, scans, collections or domains, data products, lineage and data quality, and label
    the result **existing account / maintenance / transition planning**.
 3. For a transition plan, list the governance outcomes that must move to Fabric or OneLake, with the
-   licensing and sequencing gaps. Do not claim one-to-one parity.
+   licensing and sequencing gaps. The verified capabilities and the gaps are in the
+   [Fabric and OneLake transition assessment](project/fabric-onelake-transition-assessment.md).
+   Do not claim one-to-one parity.
 4. The Data Map REST API needs a Purview account; it can be automated only where one exists.
 
 **Adaptive Protection, Information Barriers, PAM and Data Security Investigations** (`DSC-16`)

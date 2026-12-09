@@ -15,9 +15,11 @@ work it in the prompt's order: audit, plan, implement, verify, reconcile, report
    and Partial rows now use `Tested-Local`, `Tested-Contract`, `Guided-Manual`,
    `Implemented-Pending-Owner-Validation` and `Not-in-scope-by-owner-decision`; the ledger and the
    tracker tests carry the same vocabulary.
-2. **Fabric/OneLake transition assessment.** New in-scope work: inventory outcomes, map them to
-   verified Fabric capabilities, and report gaps, licensing and sequencing. Check Microsoft Learn
-   first; do not claim parity or automate migration.
+2. ~~Fabric/OneLake transition assessment.~~ **Done on 9 December 2026.**
+   [`docs/project/fabric-onelake-transition-assessment.md`](docs/project/fabric-onelake-transition-assessment.md)
+   maps the sixteen modules to verified Fabric and OneLake capabilities with source URLs and dates,
+   and lists the gaps, licensing, roles, sequence and the four owner decisions. No parity claim and
+   no automation.
 3. **Lifecycle alignment.** DSPM classic retirement (end of Jan 2027), Defender for Cloud Apps file
    policies (6 Jan 2027), Data Governance retirement (12 Nov 2027, existing accounts only) and the
    non-Microsoft connected-app preview must be described with source URL, date checked and status.
@@ -587,6 +589,23 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   append-only, so no further guard was added.
 - **Tests:** 675 total / 671 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 9 December 2026 — the vocabulary migration is committed, and the Fabric assessment is written
+
+- **Committed and pushed to `main` as `6454dc8`.** The reclassification, the vocabulary test, the
+  ledger rewrite and the tracker counts are on `main`.
+- **Fresh-eyes review found and fixed contradictions.** `ARC-05`, `AIA-02` and `DSC-16` still said
+  "remains Partial" or "keep Unsupported" in their own evidence; `SRV-07` had two `Missing proof:`
+  sentences; `09-suggested-next-steps.md`, `11-collaboration-service.md`, the live-tenant runbook,
+  `05-risks-decisions.csv` and the README status line still used the old vocabulary. `Tested-Local`
+  is now an open status, so `IDN-02` appears in the ledger and the open list is 11 rows.
+- **Fabric/OneLake transition assessment written.**
+  [`docs/project/fabric-onelake-transition-assessment.md`](docs/project/fabric-onelake-transition-assessment.md)
+  checks 20 Microsoft sources on 9 December 2026 and maps all sixteen modules. It records six modules
+  with no verified Fabric equivalent, the label inheritance direction, DLP Restrict Access as preview,
+  no verified automated migration from classic Data Map, the licensing paths and four owner decisions.
+  Nothing was automated and no parity is claimed.
+- **Tests:** 617 pass, 4 Windows-only skipped, 621 total; Release build 0 warnings, 0 errors.
 
 ## 8 December 2026 — the status vocabulary migration, and the Master prompt queue moves on
 

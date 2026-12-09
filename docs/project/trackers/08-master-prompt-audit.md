@@ -33,9 +33,15 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
    admin guide's "Manual coverage for workloads without a supported API" section.
 2. **Named gaps: evidence is now an owner run, not a block.** The steps exist; the next work here is
    to keep them accurate and to record owner runs when the owner returns them.
-3. **Fabric/OneLake transition assessment (new in scope).** Inventory governance outcomes, map each to
-   a verified Fabric/OneLake capability with source URL and date checked, report gaps, licensing,
-   permissions, sequencing and approvals. Do not claim one-to-one parity or automate migration.
+3. ~~Fabric/OneLake transition assessment.~~ **Done 9 December 2026.**
+   [`docs/project/fabric-onelake-transition-assessment.md`](../fabric-onelake-transition-assessment.md)
+   maps all sixteen modules to verified Fabric and OneLake capabilities, each with its source URL and
+   last-updated date, and states the gaps: Endpoint DLP, Records Management, Data Lifecycle, Insider
+   Risk, Communication Compliance and eDiscovery have no verified Fabric equivalent, labels do not
+   inherit from Power BI to Fabric, DLP Restrict Access for structured OneLake data is preview, and
+   no supported automated migration from classic Data Map was verified. Licensing (Fabric capacity,
+   E5 or Purview capacities, pay-as-you-go for DSPM for AI), roles, a ten-step sequence and four
+   owner decisions are recorded there. No parity is claimed and nothing was automated.
 4. **Microsoft lifecycle alignment.** DSPM classic retirement (end of Jan 2027), Defender for Cloud
    Apps file policies (6 Jan 2027, migrate to Purview DLP/auto-labeling), Data Governance retirement
    (12 Nov 2027, existing accounts and transition planning only), non-Microsoft connected-app
