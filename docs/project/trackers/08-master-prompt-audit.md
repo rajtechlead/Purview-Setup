@@ -42,10 +42,16 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
    no supported automated migration from classic Data Map was verified. Licensing (Fabric capacity,
    E5 or Purview capacities, pay-as-you-go for DSPM for AI), roles, a ten-step sequence and four
    owner decisions are recorded there. No parity is claimed and nothing was automated.
-4. **Microsoft lifecycle alignment.** DSPM classic retirement (end of Jan 2027), Defender for Cloud
-   Apps file policies (6 Jan 2027, migrate to Purview DLP/auto-labeling), Data Governance retirement
-   (12 Nov 2027, existing accounts and transition planning only), non-Microsoft connected-app
-   preview (revised 8 Dec 2026). Each needs source URL, date checked and announced/preview/GA status.
+4. ~~Microsoft lifecycle alignment.~~ **Done 9 December 2026.**
+   [`docs/project/microsoft-lifecycle-alignment.md`](../microsoft-lifecycle-alignment.md) records
+   each change with its date, effect, replacement, status, source URL and page date: DSPM classic by
+   the end of January 2027; Defender for Cloud Apps file policies on **6 January 2027 for SharePoint
+   and OneDrive and 30 April 2027 for non-Microsoft workloads** (the earlier note here gave only the
+   first date); Data Governance support ends 12 November 2027; the non-Microsoft connected-app
+   preview is paused with a new preview on 15 March 2027 and GA on 31 March 2027; the four DSPM
+   partner integrations left preview on 7 December 2026 with no replacement; and the
+   `Search-UnifiedAuditLog` cmdlet retires on 15 October 2027 in favour of the Graph AuditLogQuery
+   API. It also lists what the product must not claim and an owner action list in date order.
 5. **Remaining audits.**
    - PowerShell invocation: `ArgumentList`, fixed script paths, execution policy, input validation,
      bounded output, process-tree kill, cancellation and cleanup.

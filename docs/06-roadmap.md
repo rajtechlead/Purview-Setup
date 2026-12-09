@@ -61,6 +61,17 @@ Ordered by risk to a commercial claim.
 6. **WinUI 3 shell (ARC-02).** Not buildable in this environment. The Application layer is UI-agnostic, so a second shell remains feasible without rewriting domain logic.
 7. **Security Copilot (AIA-02).** No generally available tenant-licensed API surface was available to integrate; do not invent one.
 
+**Microsoft lifecycle dates (checked 9 December 2026).** These change what the remaining work means.
+The record with sources is [Microsoft lifecycle alignment](project/microsoft-lifecycle-alignment.md).
+
+- **DSPM classic** and DSPM for AI classic retire by the end of January 2027. The current DSPM is GA.
+- **Defender for Cloud Apps file policies** retire on 6 January 2027 for SharePoint and OneDrive and on
+  30 April 2027 for non-Microsoft workloads. The replacement is Purview DLP or auto-labelling.
+- **Purview Data Governance** support ends on 12 November 2027. Data Map work is maintenance and
+  transition planning only, and Fabric with the OneLake catalog is the stated direction.
+- **Non-Microsoft connected-app DLP** is in preview, currently paused, with a new preview on
+  15 March 2027 and GA on 31 March 2027.
+
 ## Phase 3 — Product depth
 
 - Custom sensitive information type authoring and validation.

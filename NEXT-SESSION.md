@@ -20,9 +20,11 @@ work it in the prompt's order: audit, plan, implement, verify, reconcile, report
    maps the sixteen modules to verified Fabric and OneLake capabilities with source URLs and dates,
    and lists the gaps, licensing, roles, sequence and the four owner decisions. No parity claim and
    no automation.
-3. **Lifecycle alignment.** DSPM classic retirement (end of Jan 2027), Defender for Cloud Apps file
-   policies (6 Jan 2027), Data Governance retirement (12 Nov 2027, existing accounts only) and the
-   non-Microsoft connected-app preview must be described with source URL, date checked and status.
+3. ~~Lifecycle alignment.~~ **Done on 9 December 2026.**
+   [`docs/project/microsoft-lifecycle-alignment.md`](docs/project/microsoft-lifecycle-alignment.md)
+   gives each change its date, effect, replacement, status and source. It corrected the
+   Defender for Cloud Apps file-policy date: 6 January 2027 covers SharePoint and OneDrive only,
+   non-Microsoft workloads have until 30 April 2027.
 4. **Remaining audits.** PowerShell invocation, SQLite lifetime and key lifecycle, composition-root
    lifetimes, dependency vulnerabilities and secret redaction. The mailed-approval audit is done.
 5. **Owner-run evidence.** The 11 open rows wait on the owner: Tested-Local (IDN-02), Tested-Contract
@@ -605,6 +607,11 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   with no verified Fabric equivalent, the label inheritance direction, DLP Restrict Access as preview,
   no verified automated migration from classic Data Map, the licensing paths and four owner decisions.
   Nothing was automated and no parity is claimed.
+- **Lifecycle alignment written.**
+  [`docs/project/microsoft-lifecycle-alignment.md`](docs/project/microsoft-lifecycle-alignment.md)
+  covers six dated changes to October 2027, each with its status and source. It corrected the
+  file-policy deadline: 6 January 2027 is SharePoint and OneDrive only; non-Microsoft workloads have
+  until 30 April 2027, and the replacement preview is paused until 15 March 2027.
 - **Tests:** 617 pass, 4 Windows-only skipped, 621 total; Release build 0 warnings, 0 errors.
 
 ## 8 December 2026 — the status vocabulary migration, and the Master prompt queue moves on

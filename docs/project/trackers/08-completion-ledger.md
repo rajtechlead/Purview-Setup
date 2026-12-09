@@ -19,6 +19,9 @@ The statuses mean:
   state and evidence, because no supported API exists or no live account is available here.
 - **Not-in-scope-by-owner-decision** — the owner excluded it; it is not a defect.
 
+Dated Microsoft changes that affect these rows are recorded with their sources in
+[Microsoft lifecycle alignment](../microsoft-lifecycle-alignment.md), checked 9 December 2026.
+
 This ledger lists every row that still owes an owner-run step or carries an owner exclusion. A row
 leaves the open list only with real code, a test that exercises it, and the recorded run.
 
@@ -51,8 +54,8 @@ leaves the open list only with real code, a test that exercises it, and the reco
 
 | Requirement | What is already real | Owner-run step |
 | --- | --- | --- |
-| `DSC-11` | Secure score and Defender XDR incident counts are collected from Graph v1.0; `CPM-09` scores the incident signal and warns when it was not read. | Read the Compliance Manager score and the Defender for Cloud Apps connector count in the portal and record them with the date; no supported API exists. |
-| `DSC-15` | No Data Map or Unified Catalog module exists; the Data Map REST API route is researched and recorded in the requirement row. | Assess existing Purview accounts with the portal checklist, label them existing account, maintenance and transition planning, and do not create a new legacy account. |
+| `DSC-11` | Secure score and Defender XDR incident counts are collected from Graph v1.0; `CPM-09` scores the incident signal and warns when it was not read. Defender for Cloud Apps file policies retire on 6 January 2027 (SharePoint and OneDrive) and 30 April 2027 (non-Microsoft workloads), so the connector count is a moving target. | Read the Compliance Manager score and the Defender for Cloud Apps connector count in the portal and record them with the date; no supported API exists. |
+| `DSC-15` | No Data Map or Unified Catalog module exists; the Data Map REST API route is researched and recorded in the requirement row. Data Governance support ends on 12 November 2027, so this stays maintenance and transition planning. | Assess existing Purview accounts with the portal checklist, label them existing account, maintenance and transition planning, and do not create a new legacy account. |
 | `DSC-16` | None of Adaptive Protection, Information Barriers, PAM or Data Security Investigations is implemented. | Run the portal checks in the admin guide, record each workload's state, role and licence, and file the evidence. |
 | `AIA-02` | No Security Copilot integration is written; the Graph beta session/prompt route and its permission are recorded. | Use Security Copilot in the portal and record the prompts and answers; the API route needs an SCU workspace and a Contributor role. |
 

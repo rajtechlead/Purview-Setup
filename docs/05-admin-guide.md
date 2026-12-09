@@ -136,6 +136,24 @@ ledger.
 2. The Graph beta session and prompt route needs an SCU-provisioned workspace and the Security
    Copilot Contributor role. Record that route on the requirement row; it is not automated.
 
+### Microsoft lifecycle dates that change this work
+
+Checked **9 December 2026**. The full record, with the effect on existing configurations and the
+replacement path, is in the
+[Microsoft lifecycle alignment](../project/microsoft-lifecycle-alignment.md).
+
+| Change | Date | Status | Source |
+| --- | --- | --- | --- |
+| DSPM classic and DSPM for AI classic retire | By the end of January 2027 | Announced; current DSPM is GA | [DSPM overview](https://learn.microsoft.com/en-us/purview/data-security-posture-management-learn-about) |
+| Defender for Cloud Apps file-based DLP policies retire: SharePoint and OneDrive | 6 January 2027 | Announced; replace with Purview DLP or auto-labelling | [Migration guide](https://learn.microsoft.com/en-us/defender-cloud-apps/migrate-file-policies-to-purview) |
+| Defender for Cloud Apps file-based DLP policies retire: non-Microsoft workloads | 30 April 2027 | Announced | [Migration guide](https://learn.microsoft.com/en-us/defender-cloud-apps/migrate-file-policies-to-purview) |
+| Purview Data Governance (Data Map, Unified Catalog, Workflows) support ends | 12 November 2027 | Announced 12 November 2026; no new accounts | [Data-governance overview](https://learn.microsoft.com/en-us/purview/data-governance-overview) |
+| Purview DLP and auto-labelling for non-Microsoft connected apps | New preview 15 March 2027; GA 31 March 2027 | Preview, currently paused | [DLP for connected apps](https://learn.microsoft.com/en-us/purview/dlp-non-microsoft-connected-applications) |
+
+Do not treat these dates as one date. The 6 January 2027 file-policy deadline covers SharePoint and
+OneDrive only. The replacement for non-Microsoft apps cannot be configured until the preview restarts
+on 15 March 2027.
+
 ### Manual fallback
 
 1. **Entra admin center → App registrations → New registration**. Name `Purview Deployment & Governance Assistant`, single tenant, no redirect URI (app-only).
