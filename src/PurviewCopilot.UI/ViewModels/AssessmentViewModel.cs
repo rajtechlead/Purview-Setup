@@ -62,6 +62,7 @@ public sealed class AssessmentViewModel : PageViewModel
     private string _actionStatusMessage = "Run an assessment to populate the action centre.";
     private bool _busy;
     private bool _showOnlyGaps = true;
+    private bool _isDemoMode;
 
     public AssessmentViewModel(
         GovernanceWorkspace workspace,
@@ -78,7 +79,7 @@ public sealed class AssessmentViewModel : PageViewModel
         _navigation = navigation;
         _sharedSession = sharedSession;
 
-        RunLiveCommand = new AsyncRelayCommand(() => RunAsync(false), () => !Busy);
+        RunLiveCommand = new AsyncRelayCommand(() => RunAsync(IsDemoMode), () => !Busy);
         RunSampleCommand = new AsyncRelayCommand(() => RunAsync(true), () => !Busy);
         SaveActionCommand = new AsyncRelayCommand(SaveActionAsync);
         OpenModuleHelpCommand = new RelayCommand(OpenModuleHelp);
@@ -111,6 +112,43 @@ public sealed class AssessmentViewModel : PageViewModel
     public string SharedStatus { get => _sharedStatus; private set => SetProperty(ref _sharedStatus, value); }
     public bool Busy { get => _busy; private set => SetProperty(ref _busy, value); }
     public bool ShowOnlyGaps { get => _showOnlyGaps; set { if (SetProperty(ref _showOnlyGaps, value)) ApplyFilter(); } }
+
+    /// <summary>
+    /// One switch for the data source. On, the run uses the built-in sample tenant and never contacts
+    /// a tenant; off, it reads the connected tenant. The choice is saved in settings.
+    /// </summary>
+    public bool IsDemoMode
+    {
+        get => _isDemoMode;
+        set
+        {
+            if (!SetProperty(ref _isDemoMode, value)) return;
+
+            Raise(nameof(DataSourceText));
+            Raise(nameof(RunButtonText));
+            _ = SaveDemoModeAsync(value);
+        }
+    }
+
+    public string DataSourceText => IsDemoMode
+        ? "Demo data: the built-in sample tenant. No tenant is contacted."
+        : "Live tenant: the run reads the tenant saved in Settings.";
+
+    public string RunButtonText => IsDemoMode ? "Run demo assessment" : "Discover tenant";
+
+    private async Task SaveDemoModeAsync(bool value)
+    {
+        try
+        {
+            var settings = await _settings.LoadAsync().ConfigureAwait(true);
+            settings.DemoDataEnabled = value;
+            await _settings.SaveAsync(settings).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            Status = $"The data-source choice was not saved: {ex.Message}";
+        }
+    }
 
     public string Search
     {
@@ -150,6 +188,10 @@ public sealed class AssessmentViewModel : PageViewModel
 
     public override async Task RefreshAsync()
     {
+        _isDemoMode = (await _settings.LoadAsync().ConfigureAwait(true)).DemoDataEnabled;
+        Raise(nameof(IsDemoMode));
+        Raise(nameof(DataSourceText));
+        Raise(nameof(RunButtonText));
         ApplyFilter();
         await LoadActionsAsync().ConfigureAwait(true);
         Raise(nameof(LastRun));

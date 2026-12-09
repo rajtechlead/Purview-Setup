@@ -6,7 +6,7 @@
         <Border Style="{StaticResource Card}" Margin="0,0,0,16">
             <StackPanel>
                 <StackPanel Orientation="Horizontal">
-                    <Button Content="Discover tenant" Style="{StaticResource PrimaryButton}"
+                    <Button Content="{Binding RunButtonText}" Style="{StaticResource PrimaryButton}"
                             Command="{Binding RunLiveCommand}" Margin="0,0,8,0" />
                     <Button Content="Load sample tenant" Command="{Binding RunSampleCommand}" Margin="0,0,8,0" />
                     <Button Content="Publish assessment to shared service" Command="{Binding PublishSharedCommand}"
@@ -15,6 +15,14 @@
                     <TextBox AutomationProperties.Name="Search findings" Width="230" Margin="0,0,8,0" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
                              ToolTip="Filter by control ID, title or module" />
                     <CheckBox Content="Gaps only" IsChecked="{Binding ShowOnlyGaps}" VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <CheckBox AutomationProperties.Name="Demo mode switch"
+                              Content="Demo data (sample tenant)" IsChecked="{Binding IsDemoMode}"
+                              VerticalAlignment="Center" Margin="0,0,10,0"
+                              ToolTip="On: the run uses the built-in sample tenant. Off: it reads the connected tenant." />
+                    <TextBlock Text="{Binding DataSourceText}" Style="{StaticResource Muted}"
+                               VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="720" />
                 </StackPanel>
                 <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0" />
                 <TextBlock Text="{Binding SharedStatus}" Style="{StaticResource Muted}" TextWrapping="Wrap"
