@@ -177,9 +177,10 @@ static async Task BootstrapFirstAdministratorAsync(WebApplication app)
 
     await store.GrantMemberAsync(tenant, administrator, CollaborationRole.ApplicationAdministrator, "bootstrap");
 
+    // The tenant id and the administrator's UPN are not logged: logs must not carry tenant
+    // identifiers or personal data. The operator knows which values they configured.
     app.Logger.LogWarning(
-        "Bootstrap administrator '{Admin}' granted Application Administrator on tenant '{Tenant}'. Remove Service:BootstrapAdmin from configuration now.",
-        administrator, tenant);
+        "A bootstrap administrator was granted Application Administrator. Remove Service:BootstrapAdmin from configuration now.");
 }
 
 /// <summary>Entry point marker for WebApplicationFactory in the test suite.</summary>

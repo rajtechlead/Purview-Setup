@@ -52,17 +52,18 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
    partner integrations left preview on 7 December 2026 with no replacement; and the
    `Search-UnifiedAuditLog` cmdlet retires on 15 October 2027 in favour of the Graph AuditLogQuery
    API. It also lists what the product must not claim and an owner action list in date order.
-5. **Remaining audits.**
-   - PowerShell invocation: `ArgumentList`, fixed script paths, execution policy, input validation,
-     bounded output, process-tree kill, cancellation and cleanup.
-   - SQLite: lifetime, pooling, WAL/SHM, key lifecycle, plaintext migration, backup/restore and
-     uninstall data preservation.
-   - Composition root: duplicate stores and resource leaks; no startup network call.
-   - Dependencies: direct and transitive vulnerability report.
-   - Secrets: no credentials, PII or tenant identifiers in logs, exceptions, generated scripts or AI
-     prompts.
+5. ~~Remaining audits.~~ **Done 9 December 2026.**
+   [`docs/project/remaining-audits-dec2026.md`](../remaining-audits-dec2026.md) covers all five.
+   PowerShell: absolute host path, `ArgumentList`, no policy bypass, validated inputs, bounded and
+   drained output, timeout, tree kill and cleanup; the cancellation path now observes both stream
+   readers. SQLite: one unpooled store, WAL, a DPAPI-protected key that fails closed, a plaintext
+   migration with sidecar cleanup, and an installer that never deletes user data; the key file is now
+   written to a temporary file and moved into place. Composition root: one store, one `HttpClient`,
+   no startup network call. Dependencies: no vulnerable package in nine projects on 9 December 2026.
+   Secrets: tokens are stored hashed, scripts read credentials from environment variables, and the
+   service bootstrap warning no longer logs the tenant id or the administrator's UPN.
    The mailed-approval audit (scopes, token reuse, stage mapping, quorum, self-approval, tenant
-   isolation, refusal order) is complete; see the 8 Dec sections in `NEXT-SESSION.md`.
+   isolation, refusal order) was already complete; see the 8 Dec sections in `NEXT-SESSION.md`.
 
 ## Rules that stay in force
 

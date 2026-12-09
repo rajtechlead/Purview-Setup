@@ -86,6 +86,12 @@ public sealed class PowerShellRunner : IPowerShellRunner
             catch (OperationCanceledException)
             {
                 KillTree(process);
+
+                // Observe both readers before the process is disposed. A reader still blocked on a
+                // closed stream would otherwise fault as an unobserved task.
+                var output = await ObserveAsync(outputTask).ConfigureAwait(false);
+                await ObserveAsync(errorTask).ConfigureAwait(false);
+
                 if (cancellationToken.IsCancellationRequested)
                 {
                     throw;
@@ -93,7 +99,7 @@ public sealed class PowerShellRunner : IPowerShellRunner
 
                 return new PowerShellResult(
                     -1,
-                    await outputTask.ConfigureAwait(false),
+                    output,
                     $"Timed out after {_timeout.TotalMinutes:0} minutes.");
             }
 
@@ -105,6 +111,19 @@ public sealed class PowerShellRunner : IPowerShellRunner
         finally
         {
             KillTree(process);
+        }
+    }
+
+    /// <summary>Waits for a reader that may fail because its stream was closed; the text is best effort.</summary>
+    private static async Task<string> ObserveAsync(Task<string> reader)
+    {
+        try
+        {
+            return await reader.ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            return string.Empty;
         }
     }
 

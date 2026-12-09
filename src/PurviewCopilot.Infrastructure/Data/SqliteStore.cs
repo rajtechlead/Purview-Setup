@@ -84,7 +84,11 @@ public sealed class SqliteStore :
         if (!File.Exists(keyPath))
         {
             var created = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
-            File.WriteAllText(keyPath, _protector.Protect(created));
+            // Write beside the key and move it into place, so a crash mid-write cannot leave a
+            // half-written key file that would make the database unreadable.
+            var pending = keyPath + ".tmp";
+            File.WriteAllText(pending, _protector.Protect(created));
+            File.Move(pending, keyPath, overwrite: true);
             return created;
         }
 

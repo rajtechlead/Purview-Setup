@@ -25,8 +25,10 @@ work it in the prompt's order: audit, plan, implement, verify, reconcile, report
    gives each change its date, effect, replacement, status and source. It corrected the
    Defender for Cloud Apps file-policy date: 6 January 2027 covers SharePoint and OneDrive only,
    non-Microsoft workloads have until 30 April 2027.
-4. **Remaining audits.** PowerShell invocation, SQLite lifetime and key lifecycle, composition-root
-   lifetimes, dependency vulnerabilities and secret redaction. The mailed-approval audit is done.
+4. ~~Remaining audits.~~ **Done on 9 December 2026.**
+   [`docs/project/remaining-audits-dec2026.md`](docs/project/remaining-audits-dec2026.md) records the
+   five audits, the three defects fixed (unobserved stream readers on cancellation, a non-atomic key
+   write, and a bootstrap log that named the tenant and the administrator) and what stays unverified.
 5. **Owner-run evidence.** The 11 open rows wait on the owner: Tested-Local (IDN-02), Tested-Contract
    (ARC-05, SRV-07), Guided-Manual (DSC-11, DSC-15, DSC-16, AIA-02) and
    Implemented-Pending-Owner-Validation (DEP-03, IDN-01, IDN-03, INS-07). Each row names the exact
