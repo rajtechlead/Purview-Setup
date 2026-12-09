@@ -104,6 +104,7 @@ New-Item -ItemType Directory -Force -Path $EvidenceDir | Out-Null
 Add-Line ('# Installer evidence - {0:yyyy-MM-dd HH:mm} UTC' -f (Get-Date).ToUniversalTime())
 Add-Line ''
 Add-Line ('Host: {0}, {1}, PowerShell {2}' -f $env:COMPUTERNAME, [Environment]::OSVersion.VersionString, $PSVersionTable.PSVersion)
+Add-Line ('Data directory pre-existed: {0}' -f (Test-Path -LiteralPath $DataDir))
 Add-Line ('Setup: {0} - {1}' -f $SetupPath, (Get-Facts $SetupPath))
 if ($UpgradeSetupPath) { Add-Line ('Upgrade setup: {0} - {1}' -f $UpgradeSetupPath, (Get-Facts $UpgradeSetupPath)) }
 Add-Line ''

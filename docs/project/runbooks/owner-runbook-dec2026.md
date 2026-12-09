@@ -209,6 +209,8 @@ full approval set. Record the refusal; that is a valid result.
 
 ## After each step
 
-Send back the evidence folder and a short note: commit, host, tenant, what ran, expected versus
+Steps 3 to 7 return one filled [`live-tenant-evidence-template.md`](../live-tenant-evidence-template.md);
+step 2 returns [`installer-evidence-template.md`](../installer-evidence-template.md). Send the
+template with the evidence folder and a short note: commit, host, tenant, what ran, expected versus
 actual, and any failure text. A later session turns the notes into tracker changes. Until then no row
 changes status and the release decision stays **not releasable**.

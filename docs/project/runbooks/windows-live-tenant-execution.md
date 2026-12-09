@@ -357,6 +357,9 @@ create a certificate or contact a tenant.
 Create one evidence folder (`C:\evidence\<run-id>` on Windows) and return the files below. Use a
 redacted copy; never include private keys, passwords or tokens.
 
+Return [`../live-tenant-evidence-template.md`](../live-tenant-evidence-template.md) filled in, so each
+run has the same shape of record.
+
 ### A. Host and build identity
 
 - `quickemu --version` or Bottles/Flatpak version; host OS and kernel.
