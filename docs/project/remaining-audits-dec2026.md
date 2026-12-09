@@ -79,6 +79,12 @@ on 9 December 2026.
 **Finding.** No vulnerable package in any of the nine projects, direct or transitive. Versions are
 pinned exactly and `DependencyScanTests` fails the build on an advisory or a floating version.
 
+**Runtime packages, all pinned:** `Azure.Identity` 1.13.1, `Azure.Identity.Broker` 1.2.0 (added for the
+Windows broker sign-in in `IDN-01`; used only on Windows), `Microsoft.Data.Sqlite.Core` 10.0.15,
+`SQLite3MC.PCLRaw.bundle` 2.7.1, `Microsoft.Graph` 6.12.0, `Microsoft.EntityFrameworkCore`,
+`Microsoft.EntityFrameworkCore.Sqlite.Core`, `Microsoft.EntityFrameworkCore.SqlServer`,
+`Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.Extensions.Hosting.WindowsServices`.
+
 **Residual.** The result depends on the NuGet advisory feed at the time of the scan. There is no
 continuous scan while Actions stay disabled, and no licence or SBOM diffing.
 

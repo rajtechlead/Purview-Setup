@@ -80,6 +80,19 @@ public class AuthModeTests
     }
 
     [Fact]
+    public void Interactive_SignsInWithoutATypedTenant_ForTheAdministratorBootstrap()
+    {
+        // The plug-and-play sign-in fills the tenant from the chosen account, so an empty tenant
+        // must not block it; every other mode still needs a tenant GUID.
+        EntraTokenProvider.Validate(Auth(AuthMode.Interactive, tenantId: string.Empty));
+        Assert.IsType<InteractiveBrowserCredential>(
+            Provider().CreateCredential(Auth(AuthMode.Interactive, tenantId: string.Empty)));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            EntraTokenProvider.Validate(Auth(AuthMode.Certificate, tenantId: string.Empty, thumbprint: "ABCDEF")));
+    }
+
+    [Fact]
     public void SecondaryModes_StillRequireValidTenantAndClientIds()
     {
         Assert.Throws<InvalidOperationException>(() =>

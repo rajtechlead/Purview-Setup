@@ -326,6 +326,19 @@
                             <TextBlock Text="Then use Connect on the provider row." Style="{StaticResource Muted}" VerticalAlignment="Center" />
                         </StackPanel>
 
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Endpoint" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox AutomationProperties.Name="Built-in provider endpoint" Width="260"
+                                     Text="{Binding NewBuiltInEndpoint}" Margin="0,0,12,0"
+                                     ToolTip="Prefilled from the preset; edit it for your region or gateway" />
+                            <TextBlock Text="Model" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox AutomationProperties.Name="Built-in provider model" Width="150"
+                                     Text="{Binding NewBuiltInModel}" Margin="0,0,12,0" />
+                            <TextBlock Text="Key environment variable" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox AutomationProperties.Name="Built-in provider key environment variable" Width="180"
+                                     Text="{Binding NewBuiltInKeyRef}" ToolTip="Set this variable in Windows before you connect" />
+                        </StackPanel>
+
                         <TextBlock Text="Add a custom provider" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,4" />
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>

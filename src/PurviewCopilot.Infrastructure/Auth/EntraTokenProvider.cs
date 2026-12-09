@@ -13,6 +13,13 @@ public sealed class EntraTokenProvider : IGraphTokenSource
 {
     public static readonly string[] GraphScopes = { "https://graph.microsoft.com/.default" };
 
+    /// <summary>
+    /// Interactive sign-in may start without a typed tenant: the administrator chooses the account
+    /// and the broker or browser reports the tenant. "organizations" asks Entra to accept any work or
+    /// school account; the real tenant is read from the token afterwards.
+    /// </summary>
+    public const string AnyTenant = "organizations";
+
     private readonly WindowsCertificateService _certificates;
 
     public EntraTokenProvider(WindowsCertificateService certificates) => _certificates = certificates;
@@ -51,7 +58,8 @@ public sealed class EntraTokenProvider : IGraphTokenSource
     /// </summary>
     private static InteractiveBrowserCredential CreateInteractiveCredential(AuthConfiguration auth, Uri authority)
     {
-        var broker = WindowsBrokerSignIn.TryCreateOptions(auth.TenantId, auth.ClientId, authority);
+        var tenant = string.IsNullOrWhiteSpace(auth.TenantId) ? AnyTenant : auth.TenantId;
+        var broker = WindowsBrokerSignIn.TryCreateOptions(tenant, auth.ClientId, authority);
         if (broker is not null)
         {
             return new InteractiveBrowserCredential(broker);
@@ -59,7 +67,7 @@ public sealed class EntraTokenProvider : IGraphTokenSource
 
         return new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
         {
-            TenantId = auth.TenantId,
+            TenantId = tenant,
             ClientId = auth.ClientId,
             RedirectUri = new Uri("http://localhost"),
             AuthorityHost = authority
@@ -75,7 +83,8 @@ public sealed class EntraTokenProvider : IGraphTokenSource
         if (auth.Mode == AuthMode.Interactive)
         {
             var resourceRoot = InteractiveAdminScopes.ResourceRoot(profile.GraphScope);
-            if (InteractiveTokenCache.TryGet(auth.TenantId, resourceRoot, DateTimeOffset.UtcNow, out var cached))
+            var cacheTenant = string.IsNullOrWhiteSpace(auth.TenantId) ? AnyTenant : auth.TenantId;
+            if (InteractiveTokenCache.TryGet(cacheTenant, resourceRoot, DateTimeOffset.UtcNow, out var cached))
             {
                 return cached;
             }
@@ -85,7 +94,7 @@ public sealed class EntraTokenProvider : IGraphTokenSource
                 new TokenRequestContext(InteractiveAdminScopes.For(auth.Cloud).ToArray()), cancellationToken)
                 .ConfigureAwait(false);
 
-            InteractiveTokenCache.Store(auth.TenantId, resourceRoot, granted.Token, granted.ExpiresOn);
+            InteractiveTokenCache.Store(cacheTenant, resourceRoot, granted.Token, granted.ExpiresOn);
             return granted.Token;
         }
 
@@ -97,7 +106,9 @@ public sealed class EntraTokenProvider : IGraphTokenSource
 
     public static void Validate(AuthConfiguration auth)
     {
-        if (string.IsNullOrWhiteSpace(auth.TenantId) || !Guid.TryParse(auth.TenantId, out _))
+        // The administrator sign-in may start with no tenant: the account picker reports it.
+        if (auth.Mode != AuthMode.Interactive &&
+            (string.IsNullOrWhiteSpace(auth.TenantId) || !Guid.TryParse(auth.TenantId, out _)))
             throw new InvalidOperationException("A valid tenant ID (GUID) is required.");
 
         if (string.IsNullOrWhiteSpace(auth.ClientId) || !Guid.TryParse(auth.ClientId, out _))

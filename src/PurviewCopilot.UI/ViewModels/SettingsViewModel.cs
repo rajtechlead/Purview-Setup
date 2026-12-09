@@ -128,6 +128,9 @@ public sealed class SettingsViewModel : PageViewModel
     private string _newProviderEndpoint = string.Empty;
     private string _newProviderModel = string.Empty;
     private string _newProviderApiKeyRef = string.Empty;
+    private string _newBuiltInEndpoint = string.Empty;
+    private string _newBuiltInModel = string.Empty;
+    private string _newBuiltInKeyRef = string.Empty;
     private bool _newProviderIsLocal;
 
     public SettingsViewModel(
@@ -282,6 +285,12 @@ public sealed class SettingsViewModel : PageViewModel
         set
         {
             if (!SetProperty(ref _selectedBuiltInProvider, value)) return;
+
+            // Prefill the editable fields from the preset so the owner can change the endpoint,
+            // model or key variable before adding it.
+            NewBuiltInEndpoint = value?.Endpoint ?? string.Empty;
+            NewBuiltInModel = value?.Model ?? string.Empty;
+            NewBuiltInKeyRef = value?.ApiKeyRef ?? string.Empty;
             (AddBuiltInProviderCommand as RelayCommand)?.RaiseCanExecuteChanged();
         }
     }
@@ -298,6 +307,9 @@ public sealed class SettingsViewModel : PageViewModel
     public string NewProviderModel { get => _newProviderModel; set => SetProperty(ref _newProviderModel, value); }
     public string NewProviderApiKeyRef { get => _newProviderApiKeyRef; set => SetProperty(ref _newProviderApiKeyRef, value); }
     public bool NewProviderIsLocal { get => _newProviderIsLocal; set => SetProperty(ref _newProviderIsLocal, value); }
+    public string NewBuiltInEndpoint { get => _newBuiltInEndpoint; set => SetProperty(ref _newBuiltInEndpoint, value); }
+    public string NewBuiltInModel { get => _newBuiltInModel; set => SetProperty(ref _newBuiltInModel, value); }
+    public string NewBuiltInKeyRef { get => _newBuiltInKeyRef; set => SetProperty(ref _newBuiltInKeyRef, value); }
 
     public IReadOnlyList<AppTheme> Themes { get; } = Enum.GetValues<AppTheme>();
     public IReadOnlyList<AuthMode> WizardAuthModes { get; } = new[] { AuthMode.Certificate, AuthMode.ClientSecret };
@@ -994,6 +1006,18 @@ public sealed class SettingsViewModel : PageViewModel
         var preset = SelectedBuiltInProvider;
         if (preset is null) return;
 
+        var endpoint = NewBuiltInEndpoint.Trim();
+        var model = NewBuiltInModel.Trim();
+
+        if (endpoint.Length == 0 || model.Length == 0 ||
+            !Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps &&
+             !(preset.IsLocal && uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
+        {
+            ProviderStatus = "An endpoint and a model are required for a built-in provider. The endpoint must be an absolute HTTPS URL; a local provider may use HTTP on loopback only.";
+            return;
+        }
+
         var current = Providers.Select(p => p.Descriptor with { Enabled = p.Enabled }).ToList();
         if (current.Any(p => string.Equals(p.Id, preset.Id, StringComparison.OrdinalIgnoreCase)))
         {
@@ -1001,7 +1025,14 @@ public sealed class SettingsViewModel : PageViewModel
             return;
         }
 
-        current.Add(preset with { Enabled = true, Priority = current.Count + 1 });
+        current.Add(preset with
+        {
+            Endpoint = endpoint,
+            Model = model,
+            ApiKeyRef = NewBuiltInKeyRef.Trim(),
+            Enabled = true,
+            Priority = current.Count + 1
+        });
         ApplyProviderList(current);
         ProviderStatus = $"Added {preset.DisplayName}. Connect it to validate the configuration, then save settings.";
     }
