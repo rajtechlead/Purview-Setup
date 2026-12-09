@@ -118,7 +118,7 @@ for that approved run.
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 1 Tested-Local, 2 Tested-Contract,
   24 Simulated, 12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual,
-  5 Not-in-scope-by-owner-decision); 680 tests / 676 pass / 4 Windows-only skipped; SEC-11, SEC-16,
+  5 Not-in-scope-by-owner-decision); 682 tests / 678 pass / 4 Windows-only skipped; SEC-11, SEC-16,
   ARC-01, ARC-02 and INS-02 are excluded by owner decision; INS-07 waits on an owner install run.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a

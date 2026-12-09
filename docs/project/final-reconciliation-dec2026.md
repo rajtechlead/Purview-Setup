@@ -15,7 +15,7 @@ verified.
 | Evidence index | 199 rows in `04-test-evidence.csv`; every `Tested` row is covered by at least one evidence row. |
 | Open rows | 11 rows carry an open status and all 11 appear in the completion ledger. |
 | Owner exclusions | 5 rows carry `Not-in-scope-by-owner-decision` and are listed as closed, not open. |
-| Local test totals | 680 total: 676 pass, 4 Windows-only DPAPI tests skipped (621 desktop + 55 service). |
+| Local test totals | 682 total: 678 pass, 4 Windows-only DPAPI tests skipped (623 desktop + 55 service). |
 | Windows evidence | Applies to the commit it was produced from. Run 10 covers `35554bb`; later commits change documents only. |
 | Release gates | G1, G2, G3, G8, G9 and G11 pass; G4, G5 and G10 are open; G6 and G7 pass in simulation only; G12 and G13 fail. |
 | Stale claims | The dashboard's last-verified date, a stale "670 pass" figure and the retired `Partial` status were corrected during this work. |
@@ -38,7 +38,7 @@ Only the 108 `Tested` rows meet the "done" bar. The other 52 are not done, and t
 
 ## 3. What is verified
 
-- **The local suite at HEAD.** 621 desktop tests and 55 service tests pass on this host; 4 DPAPI tests
+- **The local suite at HEAD.** 623 desktop tests and 55 service tests pass on this host; 4 DPAPI tests
   are skipped because they need Windows. This covers the assessment engine, scoring, plan building,
   approval rules, the collaboration service, the CLI, the tracker guards and the document guards.
 - **The Windows suite at HEAD.** `ui-smoke` run 10 (9 December 2026, `main` @ `35554bb`) passed

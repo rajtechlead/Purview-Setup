@@ -12,6 +12,16 @@ namespace PurviewCopilot.UI;
 /// </summary>
 public static class ThemeManager
 {
+    /// <summary>Adapts <see cref="ThemeManager"/> to the view model's palette seam.</summary>
+    public sealed class Controller : IThemeController
+    {
+        public ThemeSwitchResult Apply(AppTheme theme)
+        {
+            var result = ThemeManager.Apply(theme);
+            return new ThemeSwitchResult(result.Applied, result.Problem);
+        }
+    }
+
     /// <summary>
     /// <see cref="Applied"/> is false when a brush could not be replaced; <see cref="Problem"/> says
     /// what stopped the palette, in words an operator can act on. Switching the theme never throws,

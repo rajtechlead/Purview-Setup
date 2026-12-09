@@ -956,7 +956,8 @@ public class UiSmokeTests
         {
             var viewModel = new SettingsViewModel(
                 services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store,
-                services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester, services.AdministratorSignIn);
+                services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester, services.AdministratorSignIn,
+                new ThemeManager.Controller());
             var view = new SettingsView { DataContext = viewModel };
             Render(view);
 

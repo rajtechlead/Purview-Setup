@@ -25,6 +25,10 @@
     -->
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\AboutViewModel.cs" Link="Linked\AboutViewModel.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\DeploymentViewModel.cs" Link="Linked\DeploymentViewModel.cs" />
+    <!-- SettingsViewModel is linked for the built-in provider tests: the add path is view-model logic
+         and must be proved without a WPF window. Adding a WPF type to it fails this build. -->
+    <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\SettingsViewModel.cs" Link="Linked\SettingsViewModel.cs" />
+    <Compile Include="..\..\src\PurviewCopilot.UI\ThemeController.cs" Link="Linked\ThemeController.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\PageViewModel.cs" Link="Linked\PageViewModel.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\Mvvm\ObservableObject.cs" Link="Linked\ObservableObject.cs" />
   </ItemGroup>

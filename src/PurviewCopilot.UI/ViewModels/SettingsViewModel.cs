@@ -71,6 +71,7 @@ public sealed class SettingsViewModel : PageViewModel
     private readonly AiProviderListEditor _providerEditor = new();
     private readonly AiProviderConnectionTester _providerTester;
     private readonly IAdministratorSignIn _administratorSignIn;
+    private readonly IThemeController _themeController;
 
     private string _tenantId = string.Empty;
     private string _clientId = string.Empty;
@@ -142,7 +143,8 @@ public sealed class SettingsViewModel : PageViewModel
         Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVaultFactory,
         AuthenticationProvisioningService authProvisioning,
         AiProviderConnectionTester providerTester,
-        IAdministratorSignIn administratorSignIn)
+        IAdministratorSignIn administratorSignIn,
+        IThemeController themeController)
     {
         _workspace = workspace;
         _settingsStore = settingsStore;
@@ -153,6 +155,7 @@ public sealed class SettingsViewModel : PageViewModel
         _authProvisioning = authProvisioning;
         _providerTester = providerTester;
         _administratorSignIn = administratorSignIn;
+        _themeController = themeController;
 
         ProvisionCommand = new AsyncRelayCommand(ProvisionAsync, () => !Busy);
         SaveProvisionRollbackCommand = new RelayCommand(SaveProvisionRollback);
@@ -324,7 +327,7 @@ public sealed class SettingsViewModel : PageViewModel
         {
             if (!SetProperty(ref _theme, value)) return;
 
-            var applied = ThemeManager.Apply(value);
+            var applied = _themeController.Apply(value);
             _themeProblem = applied.Problem ?? string.Empty;
             if (!applied.Applied)
             {
