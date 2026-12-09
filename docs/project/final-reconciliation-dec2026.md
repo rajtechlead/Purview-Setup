@@ -1,6 +1,6 @@
 # Final reconciliation and report — December 2026
 
-**Date:** 9 December 2026. **Reconciled at:** `main` @ `5cbab35`. **Host:** Linux gVisor, .NET 10.0.404.
+**Date:** 9 December 2026. **Reconciled at:** `main` @ `35554bb` (updated after `ui-smoke` run 10). **Host:** Linux gVisor, .NET 10.0.404.
 No Windows host, tenant, certificate, vault or paid service was available.
 
 This is the last step of the December 2026 master prompt: reconcile the trackers against what is
@@ -12,7 +12,7 @@ verified.
 | Check | Result |
 | --- | --- |
 | Requirement count and status counts | 160 rows; the dashboard, release gates, completion ledger, NEXT-SESSION and README state the same eight counts. `TrackerIntegrityTests` fails if they drift. |
-| Evidence index | 198 rows in `04-test-evidence.csv`; every `Tested` row is covered by at least one evidence row. |
+| Evidence index | 199 rows in `04-test-evidence.csv`; every `Tested` row is covered by at least one evidence row. |
 | Open rows | 11 rows carry an open status and all 11 appear in the completion ledger. |
 | Owner exclusions | 5 rows carry `Not-in-scope-by-owner-decision` and are listed as closed, not open. |
 | Local test totals | 676 total: 672 pass, 4 Windows-only DPAPI tests skipped (617 desktop + 55 service). |
@@ -41,8 +41,10 @@ Only the 108 `Tested` rows meet the "done" bar. The other 52 are not done, and t
 - **The local suite at HEAD.** 617 desktop tests and 55 service tests pass on this host; 4 DPAPI tests
   are skipped because they need Windows. This covers the assessment engine, scoring, plan building,
   approval rules, the collaboration service, the CLI, the tracker guards and the document guards.
-- **The Windows suite at earlier commits.** `ui-smoke` run 9 (6 December 2026, `main` @ `1f93ad0`)
-  passed 16 of 16 WPF facts. `ci` run 145 (`fc92702`) and run 151 (`67b5ccb`, 8 December 2026) passed
+- **The Windows suite at HEAD.** `ui-smoke` run 10 (9 December 2026, `main` @ `35554bb`) passed
+  **20 of 20** WPF facts, including the Approvers page (`TE-196`) and the three PowerShell-runner
+  facts (`TE-199`); `TE-200` records the run. `ui-smoke` run 9 (6 December 2026, `main` @ `1f93ad0`)
+  passed the earlier 16. `ci` run 145 (`fc92702`) and run 151 (`67b5ccb`, 8 December 2026) passed
   the full Windows suite, and run 151 also installed, start-up checked and uninstalled the compiled
   setup. Those results belong to those commits.
 - **The installer artifact.** CI built the setup at `67b5ccb` (55,418,616 bytes, SHA-256
@@ -55,9 +57,8 @@ Only the 108 `Tested` rows meet the "done" bar. The other 52 are not done, and t
 
 ## 4. What is not verified
 
-- **The WPF pages at HEAD.** The Approvers and Deployment pages gained warning banners after the last
-  Windows run, and the last four smoke facts have never executed: `TE-196` (the Approvers page) and
-  the three PowerShell-runner facts in `TE-199`. No Windows run exists for `5cbab35`.
+- **Nothing for the WPF pages at HEAD.** Run 10 covers all 20 facts at `35554bb`. The manual
+  installer pass and the live tenant rows are still unverified.
 - **Any live tenant behaviour.** Graph discovery, mail, Security & Compliance PowerShell, Key Vault,
   AI providers, SQL Server and tenant apply/rollback have run only against mocks, fakes or synthetic
   data. No token was acquired and no tenant was contacted.
@@ -90,8 +91,7 @@ list with what is already real.
 
 Two further owner actions are not requirement rows but block the release gates:
 
-1. **One Windows smoke run at HEAD** (20 facts), so the current pages and the PowerShell-runner
-   timeout and cancellation paths have executed evidence.
+1. ~~One Windows smoke run at HEAD~~ Done on 9 December 2026: run 10 passed 20/20 at `35554bb`.
 2. **The manual install, upgrade and uninstall pass** in
    `docs/project/runbooks/release-and-installer-validation.md`, so G10 can close.
 
@@ -100,7 +100,7 @@ Two further owner actions are not requirement rows but block the release gates:
 | Gate | Status | Note |
 | --- | --- | --- |
 | G1 Clean Release build | Pass | 0 warnings, 0 errors on this host; Windows builds passed at earlier commits. |
-| G2 All tests pass | Pass | Local suite green; Windows suites green at `1f93ad0`, `fc92702` and `67b5ccb`, not at HEAD. |
+| G2 All tests pass | Pass | Local suite green; Windows suites green at `35554bb` (20/20 smoke), `fc92702` and `67b5ccb`. |
 | G3 No critical or high security issue | Pass | No vulnerable package at HEAD. |
 | G4 Every requirement has reproducible proof | Open | 52 rows are not `Tested`. |
 | G5 Entra SSO and tenant-isolated approvals | Open | `SRV-07`, `IDN-01`. |
@@ -129,8 +129,7 @@ Two further owner actions are not requirement rows but block the release gates:
 
 ## 8. Next actions, in order
 
-1. Run `ui-smoke` at HEAD with owner approval and record all 20 facts, including `TE-196` and the
-   three PowerShell-runner facts in `TE-199`.
+1. ~~Run `ui-smoke` at HEAD~~ Done on 9 December 2026 (run 10, 20/20 at `35554bb`).
 2. Complete the manual install, upgrade and uninstall pass on a clean Windows VM and record it.
 3. Run the live tenant evidence: `IDN-01`, `IDN-03`, `IDN-02`, `ARC-05`, `SRV-07`, `DEP-03`.
 4. Collect the four guided-manual portal packs: `DSC-11`, `DSC-15`, `DSC-16`, `AIA-02`.

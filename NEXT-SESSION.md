@@ -1,10 +1,10 @@
 # Next session checkpoint
 
-**Date:** 2026-12-09. **Branch:** `main`. **Baseline:** `1f8255b` (pushed); fetch latest HEAD first.
+**Date:** 2026-12-09. **Branch:** `main`. **Baseline:** `35554bb` (pushed); fetch latest HEAD first.
 **State:** buildable, tests green; 676 total / 672 pass / 4 Windows-only skipped; 20 smoke facts,
-16 executed.
+all 20 executed at `35554bb`.
 
-## Next session starts here — one Windows smoke run at HEAD
+## Next session starts here — the manual installer pass and the live tenant block
 
 The December 2026 master prompt is complete through audit, plan, implement, verify, reconcile and
 report. The status is in
@@ -12,25 +12,24 @@ report. The status is in
 [`final-reconciliation-dec2026.md`](docs/project/final-reconciliation-dec2026.md). What is left is
 evidence this host cannot produce.
 
-The exact steps, expected evidence and where each result is recorded are in the
-[owner run pack](docs/project/owner-run-pack-dec2026.md), which covers all 11 rows, this smoke run
-and the manual installer pass.
+The ordered steps, the exact commands, the evidence to keep and the tracker rows each result closes
+are in the [owner runbook](docs/project/runbooks/owner-runbook-dec2026.md). The wider pack is the
+[owner run pack](docs/project/owner-run-pack-dec2026.md).
 
-**Start here: run `ui-smoke` at HEAD with the owner's approval.** It is the cheapest action and the
-only one that gives executed evidence at the current commit. The suite has 20 facts; 16 last passed
-on `1f93ad0`, and 4 have never run: `TE-196` (the Approvers page) and the three PowerShell-runner
-facts in `TE-199`.
+**Part A is done.** `ui-smoke` run 10 (`48400276694`) passed all 20 facts on `main` @ `35554bb` on
+9 December 2026, including the Approvers page and the three PowerShell-runner facts (`TE-196`,
+`TE-199`, `TE-200`). The workflow was disabled again.
 
-1. Confirm that the owner approves one dispatch and that Actions is enabled only for it.
-2. `gh workflow enable ui-smoke.yml`, `gh workflow run ui-smoke.yml --ref main`, download the
-   `ui-smoke-results` artifact, record the TRX result, then `gh workflow disable ui-smoke.yml` and
-   disable Actions again.
-3. If a fact fails, fix the cause and rerun with approval. Record the run in TE-196 or TE-199 and in
-   the dashboard totals.
+**Start here: the manual installer pass for `INS-07` and G10** (Part B of the pack). Install the
+captured setup on a clean Windows VM, upgrade in place, prove the saved tenant and settings survive,
+then uninstall and confirm the data directory stays.
 
-After that, in value order: the manual installer pass for `INS-07` and G10; `IDN-01`, which unblocks
-`IDN-02`, `IDN-03` and `SRV-07`; `ARC-05`; `DEP-03`; the four guided-manual portal packs; then the
-release decision for G12 and G13. The 11 owner-run rows are listed in the audit file, section 7.
+Steps 2 to 7 of the runbook follow in this order: installer pass, `IDN-01`, `IDN-02`, `IDN-03`,
+`ARC-05`, `DEP-03`. Send each evidence folder back; a later session writes the tracker changes.
+
+After that, in value order: `IDN-01`, which unblocks `IDN-02`, `IDN-03` and `SRV-07`; `ARC-05`;
+`DEP-03`; the four guided-manual portal packs; then the release decision for G12 and G13. The 11
+owner-run rows are listed in the audit file, section 7.
 
 Done prompt items: the status vocabulary (8 December), the Fabric assessment, the lifecycle
 alignment, the five audits and the final reconciliation (9 December).
@@ -594,6 +593,18 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   append-only, so no further guard was added.
 - **Tests:** 675 total / 671 pass / 4 Windows-only skipped on Linux; the offline setup path now has the same blocked-save and queued-activation proofs as the live assessment. Windows smoke and the new
   installer step still need an approved CI run.
+
+## 9 December 2026 — ui-smoke run 10 passed all 20 facts at 35554bb
+
+- **Run 10** (`48400276694`) completed green on `main` @ `35554bb`: 20 total, 20 passed, 0 failed,
+  0 skipped, on the GitHub `windows-latest` runner. It executed the Approvers page fact (`TE-196`)
+  and the three PowerShell-runner facts (`TE-199`) for the first time, and `TE-200` records the full
+  suite. Artifact `ui-smoke-results` id `16331064692`, archive sha256
+  `a4a1e4bccdb597091b63eb9b8d2ccdd2e999f2579f8b9abed6d343d52327a11f`; TRX sha256
+  `0b301bc4883f9b2437d0441369a1f9dae4d154aca5f493b99215c8004c9d32ba`.
+- **The workflow is disabled again.** GitHub reports `disabled_manually` for `ci`, `codeql`,
+  `cleanup-actions-runs` and `ui-smoke`. The repository-level Actions switch was not changed by this
+  session; confirm it is off before the next work item.
 
 ## 9 December 2026 — the vocabulary migration is committed, and the Fabric assessment is written
 
