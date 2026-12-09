@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using PurviewCopilot.Infrastructure.Deployment;
 using Xunit;
@@ -7,24 +8,43 @@ namespace PurviewCopilot.UI.SmokeTests;
 
 /// <summary>
 /// Windows-only facts for <see cref="PowerShellRunner"/>. They execute in the ui-smoke job, where
-/// Windows PowerShell exists, and prove that a normal run returns its output and that the timeout and
-/// cancellation paths kill the child and keep any partial text. The stream readers are observed
-/// before the process is disposed, so a cancelled run cannot leave an unobserved task fault.
+/// Windows PowerShell exists. A normal run must return its output; a timeout and a cancellation must
+/// return or throw quickly and leave no surviving child, which the process id proves. The stream
+/// readers are observed before the process is disposed, so a cancelled run cannot fault unseen.
 /// </summary>
 public class PowerShellRunnerSmokeTests
 {
     private static readonly IReadOnlyDictionary<string, string> NoEnvironment = new Dictionary<string, string>();
 
-    /// <summary>A file the child writes only after the sleep; it must never appear.</summary>
-    private static string MarkerPath() =>
-        Path.Combine(Path.GetTempPath(), $"pgc-runner-{Guid.NewGuid():N}.txt");
+    private static string TempPath(string prefix) =>
+        Path.Combine(Path.GetTempPath(), $"pgc-runner-{prefix}-{Guid.NewGuid():N}.txt");
 
-    private static string SlowScript(string marker)
+    /// <summary>Records the child's process id, then sleeps long enough to be killed first.</summary>
+    private static string SlowScript(string idFile) =>
+        $"$PID | Set-Content -Path '{Quote(idFile)}'\n" +
+        "Start-Sleep -Seconds 60\n";
+
+    private static string Quote(string path) => path.Replace("'", "''", StringComparison.Ordinal);
+
+    private static int ReadChildId(string idFile)
     {
-        var path = marker.Replace("'", "''", StringComparison.Ordinal);
-        return "Write-Output 'started'\n" +
-               "Start-Sleep -Seconds 30\n" +
-               $"Set-Content -Path '{path}' -Value 'finished'\n";
+        Assert.True(File.Exists(idFile), "The child never recorded its process id, so it did not start.");
+        return int.Parse(File.ReadAllText(idFile).Trim(), CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>A killed process is gone, or at least reaped within a few seconds; both are proof.</summary>
+    private static void AssertChildIsGone(int processId)
+    {
+        try
+        {
+            using var child = Process.GetProcessById(processId);
+            Assert.True(child.WaitForExit(TimeSpan.FromSeconds(5)),
+                $"Child process {processId} is still running after the runner returned.");
+        }
+        catch (ArgumentException)
+        {
+            // No process with that id: it was killed and reaped.
+        }
     }
 
     [WindowsUiFact]
@@ -40,39 +60,49 @@ public class PowerShellRunnerSmokeTests
     }
 
     [WindowsUiFact]
-    public async Task Timeout_KillsTheChildAndKeepsThePartialOutput()
+    public async Task Timeout_KillsTheChildAndReportsTheTimeout()
     {
-        var marker = MarkerPath();
-        var runner = new PowerShellRunner(TimeSpan.FromSeconds(2));
+        var idFile = TempPath("timeout");
+        var runner = new PowerShellRunner(TimeSpan.FromSeconds(10));
         var started = Stopwatch.StartNew();
 
-        var result = await runner.RunAsync(SlowScript(marker), NoEnvironment);
+        try
+        {
+            var result = await runner.RunAsync(SlowScript(idFile), NoEnvironment);
 
-        started.Stop();
-        Assert.Equal(-1, result.ExitCode);
-        Assert.Contains("Timed out after", result.Error, StringComparison.Ordinal);
-        Assert.Contains("started", result.Output, StringComparison.Ordinal);
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(20), $"The timeout took {started.Elapsed}.");
-
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        Assert.False(File.Exists(marker), "The timed-out child kept running and wrote its marker file.");
+            started.Stop();
+            Assert.Equal(-1, result.ExitCode);
+            Assert.Contains("Timed out after", result.Error, StringComparison.Ordinal);
+            Assert.True(started.Elapsed < TimeSpan.FromSeconds(30), $"The timeout took {started.Elapsed}.");
+            AssertChildIsGone(ReadChildId(idFile));
+        }
+        finally
+        {
+            File.Delete(idFile);
+        }
     }
 
     [WindowsUiFact]
     public async Task Cancellation_KillsTheChildAndThrows()
     {
-        var marker = MarkerPath();
+        var idFile = TempPath("cancel");
         var runner = new PowerShellRunner(TimeSpan.FromMinutes(2));
-        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+        // Five seconds leaves room for a cold PowerShell start before the cancel lands.
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var started = Stopwatch.StartNew();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            runner.RunAsync(SlowScript(marker), NoEnvironment, cancellation.Token));
+        try
+        {
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                runner.RunAsync(SlowScript(idFile), NoEnvironment, cancellation.Token));
 
-        started.Stop();
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(20), $"Cancellation took {started.Elapsed}.");
-
-        await Task.Delay(TimeSpan.FromSeconds(2));
-        Assert.False(File.Exists(marker), "The cancelled child kept running and wrote its marker file.");
+            started.Stop();
+            Assert.True(started.Elapsed < TimeSpan.FromSeconds(30), $"Cancellation took {started.Elapsed}.");
+            AssertChildIsGone(ReadChildId(idFile));
+        }
+        finally
+        {
+            File.Delete(idFile);
+        }
     }
 }

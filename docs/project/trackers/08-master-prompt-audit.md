@@ -1,7 +1,7 @@
 # Master prompt audit — December 2026
 
 **Work order:** `Guided_Purview_Setup_Completion_Prompt_Dec2026.md` (owner attachment).
-**Prompt baseline:** `b2a6bea` (8 Dec 2026). **Audited at:** `main` after the 8 Dec stage-coverage work.
+**Prompt baseline:** `b2a6bea` (8 Dec 2026). **Audited at:** `main` @ `1f8255b` (9 Dec 2026).
 **Host:** Linux gVisor, no Windows, KVM, tenant, certificate or paid service. Actions stay disabled.
 
 ## How to use this file
@@ -31,8 +31,9 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
    `TrackerIntegrityTests` enforces the vocabulary and the ledger lists the open rows.
    The owner-run steps are in the requirement rows, `08-completion-ledger.md`, the runbooks and the
    admin guide's "Manual coverage for workloads without a supported API" section.
-2. **Named gaps: evidence is now an owner run, not a block.** The steps exist; the next work here is
-   to keep them accurate and to record owner runs when the owner returns them.
+2. **Named gaps: evidence is now an owner run, not a block.** No prompt work is left here. The
+   steps exist in the requirement rows, the ledger and the admin guide, and they wait on the 11
+   owner-run rows listed in section 7.
 3. ~~Fabric/OneLake transition assessment.~~ **Done 9 December 2026.**
    [`docs/project/fabric-onelake-transition-assessment.md`](../fabric-onelake-transition-assessment.md)
    maps all sixteen modules to verified Fabric and OneLake capabilities, each with its source URL and
@@ -67,10 +68,31 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
 
 6. ~~Final reconcile and report.~~ **Done 9 December 2026.**
    [`docs/project/final-reconciliation-dec2026.md`](../final-reconciliation-dec2026.md) reconciles
-   all 160 rows and the 197 evidence rows against the eight counts, records that the Windows evidence
+   all 160 rows and the 198 evidence rows against the eight counts, records that the Windows evidence
    belongs to `1f93ad0`, `fc92702` and `67b5ccb` and not to HEAD, lists the 11 owner-run rows and the
    two extra owner actions (one Windows smoke run at HEAD and the manual installer pass), and states
    plainly what is and is not verified. The decision is unchanged: not releasable.
+
+## 7. What is still open after the prompt
+
+The six prompt items above are done. What is left is evidence this host cannot produce. Full detail
+is in [`final-reconciliation-dec2026.md`](../final-reconciliation-dec2026.md).
+
+| Open item | What closes it | Value |
+| --- | --- | --- |
+| Windows smoke run at HEAD | One approved `ui-smoke` dispatch on `main`; 20 facts, 4 of them never executed (`TE-196` and the three PowerShell-runner facts in `TE-199`) | **Highest.** It turns the newest UI changes and the stream-reader fix into executed evidence at the current commit, and it is the cheapest action. |
+| Manual installer pass (`INS-07`, G10) | Install the captured setup on a clean Windows VM, upgrade over a previous version, confirm settings and data survive, then uninstall | High. It is a release gate and the last installer proof. |
+| Interactive identity (`IDN-01`) | One Windows WAM sign-in, or an accepted browser fallback | High. It unblocks `IDN-02`, `IDN-03` and `SRV-07`. |
+| Role claim at sign-in (`IDN-02`) | Assign a user to an app role and show the claim | Follows `IDN-01`. |
+| Separate identities (`IDN-03`) | Prove the user sign-in and the automation registration share no permission | Follows `IDN-01`. |
+| Production shared session (`SRV-07`) | Publish and approve through the service from a signed-in desktop | Follows `IDN-01`. |
+| Graph SDK comparison (`ARC-05`) | One live run with `PURVIEW_GRAPH_TRANSPORT=sdk` against the REST `pgc snapshot` export | Medium; needs a disposable tenant. |
+| Apply and rollback (`DEP-03`) | Apply, verify and roll back against a disposable tenant | Medium; highest risk, needs a tenant and a Windows host. |
+| Four guided-manual portal packs (`DSC-11`, `DSC-15`, `DSC-16`, `AIA-02`) | One portal session each, evidence filed | Lowest risk; needs the owner's portal access. |
+| Release (`SEC-17`, G12; G13) | A dispatched `ci` run on a `v*` tag with `publish_release=true`, and a pilot tenant | Blocked on the owner's release decision. |
+
+**Next session starts on the Windows smoke run at HEAD.** It is the cheapest action and the only one
+that gives executed evidence at the current commit.
 
 ## Rules that stay in force
 

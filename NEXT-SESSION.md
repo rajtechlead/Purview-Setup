@@ -1,44 +1,35 @@
 # Next session checkpoint
 
-**Date:** 2026-12-08. **Branch:** `main`. **Baseline:** `1b083d4` (pushed); fetch latest HEAD first.
-**State:** buildable, tests green; 676 total / 672 pass / 4 Windows-only skipped.
+**Date:** 2026-12-09. **Branch:** `main`. **Baseline:** `1f8255b` (pushed); fetch latest HEAD first.
+**State:** buildable, tests green; 676 total / 672 pass / 4 Windows-only skipped; 20 smoke facts,
+16 executed.
 
-## Next session starts here — the December 2026 master prompt
+## Next session starts here — one Windows smoke run at HEAD
 
-The owner attached `Guided_Purview_Setup_Completion_Prompt_Dec2026.md` as the work order. Its
-baseline (`b2a6bea`) is older than the current `main`, so fetch latest HEAD first and recheck every
-claim with evidence. The audit started in
-[`docs/project/trackers/08-master-prompt-audit.md`](docs/project/trackers/08-master-prompt-audit.md);
-work it in the prompt's order: audit, plan, implement, verify, reconcile, report.
+The December 2026 master prompt is complete through audit, plan, implement, verify, reconcile and
+report. The status is in
+[`08-master-prompt-audit.md`](docs/project/trackers/08-master-prompt-audit.md) section 7 and
+[`final-reconciliation-dec2026.md`](docs/project/final-reconciliation-dec2026.md). What is left is
+evidence this host cannot produce.
 
-1. ~~Reclassify the requirement statuses.~~ **Done on 8 December 2026.** The 16 Unsupported, Blocked
-   and Partial rows now use `Tested-Local`, `Tested-Contract`, `Guided-Manual`,
-   `Implemented-Pending-Owner-Validation` and `Not-in-scope-by-owner-decision`; the ledger and the
-   tracker tests carry the same vocabulary.
-2. ~~Fabric/OneLake transition assessment.~~ **Done on 9 December 2026.**
-   [`docs/project/fabric-onelake-transition-assessment.md`](docs/project/fabric-onelake-transition-assessment.md)
-   maps the sixteen modules to verified Fabric and OneLake capabilities with source URLs and dates,
-   and lists the gaps, licensing, roles, sequence and the four owner decisions. No parity claim and
-   no automation.
-3. ~~Lifecycle alignment.~~ **Done on 9 December 2026.**
-   [`docs/project/microsoft-lifecycle-alignment.md`](docs/project/microsoft-lifecycle-alignment.md)
-   gives each change its date, effect, replacement, status and source. It corrected the
-   Defender for Cloud Apps file-policy date: 6 January 2027 covers SharePoint and OneDrive only,
-   non-Microsoft workloads have until 30 April 2027.
-4. ~~Remaining audits.~~ **Done on 9 December 2026.**
-   [`docs/project/remaining-audits-dec2026.md`](docs/project/remaining-audits-dec2026.md) records the
-   five audits, the three defects fixed (unobserved stream readers on cancellation, a non-atomic key
-   write, and a bootstrap log that named the tenant and the administrator) and what stays unverified.
-5. **Owner-run evidence.** The 11 open rows wait on the owner: Tested-Local (IDN-02), Tested-Contract
-   (ARC-05, SRV-07), Guided-Manual (DSC-11, DSC-15, DSC-16, AIA-02) and
-   Implemented-Pending-Owner-Validation (DEP-03, IDN-01, IDN-03, INS-07). Each row names the exact
-   run, and the admin guide carries the portal steps.
+**Start here: run `ui-smoke` at HEAD with the owner's approval.** It is the cheapest action and the
+only one that gives executed evidence at the current commit. The suite has 20 facts; 16 last passed
+on `1f93ad0`, and 4 have never run: `TE-196` (the Approvers page) and the three PowerShell-runner
+facts in `TE-199`.
 
-6. ~~Final reconcile and report.~~ **Done on 9 December 2026.**
-   [`docs/project/final-reconciliation-dec2026.md`](docs/project/final-reconciliation-dec2026.md)
-   reconciles the trackers against the proof, lists the 11 owner-run rows, and states that the Windows
-   evidence belongs to `1f93ad0`, `fc92702` and `67b5ccb`, not to HEAD. The master-prompt work order
-   is complete; what remains is owner-run evidence and the release decision.
+1. Confirm that the owner approves one dispatch and that Actions is enabled only for it.
+2. `gh workflow enable ui-smoke.yml`, `gh workflow run ui-smoke.yml --ref main`, download the
+   `ui-smoke-results` artifact, record the TRX result, then `gh workflow disable ui-smoke.yml` and
+   disable Actions again.
+3. If a fact fails, fix the cause and rerun with approval. Record the run in TE-196 or TE-199 and in
+   the dashboard totals.
+
+After that, in value order: the manual installer pass for `INS-07` and G10; `IDN-01`, which unblocks
+`IDN-02`, `IDN-03` and `SRV-07`; `ARC-05`; `DEP-03`; the four guided-manual portal packs; then the
+release decision for G12 and G13. The 11 owner-run rows are listed in the audit file, section 7.
+
+Done prompt items: the status vocabulary (8 December), the Fabric assessment, the lifecycle
+alignment, the five audits and the final reconciliation (9 December).
 
 Do not enable Actions, dispatch workflows, publish releases or attempt Windows/QEMU here.
 

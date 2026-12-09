@@ -12,7 +12,7 @@ verified.
 | Check | Result |
 | --- | --- |
 | Requirement count and status counts | 160 rows; the dashboard, release gates, completion ledger, NEXT-SESSION and README state the same eight counts. `TrackerIntegrityTests` fails if they drift. |
-| Evidence index | 197 rows in `04-test-evidence.csv`; every `Tested` row is covered by at least one evidence row. |
+| Evidence index | 198 rows in `04-test-evidence.csv`; every `Tested` row is covered by at least one evidence row. |
 | Open rows | 11 rows carry an open status and all 11 appear in the completion ledger. |
 | Owner exclusions | 5 rows carry `Not-in-scope-by-owner-decision` and are listed as closed, not open. |
 | Local test totals | 676 total: 672 pass, 4 Windows-only DPAPI tests skipped (617 desktop + 55 service). |
