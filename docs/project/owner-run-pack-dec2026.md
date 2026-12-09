@@ -97,7 +97,8 @@ the workflow and rerun in the same approval.
 
 **Runbook:** [`release-and-installer-validation.md`](runbooks/release-and-installer-validation.md)
 section B holds the commands — hash check, silent install, launch, seed data, in-place upgrade, silent
-uninstall, reinstall — and the expected result of each. They are not repeated here.
+uninstall, reinstall — and the expected result of each. That file is the only copy; this pack and the
+owner runbook point at it.
 
 **Which file to install.** Use the setup EXE from the CI run you are validating. Read its size and
 SHA-256 from that run's artifact page, or from the `SHA256SUMS` file in the same run. Do not compare

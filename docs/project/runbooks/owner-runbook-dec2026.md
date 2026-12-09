@@ -66,25 +66,16 @@ size and SHA-256 read from that run's artifact page or `SHA256SUMS`; the next bu
 The value in [`release-and-installer-validation.md`](release-and-installer-validation.md) (55,418,616
 bytes, SHA-256 `a95c2e25…`) is an example from ci run 151, not a requirement.
 
-1. `Get-FileHash .\Purview-Deployment-Governance-Assistant-Setup.exe -Algorithm SHA256`
-   → must equal the hash you recorded for that artifact.
-2. Install:
-   `Start-Process .\Purview-Deployment-Governance-Assistant-Setup.exe -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG="%TEMP%\pgc-install.log"'`
-   → exit code 0; the EXE exists under `%LOCALAPPDATA%\Programs`; Start Menu shortcut present;
-   Apps & features shows version 1.0.0.
-3. Launch the installed app. Visit Dashboard, Settings, AI providers and About. Switch theme.
-   → the window opens and stays open; no start-up error dialog.
-4. Seed data: save a settings change and a tenant. Then hash the data files:
-   `Get-ChildItem "$env:LOCALAPPDATA\PurviewGovernanceCopilot" | Get-FileHash -Algorithm SHA256`
-5. Upgrade in place over 1.0.0 with the next build (same command as step 2, no uninstall).
-   → exit 0; the app opens; the saved tenant and settings are still shown; the database and key
-   hashes are unchanged; Apps & features shows the new version.
-6. Uninstall:
-   `Start-Process "$env:LOCALAPPDATA\Programs\Purview Deployment & Governance Assistant\unins000.exe" -Wait -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART'`
-   → exit 0; program folder and shortcut gone; Apps & features no longer lists the product;
-   `%LOCALAPPDATA%\PurviewGovernanceCopilot` still exists.
-7. Reinstall (same command as step 2).
-   → exit 0; the app opens and still shows the saved tenant.
+**Steps:** run section B of [`release-and-installer-validation.md`](release-and-installer-validation.md).
+It holds the hash check, the silent install, the launch, the seed data, the in-place upgrade, the
+silent uninstall and the reinstall, with the expected result of each. That file is the only copy of
+these commands; do not copy them here.
+
+**What to confirm by eye after the upgrade** (CI cannot check these):
+
+1. Settings still shows the saved tenant and the saved settings change.
+2. Every page renders, in both themes.
+3. "Apps & features" shows the new version, not 1.0.0.
 
 **Record:** install, upgrade, uninstall and reinstall logs; the four hashes (EXE, database, key,
 upgraded database and key); screenshots of About, Settings after upgrade, and Apps & features; exit
