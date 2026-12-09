@@ -140,7 +140,7 @@ ledger.
 
 Checked **9 December 2026**. The full record, with the effect on existing configurations and the
 replacement path, is in the
-[Microsoft lifecycle alignment](../project/microsoft-lifecycle-alignment.md).
+[Microsoft lifecycle alignment](project/microsoft-lifecycle-alignment.md).
 
 | Change | Date | Status | Source |
 | --- | --- | --- | --- |
@@ -203,7 +203,7 @@ switches, verification and upgrade/uninstall.
 ### Intune (Win32 app)
 
 1. Wrap the setup EXE with the Intune Content Prep Tool, or upload it as a Win32 app.
-2. Install command: `Purview-Deployment-Governance-Assistant-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`.
+2. Install command: `Purview-Deployment-Governance-Assistant-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`. The full install, upgrade, uninstall and evidence steps are in [release and installer validation, section B](project/runbooks/release-and-installer-validation.md).
 3. Uninstall: the registered Inno Setup uninstaller, or the app entry in **Apps & features**.
 4. Detection: product version or `%LOCALAPPDATA%\Programs\Purview Deployment & Governance Assistant\PurviewGovernanceCopilot.exe`.
 5. Requirement: 64-bit Windows 10 1809+.

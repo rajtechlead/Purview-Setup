@@ -70,13 +70,13 @@ publisher-verified.
 
 ## 6. Install, upgrade and uninstall
 
-```powershell
-# Interactive install
-.\dist\Purview-Deployment-Governance-Assistant-Setup.exe
+The install, upgrade and uninstall commands have one copy, in
+[release and installer validation, section B](project/runbooks/release-and-installer-validation.md).
+The manual pass, its evidence and the fill-in form are in
+[step 2 of the owner runbook](project/runbooks/owner-runbook-dec2026.md).
 
-# Silent install for endpoint management
-.\dist\Purview-Deployment-Governance-Assistant-Setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
-```
+For endpoint management the setup runs silently with `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART`; the
+full commands, logs and expected results are in that runbook.
 
 Upgrade by running the newer setup over the installed version. `UsePreviousAppDir=yes` keeps the
 install location and `UsePreviousTasks=yes` keeps shortcut choices. User data lives outside the

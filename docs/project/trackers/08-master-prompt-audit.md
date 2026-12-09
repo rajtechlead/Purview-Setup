@@ -68,10 +68,11 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
 
 6. ~~Final reconcile and report.~~ **Done 9 December 2026.**
    [`docs/project/final-reconciliation-dec2026.md`](../final-reconciliation-dec2026.md) reconciles
-   all 160 rows and the 199 evidence rows against the eight counts, records that the Windows evidence
-   belongs to `1f93ad0`, `fc92702` and `67b5ccb` and not to HEAD, lists the 11 owner-run rows and the
-   two extra owner actions (one Windows smoke run at HEAD and the manual installer pass), and states
-   plainly what is and is not verified. The decision is unchanged: not releasable.
+   all 160 rows and the 199 evidence rows against the eight counts, records where the Windows evidence
+   sits (`35554bb` for smoke run 10, `fc92702` and `67b5ccb` for the service and installer, `1f93ad0`
+   for the earlier pages, none of it at the later document-only commits), lists the 11 owner-run rows
+   and the two extra owner actions (the Windows smoke run, now done, and the manual installer pass),
+   and states plainly what is and is not verified. The decision is unchanged: not releasable.
 
 ## 7. What is still open after the prompt
 

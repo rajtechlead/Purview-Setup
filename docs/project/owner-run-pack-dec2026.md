@@ -10,12 +10,9 @@ recording table and the worked example. This pack does not repeat them.
 
 ## Ground rules
 
-- Use a **disposable or pilot tenant** and test users only. Never production content, never a
-  production approval.
-- **Never record a secret.** No token value, client secret, certificate password or PFX. Record the
-  app id, the thumbprint and the tenant id only.
-- **Record the commit.** Every run names the commit it ran from.
-- **One run, one evidence folder.** Use `C:\evidence\<yyyy-mm-dd>-<row>\` for each row.
+The rules for a run — disposable tenant, no secrets, record the commit, one evidence folder per run —
+are in the runbook's "Before you start" section, which is their only home. Read that first: [owner
+runbook](runbooks/owner-runbook-dec2026.md).
 
 ## Part D — Portal packs (guided manual)
 

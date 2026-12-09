@@ -16,7 +16,7 @@ verified.
 | Open rows | 11 rows carry an open status and all 11 appear in the completion ledger. |
 | Owner exclusions | 5 rows carry `Not-in-scope-by-owner-decision` and are listed as closed, not open. |
 | Local test totals | 676 total: 672 pass, 4 Windows-only DPAPI tests skipped (617 desktop + 55 service). |
-| Windows evidence | Applies to the commits it was produced from, not to HEAD. |
+| Windows evidence | Applies to the commit it was produced from. Run 10 covers `35554bb`; later commits change documents only. |
 | Release gates | G1, G2, G3, G8, G9 and G11 pass; G4, G5 and G10 are open; G6 and G7 pass in simulation only; G12 and G13 fail. |
 | Stale claims | The dashboard's last-verified date, a stale "670 pass" figure and the retired `Partial` status were corrected during this work. |
 
@@ -117,15 +117,17 @@ Two further owner actions are not requirement rows but block the release gates:
 
 ## 7. What must not be claimed
 
-- Not "all tests pass on Windows at HEAD". The last Windows run is at `67b5ccb` for the service and
-  installer and `1f93ad0` for the WPF pages.
+- Not "all tests pass on Windows at today's HEAD". The smoke facts ran at `35554bb` (run 10); the
+  service and the installer ran at `67b5ccb`; the pages before that at `1f93ad0`. Commits after
+  `35554bb` change documents only.
 - Not "live verified", "tenant tested" or "production ready". No tenant was contacted.
 - Not "released". No tag, release or provenance attestation exists.
 - Not "installer validated". The automated install passed; the manual upgrade and data-retention pass
   did not run.
 - Not "Fabric parity" or "migrated to Fabric". The assessment records gaps and claims no parity.
 - Not "Purview is retiring". Only Data Governance and two classic DSPM experiences retire.
-- Not "the PowerShell runner is tested". It has no executed test on this host.
+- Not "the PowerShell runner works everywhere". Its three facts passed on Windows in run 10
+  (`TE-199`); they cannot run on this Linux host.
 
 ## 8. Next actions, in order
 

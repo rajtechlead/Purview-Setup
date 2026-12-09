@@ -51,9 +51,29 @@ values, and nothing else:
 | `README.md` | `108 Tested ... 4 Implemented-Pending-Owner-Validation` | `109 Tested ... 3 ...` |
 | `NEXT-SESSION.md` | the three count sentences | the same three, with 109 and 3 |
 | `08-master-prompt-audit.md` | section 7 row for `IDN-01`; `11 owner-run rows` | row marked done; `10 owner-run rows` |
-| `final-reconciliation-dec2026.md` | table `108` / `4`; `11 rows carry an open status`; `198 rows` in the evidence index | `109` / `3`; `10 rows`; `199 rows` |
+| `final-reconciliation-dec2026.md` | table `108` / `4`; `11 rows carry an open status`; `199 rows` in the evidence index | `109` / `3`; `10 rows`; `200 rows` |
 
 The share column is rounded to a whole percent: 109/160 = 68%, 3/160 = 2%.
+
+### Worked example — the dry run for `ARC-05`
+
+`ARC-05` is `Tested-Contract`. A live run with both transports, and identical facts, closes it:
+
+| File | Before | After |
+| --- | --- | --- |
+| `01-requirements.csv` | `status` = `Tested-Contract`; `verification` = `Contract-tested against the in-process Graph mock`; `test_evidence` ends with `Missing proof: one live tenant run with PURVIEW_GRAPH_TRANSPORT=sdk compared with the REST pgc snapshot export.`; `review_date` = `2026-12-08` | `status` = `Tested`; `verification` = `Owner-run on a disposable tenant with both transports`; the run result replaces the `Missing proof:` sentence; `review_date` = the run date |
+| `04-test-evidence.csv` | 199 rows, last id `TE-200` | one new row `TE-201`: `ARC-05`, `Integration`, `tests/PurviewCopilot.Tests/MockGraph/SnapshotExportTests.cs`, identical `facts` on both transports, the two `snapshot` commands, `Pass (date, host, tenant id, both transports)`, the run date |
+| `08-completion-ledger.md` | `Tested-Contract (2)` with the `ARC-05` row; top line `2 Tested-Contract` | `(1)`; row deleted; top line `1 Tested-Contract` |
+| `00-dashboard.md` | `Tested \| 108 \| 68%`; `Tested-Contract \| 2 \| 1%`; `108 Tested requirements`; `Tested-Contract (2)` in the ledger row | `109 \| 68%`; `1 \| 1%`; `109 Tested requirements`; `(1)` |
+| `07-release-gates.md` | G4: `108 Tested ... 2 Tested-Contract` | `109 Tested ... 1 Tested-Contract` |
+| `README.md` | `108 Tested ... 2 Tested-Contract` | `109 Tested ... 1 ...` |
+| `NEXT-SESSION.md` | the three count sentences | the same three, with 109 and 1 |
+| `08-master-prompt-audit.md` | section 7 row for `ARC-05`; `11 owner-run rows` | row marked done; `10 owner-run rows` |
+| `final-reconciliation-dec2026.md` | table `108` / `2`; `11 rows carry an open status`; `199 rows` | `109` / `1`; `10 rows`; `200 rows` |
+| `09-suggested-next-steps.md` | "`ARC-05` stays Tested-Contract until a live run confirms the SDK path" | rewrite the sentence, or the status-claim guard fails |
+
+`automation` must name a test file that exists, so the live run points at the export test that holds
+the contract; `last_result` carries the proof.
 
 A row moves to `Tested` only when the run proves its whole acceptance criterion. A partial run keeps
 the current status and adds evidence.
@@ -108,7 +128,8 @@ app.
 
 **Record:** install, upgrade, uninstall and reinstall logs; the four hashes (EXE, database, key,
 upgraded database and key); screenshots of About, Settings after upgrade, and Apps & features; exit
-codes. **Closes:** `INS-07` → Tested; G10 → Pass; ledger row removed.
+codes. Fill [`installer-evidence-template.md`](../installer-evidence-template.md) and send it back with
+the logs. **Closes:** `INS-07` → Tested; G10 → Pass; ledger row removed.
 
 ## Step 3 — `IDN-01` interactive sign-in
 

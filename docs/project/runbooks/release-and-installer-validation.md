@@ -67,7 +67,8 @@ artefacts are wrong, delete the release draft, fix the cause, and repeat from a 
 
 `scripts/New-InstallerEvidence.ps1 -SetupPath <exe> -UpgradeSetupPath <next-exe>` runs the steps
 below and writes `installer-evidence.md` with every hash, exit code and log path. Use it, or run the
-steps by hand. It stops at the first non-zero exit code and still writes the record.
+steps by hand. It stops at the first non-zero exit code and still writes the record. A fill-in form
+for a hand run is [`../installer-evidence-template.md`](../installer-evidence-template.md).
 
 Run on a clean Windows 11 VM (no prior install, no `PurviewGovernanceCopilot` data directory).
 Record every command's output as the evidence for `INS-07`/G10. The CI job now performs the install,

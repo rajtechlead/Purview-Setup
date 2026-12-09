@@ -33,6 +33,23 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      # The owner runs this script by hand on a clean VM. A parse error must never reach them, and
+      # the WhatIf run proves every step, command and log path prints without touching the machine.
+      - name: Parse and dry-run the installer evidence script
+        shell: pwsh
+        run: |
+          $errors = $null
+          $tokens = $null
+          $path = Join-Path $PWD 'scripts/New-InstallerEvidence.ps1'
+          [System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Host "line $($_.Extent.StartLineNumber): $($_.Message)" }
+            throw 'scripts/New-InstallerEvidence.ps1 does not parse.'
+          }
+          Write-Host "scripts/New-InstallerEvidence.ps1 parses ($($tokens.Count) tokens)."
+          & $path -SetupPath (Join-Path $env:RUNNER_TEMP 'setup.exe') -EvidenceDir (Join-Path $env:RUNNER_TEMP 'installer-evidence') -WhatIf
+          if (-not $?) { throw 'The WhatIf run failed.' }
+
       - name: Restore
         run: dotnet restore PurviewGovernanceCopilot.sln
 
