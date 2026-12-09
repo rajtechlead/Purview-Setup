@@ -6,7 +6,7 @@
         Height="900" Width="1440"
         MinHeight="700" MinWidth="1120"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgBrush}"
+        Background="{DynamicResource BgBrush}"
         Icon="/PurviewGovernanceCopilot;component/Assets/windows-desktop-application-icon-square-flat.png"
         FontFamily="{StaticResource UiFont}">
 
@@ -17,18 +17,18 @@
         </Grid.ColumnDefinitions>
 
         <!-- Navigation rail -->
-        <Border Grid.Column="0" Background="{StaticResource NavBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,1,0">
+        <Border Grid.Column="0" Background="{DynamicResource NavBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,1,0">
             <DockPanel Margin="0,18,0,12">
 
                 <StackPanel DockPanel.Dock="Top" Margin="20,0,20,18">
                     <StackPanel Orientation="Horizontal">
-                        <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource AccentDeepBrush}">
+                        <Border Width="34" Height="34" CornerRadius="8" Background="{DynamicResource AccentDeepBrush}">
                             <TextBlock Text="&#xE72E;" FontFamily="{StaticResource IconFont}" FontSize="16"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="PURVIEW" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" />
-                            <TextBlock Text="Governance Copilot" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock Text="PURVIEW" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+                            <TextBlock Text="Governance Copilot" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
                         </StackPanel>
                     </StackPanel>
 
@@ -37,7 +37,7 @@
                             <TextBlock Text="Tenant" Style="{StaticResource Muted}" />
                             <TextBlock Text="{Binding TenantLabel}" FontSize="13" TextTrimming="CharacterEllipsis" Margin="0,2,0,8" />
                             <TextBlock Text="Overall score" Style="{StaticResource Muted}" />
-                            <TextBlock Text="{Binding ScoreLabel}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="{Binding ScoreLabel}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -55,7 +55,7 @@
                                     AutomationProperties.LabeledBy="{Binding ElementName=NavLabel}">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}" FontSize="15"
-                                               Width="26" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}" />
+                                               Width="26" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
                                     <TextBlock x:Name="NavLabel" Text="{Binding Label}" FontSize="13" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -74,20 +74,20 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Padding="28,18" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+            <Border Grid.Row="0" Padding="28,18" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1">
                 <Grid>
                     <StackPanel>
                         <TextBlock Text="{Binding CurrentTitle}" Style="{StaticResource PageTitle}" />
                         <TextBlock Text="{Binding CurrentSubtitle}" Style="{StaticResource PageSubtitle}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}"
                                 BorderThickness="1" CornerRadius="20" Padding="12,5" Margin="0,0,8,0">
-                            <TextBlock Text="{Binding AiModeLabel}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock Text="{Binding AiModeLabel}" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
                         </Border>
-                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource LineBrush}"
+                        <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}"
                                 BorderThickness="1" CornerRadius="20" Padding="12,5">
-                            <TextBlock Text="{Binding ScoreLabel}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
+                            <TextBlock Text="{Binding ScoreLabel}" FontSize="11" Foreground="{DynamicResource AccentBrush}" />
                         </Border>
                     </StackPanel>
                 </Grid>
@@ -97,7 +97,7 @@
                 <ContentControl Content="{Binding CurrentPage}" />
             </ScrollViewer>
 
-            <Border Grid.Row="2" Padding="28,8" Background="{StaticResource NavBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0">
+            <Border Grid.Row="2" Padding="28,8" Background="{DynamicResource NavBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0">
                 <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis" />
             </Border>
         </Grid>

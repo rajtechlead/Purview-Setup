@@ -43,7 +43,7 @@
                     <ItemsControl ItemsSource="{Binding Findings}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="4" />
@@ -53,11 +53,11 @@
                                                 Background="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
                                         <StackPanel Grid.Column="1">
                                             <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Binding Id}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
+                                                <TextBlock Text="{Binding Id}" FontSize="11" Foreground="{DynamicResource AccentBrush}" />
                                                 <TextBlock Text="{Binding Status}" FontSize="11" Margin="10,0,0,0"
                                                            Foreground="{Binding Status, Converter={StaticResource StatusBrush}}" />
                                                 <TextBlock Text="{Binding Module}" FontSize="11" Margin="10,0,0,0"
-                                                           Foreground="{StaticResource MutedBrush}" />
+                                                           Foreground="{DynamicResource MutedBrush}" />
                                                 <TextBlock Text="{Binding Severity}" FontSize="11" Margin="10,0,0,0"
                                                            Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
                                                 <Button Content="Learn" Padding="6,1" FontSize="11" Margin="8,0,0,0"
@@ -69,7 +69,7 @@
                                             <TextBlock Text="{Binding Title}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0" />
                                             <TextBlock Text="{Binding Evidence}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" />
                                             <TextBlock Text="{Binding Remediation}" FontSize="12" TextWrapping="Wrap"
-                                                       Foreground="{StaticResource AccentBrush}" Margin="0,4,0,0"
+                                                       Foreground="{DynamicResource AccentBrush}" Margin="0,4,0,0"
                                                        Visibility="{Binding Remediation, Converter={StaticResource NullToVis}}" />
                                         </StackPanel>
                                     </Grid>
@@ -86,7 +86,7 @@
                     <ItemsControl ItemsSource="{Binding Recommendations}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,8">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
                                         <TextBlock Style="{StaticResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap">
@@ -117,7 +117,7 @@
                     </Grid.ColumnDefinitions>
 
                     <ListBox Grid.Column="0" ItemsSource="{Binding ActionRows}" SelectedItem="{Binding SelectedActionRow}"
-                             MaxHeight="320" Background="{StaticResource SurfaceAltBrush}">
+                             MaxHeight="320" Background="{DynamicResource SurfaceAltBrush}">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <Grid Margin="0,4">
@@ -129,18 +129,18 @@
                                         <ColumnDefinition Width="82" />
                                         <ColumnDefinition Width="84" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding FindingId}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock Grid.Column="0" Text="{Binding FindingId}" FontSize="11" Foreground="{DynamicResource AccentBrush}" />
                                     <TextBlock Grid.Column="1" Text="{Binding Title}" FontSize="12" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="2" Text="{Binding Severity}" FontSize="11" Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
-                                    <TextBlock Grid.Column="3" Text="{Binding OwnerText}" FontSize="11" Foreground="{StaticResource MutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="3" Text="{Binding OwnerText}" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="4" Text="{Binding StatusText}" FontSize="11" />
-                                    <TextBlock Grid.Column="5" Text="{Binding DueText}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                    <TextBlock Grid.Column="5" Text="{Binding DueText}" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
                                 </Grid>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
 
-                    <Border Grid.Column="1" Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="12" Margin="12,0,0,0">
+                    <Border Grid.Column="1" Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="12" Margin="12,0,0,0">
                         <StackPanel>
                             <TextBlock Text="Selected finding" Style="{StaticResource Muted}" />
                             <TextBlock Text="{Binding SelectedActionRow.FindingId}" FontSize="12" FontWeight="SemiBold" />

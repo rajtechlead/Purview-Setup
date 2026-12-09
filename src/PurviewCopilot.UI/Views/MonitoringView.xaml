@@ -40,7 +40,7 @@
                 <ItemsControl ItemsSource="{Binding Alerts}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="4" />
@@ -51,7 +51,7 @@
                                     <StackPanel Grid.Column="1">
                                         <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
-                                        <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0">
+                                        <TextBlock FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0">
                                             <Run Text="{Binding Severity, Mode=OneWay}" />
                                             <Run Text=" · " />
                                             <Run Text="{Binding AtUtc, StringFormat=yyyy-MM-dd HH:mm, Mode=OneWay}" />
@@ -97,10 +97,10 @@
                 <ItemsControl ItemsSource="{Binding Drift}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
                                 <StackPanel>
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding Kind}" FontSize="11" Foreground="{StaticResource AccentBrush}" />
+                                        <TextBlock Text="{Binding Kind}" FontSize="11" Foreground="{DynamicResource AccentBrush}" />
                                         <TextBlock Text="{Binding Severity}" FontSize="11" Margin="10,0,0,0"
                                                    Foreground="{Binding Severity, Converter={StaticResource SeverityBrush}}" />
                                     </StackPanel>
@@ -112,7 +112,7 @@
                                         <Run Text="{Binding CurrentValue, Mode=OneWay}" />
                                     </TextBlock>
                                     <TextBlock Text="{Binding RecommendedAction}" FontSize="12" TextWrapping="Wrap"
-                                               Foreground="{StaticResource MutedBrush}" Margin="0,3,0,0" />
+                                               Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
@@ -142,7 +142,7 @@
                                     <TextBlock Text="{Binding PartNumber}" FontSize="12" TextTrimming="CharacterEllipsis" />
                                     <ProgressBar Grid.Column="1" Value="{Binding Utilization}" Maximum="100" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding UtilizationText}" FontSize="12"
-                                               HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" />
+                                               HorizontalAlignment="Right" Foreground="{DynamicResource MutedBrush}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -156,12 +156,12 @@
                     <ItemsControl ItemsSource="{Binding LicenseInsights}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,7">
+                                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,7">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding Detail}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
                                         <TextBlock Text="{Binding Recommendation}" FontSize="12" TextWrapping="Wrap"
-                                                   Foreground="{StaticResource AccentBrush}" Margin="0,3,0,0" />
+                                                   Foreground="{DynamicResource AccentBrush}" Margin="0,3,0,0" />
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>

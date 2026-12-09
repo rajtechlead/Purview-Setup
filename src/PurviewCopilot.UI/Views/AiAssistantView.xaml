@@ -27,11 +27,11 @@
                 <StackPanel>
                     <TextBlock Text="Privacy guard" Style="{StaticResource SectionHeader}" />
                     <TextBlock Text="{Binding RedactionSummary}" FontSize="12" TextWrapping="Wrap"
-                               Foreground="{StaticResource AccentBrush}" />
+                               Foreground="{DynamicResource AccentBrush}" />
                     <TextBlock Text="Sanitized prompt (exactly what will be transmitted)" Style="{StaticResource Muted}" Margin="0,10,0,4" />
-                    <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10">
+                    <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10">
                         <TextBlock Text="{Binding PromptPreview}" FontFamily="Consolas" FontSize="11"
-                                   TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" MaxHeight="220" />
+                                   TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" MaxHeight="220" />
                     </Border>
                 </StackPanel>
             </Border>
@@ -42,9 +42,9 @@
                     <ItemsControl ItemsSource="{Binding Transcript}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="8" Padding="12" Margin="0,0,0,8">
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Role}" FontSize="10" Foreground="{StaticResource AccentBrush}" />
+                                        <TextBlock Text="{Binding Role}" FontSize="10" Foreground="{DynamicResource AccentBrush}" />
                                         <TextBlock Text="{Binding Text}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0" />
                                     </StackPanel>
                                 </Border>
@@ -61,7 +61,7 @@
                     <TextBlock Text="Provider failover" Style="{StaticResource SectionHeader}" />
                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap"
                                Text="Providers are tried in priority order. Quota, auth and rate-limit failures move to the next approved provider; every attempt is recorded." />
-                    <TextBlock Text="{Binding UsageSummary}" FontSize="12" Margin="0,10,0,0" Foreground="{StaticResource AccentBrush}" />
+                    <TextBlock Text="{Binding UsageSummary}" FontSize="12" Margin="0,10,0,0" Foreground="{DynamicResource AccentBrush}" />
                 </StackPanel>
             </Border>
 

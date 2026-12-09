@@ -68,15 +68,15 @@
                            Text="An approver moves from invited to accepted when they use the invitation link, and to verified when the tenant directory confirms the account is still enabled. Only accepted or verified approvers receive approval requests." />
                 <TextBlock Text="Approval stages covered" Style="{StaticResource SectionHeader}" FontSize="13" Margin="0,0,0,4" />
                 <TextBlock Text="{Binding StageCoverageSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                <Border Background="#1AF5B041" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
+                <Border Background="#1AF5B041" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
                         CornerRadius="6" Padding="10" Margin="0,0,0,8"
                         Visibility="{Binding HasStageGap, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{Binding StageCoverageWarning}" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" />
+                    <TextBlock Text="{Binding StageCoverageWarning}" TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" />
                 </Border>
                 <ItemsControl ItemsSource="{Binding Invitations}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -113,10 +113,10 @@
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding PlanSummary}" />
                 <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8" Text="{Binding RecipientSummary}" />
                 <TextBlock Text="{Binding PlanApprovalSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                <Border Background="#1AF5B041" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
+                <Border Background="#1AF5B041" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
                         CornerRadius="6" Padding="10" Margin="0,0,0,8"
                         Visibility="{Binding HasUnsubmittedApproval, Converter={StaticResource BoolToVis}}">
-                    <TextBlock Text="{Binding PlanApprovalWarning}" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" />
+                    <TextBlock Text="{Binding PlanApprovalWarning}" TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" />
                 </Border>
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <CheckBox Content="Attach the plan JSON" IsChecked="{Binding AttachPlan}" VerticalAlignment="Center" Margin="0,0,14,0" />
@@ -140,7 +140,7 @@
                 <ItemsControl ItemsSource="{Binding Decisions}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />

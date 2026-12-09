@@ -49,7 +49,7 @@
                     </StackPanel>
                 </UniformGrid>
                 <TextBlock Text="{Binding ImportProgress}" Style="{StaticResource Muted}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Status}" Foreground="{StaticResource AccentBrush}" FontSize="12"
+                <TextBlock Text="{Binding Status}" Foreground="{DynamicResource AccentBrush}" FontSize="12"
                            TextWrapping="Wrap" Margin="0,6,0,0" />
             </StackPanel>
         </Border>
@@ -221,7 +221,7 @@
                 <ItemsControl ItemsSource="{Binding History}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />

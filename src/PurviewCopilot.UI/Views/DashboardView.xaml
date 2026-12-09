@@ -14,7 +14,7 @@
                 <TextBlock Grid.Column="0" Text="{Binding Module}" FontSize="12" TextTrimming="CharacterEllipsis" />
                 <ProgressBar Grid.Column="1" VerticalAlignment="Center" Value="{Binding Score}" Maximum="100" />
                 <TextBlock Grid.Column="2" Text="{Binding Score, StringFormat={}{0:0.#}}"
-                           HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                           HorizontalAlignment="Right" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
                 <Button Grid.Column="3" Content="Learn" Padding="6,1" FontSize="11" Margin="8,0,0,0"
                         ToolTip="Open this module's Microsoft Learn references in Help"
                         AutomationProperties.Name="Learn about this module"
@@ -27,9 +27,9 @@
             <StackPanel Margin="0,0,10,0" Width="42" VerticalAlignment="Bottom">
                 <TextBlock Text="{Binding Value}" FontSize="10" HorizontalAlignment="Center" />
                 <Rectangle Height="{Binding Height}" Width="26" RadiusX="3" RadiusY="3"
-                           Fill="{StaticResource AccentBrush}" HorizontalAlignment="Center" />
+                           Fill="{DynamicResource AccentBrush}" HorizontalAlignment="Center" />
                 <TextBlock Text="{Binding Label}" FontSize="9" HorizontalAlignment="Center"
-                           Foreground="{StaticResource MutedBrush}" />
+                           Foreground="{DynamicResource MutedBrush}" />
             </StackPanel>
         </DataTemplate>
 
@@ -55,7 +55,7 @@
                 <TextBlock Grid.Column="0" Text="{Binding Framework}" FontSize="12" />
                 <ProgressBar Grid.Column="1" VerticalAlignment="Center" Value="{Binding Percent}" Maximum="100" />
                 <TextBlock Grid.Column="2" Text="{Binding Percent, StringFormat={}{0:0.#}%}"
-                           HorizontalAlignment="Right" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                           HorizontalAlignment="Right" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
@@ -92,15 +92,15 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel Margin="0,0,26,0">
                         <TextBlock Text="Maturity band" Style="{StaticResource Muted}" />
-                        <TextBlock Text="{Binding Band}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                        <TextBlock Text="{Binding Band}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,26,0">
                         <TextBlock Text="Failures" Style="{StaticResource Muted}" />
-                        <TextBlock Text="{Binding FailCount}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource BadBrush}" />
+                        <TextBlock Text="{Binding FailCount}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource BadBrush}" />
                     </StackPanel>
                     <StackPanel Margin="0,0,26,0">
                         <TextBlock Text="Warnings" Style="{StaticResource Muted}" />
-                        <TextBlock Text="{Binding WarningCount}" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource WarnBrush}" />
+                        <TextBlock Text="{Binding WarningCount}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource WarnBrush}" />
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="Recommendations" Style="{StaticResource Muted}" />
@@ -172,7 +172,7 @@
                                 <ItemsControl ItemsSource="{Binding PrioritisedFindings}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,7">
+                                            <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,7">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="4" />
@@ -206,7 +206,7 @@
                     <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="Security posture" Style="{StaticResource SectionHeader}" />
-                            <TextBlock Text="{Binding SecuritySummary}" FontSize="13" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock Text="{Binding SecuritySummary}" FontSize="13" Foreground="{DynamicResource MutedBrush}" />
                         </StackPanel>
                     </Border>
 
@@ -239,7 +239,7 @@
                     <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="Governance posture" Style="{StaticResource SectionHeader}" />
-                            <TextBlock Text="{Binding GovernanceSummary}" FontSize="13" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock Text="{Binding GovernanceSummary}" FontSize="13" Foreground="{DynamicResource MutedBrush}" />
                             <TextBlock Text="{Binding MaturityTrail}" Style="{StaticResource Muted}" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
@@ -258,7 +258,7 @@
                     <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="Compliance posture" Style="{StaticResource SectionHeader}" />
-                            <TextBlock Text="{Binding ComplianceSummary}" FontSize="13" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock Text="{Binding ComplianceSummary}" FontSize="13" Foreground="{DynamicResource MutedBrush}" />
                         </StackPanel>
                     </Border>
 
@@ -318,7 +318,7 @@
                             <ItemsControl ItemsSource="{Binding Portfolio}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,7">
+                                        <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,7">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="220" />
@@ -338,7 +338,7 @@
                                                 <TextBlock Grid.Column="3" Text="{Binding ComplianceText}" FontSize="12" />
                                                 <TextBlock Grid.Column="4" Text="{Binding RiskText}" FontSize="12" />
                                                 <TextBlock Grid.Column="5" Text="{Binding MaturityText}" FontSize="12" />
-                                                <TextBlock Grid.Column="6" Text="{Binding AssessedText}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                                <TextBlock Grid.Column="6" Text="{Binding AssessedText}" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

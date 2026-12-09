@@ -147,7 +147,7 @@
                 </StackPanel>
 
                 <TextBlock Text="{Binding WizardSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0" />
-                <TextBlock Text="{Binding WizardStatus}" FontSize="12" Foreground="{StaticResource AccentBrush}"
+                <TextBlock Text="{Binding WizardStatus}" FontSize="12" Foreground="{DynamicResource AccentBrush}"
                            TextWrapping="Wrap" Margin="0,6,0,0" />
                 <TextBlock Text="{Binding ProvisionSteps}" Style="{StaticResource Muted}" TextWrapping="Wrap"
                            FontFamily="Consolas" FontSize="11" Margin="0,6,0,0" />
@@ -199,7 +199,7 @@
                     </StackPanel>
                 </Grid>
 
-                <TextBlock Text="{Binding ProvisionStatus}" FontSize="12" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,8,0,4" />
+                <TextBlock Text="{Binding ProvisionStatus}" FontSize="12" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,8,0,4" />
                 <TextBlock Text="{Binding ProvisionSteps}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11" />
             </StackPanel>
         </Border>
@@ -244,7 +244,7 @@
                     <ItemsControl ItemsSource="{Binding Certificates}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Subject}" FontSize="12" />
                                         <TextBlock Style="{StaticResource Muted}">
@@ -376,13 +376,13 @@
                             <Button Content="Add custom provider" Command="{Binding AddCustomProviderCommand}" />
                         </StackPanel>
 
-                        <TextBlock Text="{Binding ProviderStatus}" FontSize="12" Foreground="{StaticResource AccentBrush}"
+                        <TextBlock Text="{Binding ProviderStatus}" FontSize="12" Foreground="{DynamicResource AccentBrush}"
                                    TextWrapping="Wrap" Margin="0,0,0,8" />
 
                         <ItemsControl ItemsSource="{Binding Providers}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <Border BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,6">
+                                    <Border BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,0,0,1" Padding="0,6">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
@@ -397,7 +397,7 @@
                                                     <Run Text=" · " />
                                                     <Run Text="{Binding Endpoint, Mode=OneWay}" />
                                                 </TextBlock>
-                                                <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{StaticResource AccentBrush}"
+                                                <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{DynamicResource AccentBrush}"
                                                            TextWrapping="Wrap" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -445,7 +445,7 @@
                              ToolTip="user=Role; ... — Viewer, Analyst, Designer, Operator, Approver, Auditor or ApplicationAdministrator. The signed-in user is always retained as ApplicationAdministrator." />
                 </StackPanel>
                 <ListBox ItemsSource="{Binding TenantProfiles}" SelectedItem="{Binding SelectedTenant}" MaxHeight="180"
-                         Background="{StaticResource SurfaceAltBrush}">
+                         Background="{DynamicResource SurfaceAltBrush}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,4">

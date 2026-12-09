@@ -5,15 +5,15 @@ using PurviewCopilot.Domain;
 namespace PurviewCopilot.UI;
 
 /// <summary>
-/// Applies the dark or light palette at runtime by recolouring the shared theme brushes. Every view
-/// uses those brushes, so one swap restyles the shell and all pages without re-creating a window.
+/// Applies the dark or light palette at runtime by replacing the themed brushes in the theme
+/// dictionary. Views and styles use <c>DynamicResource</c>, so a replacement reaches the screen.
 /// The palette lives once, in <c>Styles/Theme.xaml</c>: it defines the dark colours plus their
 /// <c>Light*</c> counterparts, and this class only moves them onto the brushes.
 /// </summary>
 public static class ThemeManager
 {
     /// <summary>
-    /// <see cref="Applied"/> is false when a brush could not be recoloured; <see cref="Problem"/> says
+    /// <see cref="Applied"/> is false when a brush could not be replaced; <see cref="Problem"/> says
     /// what stopped the palette, in words an operator can act on. Switching the theme never throws,
     /// because it runs during start-up where an exception would close the app.
     /// </summary>
@@ -69,37 +69,47 @@ public static class ThemeManager
         }
 
         var prefix = theme == AppTheme.Light ? "Light" : string.Empty;
-        var frozen = new List<string>();
+        var missing = new List<string>();
 
         try
         {
             foreach (var (brushKey, colorKey) in Palette)
             {
-                if (Find(application.Resources, prefix + colorKey) is not Color color) continue;
-                if (Find(application.Resources, brushKey) is not SolidColorBrush brush) continue;
-
-                // Views hold these brushes through StaticResource, so only recolouring the same
-                // instance reaches them. Theme.xaml declares po:Freeze="False" for that reason; a
-                // frozen brush cannot be recoloured, so report it instead of throwing mid-start-up.
-                if (brush.IsFrozen)
+                if (Find(application.Resources, prefix + colorKey) is not Color color)
                 {
-                    frozen.Add(brushKey);
+                    missing.Add(prefix + colorKey);
                     continue;
                 }
 
-                brush.Color = color;
+                // WPF freezes a brush that a sealed Style setter or ControlTemplate holds, so writing
+                // into the old instance can throw or do nothing. A replacement under the same key is
+                // what DynamicResource follows; the write-in-place below only helps references that
+                // still hold an unfrozen instance.
+                var owner = Owner(application.Resources, brushKey);
+                if (owner is null)
+                {
+                    missing.Add(brushKey);
+                    continue;
+                }
+
+                if (owner[brushKey] is SolidColorBrush existing && !existing.IsFrozen && existing.Color == color)
+                {
+                    continue;
+                }
+
+                owner[brushKey] = new SolidColorBrush(color);
             }
         }
         catch (Exception ex)
         {
-            return new ThemeApplyResult(false, $"the palette could not be recoloured ({ex.Message}).");
+            return new ThemeApplyResult(false, $"the palette could not be replaced ({ex.Message}).");
         }
 
-        if (frozen.Count > 0)
+        if (missing.Count > 0)
         {
             return new ThemeApplyResult(false,
-                $"{string.Join(", ", frozen)} {(frozen.Count == 1 ? "is" : "are")} frozen, so the palette did not switch. " +
-                "Add po:Freeze=\"False\" in Styles/Theme.xaml and restart the app.");
+                $"{string.Join(", ", missing)} {(missing.Count == 1 ? "is" : "are")} missing from Styles/Theme.xaml, " +
+                "so the palette did not switch.");
         }
 
         Current = theme;
@@ -114,6 +124,19 @@ public static class ThemeManager
         foreach (var merged in resources.MergedDictionaries)
         {
             if (Find(merged, key) is { } value) return value;
+        }
+
+        return null;
+    }
+
+    /// <summary>The dictionary that owns the key, so the replacement lands where lookups will see it.</summary>
+    private static ResourceDictionary? Owner(ResourceDictionary resources, object key)
+    {
+        if (resources.Contains(key)) return resources;
+
+        foreach (var merged in resources.MergedDictionaries)
+        {
+            if (Owner(merged, key) is { } found) return found;
         }
 
         return null;

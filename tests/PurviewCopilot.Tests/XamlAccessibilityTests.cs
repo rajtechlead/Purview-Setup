@@ -64,28 +64,42 @@ public class XamlAccessibilityTests
     }
 
     [Fact]
-    public void ThemeBrushesStayMutableAndComboBoxesUseTheThemedTemplate()
+    public void TheThemeSwitchReachesTheScreenAndComboBoxesShowTheirSelection()
     {
-        // ThemeManager switches palette by recolouring the shared brush instances, and views hold
-        // those instances through StaticResource. A frozen brush cannot be recoloured, so a switch
-        // would look like it did nothing. The stock ComboBox template also paints its closed
-        // selection box with fixed system brushes, which hid the selected value; the style must
-        // therefore own its template.
+        // Two defects hid here. WPF freezes a brush that a sealed Style setter or ControlTemplate
+        // holds, so recolouring it in place never reached the screen; the brushes are now replaced
+        // and every reference is a DynamicResource, which follows the replacement. A custom ComboBox
+        // template that omits ItemTemplateSelector leaves the closed box empty when the combo uses
+        // DisplayMemberPath, so that binding must stay in the template.
+        string[] palette =
+        [
+            "BgBrush", "SurfaceBrush", "SurfaceAltBrush", "LineBrush", "AccentBrush", "AccentDeepBrush",
+            "OkBrush", "WarnBrush", "BadBrush", "InkBrush", "MutedBrush", "NavBrush", "NavHoverBrush",
+            "ButtonHoverBrush", "SelectionBrush", "ItemHoverBrush", "OnAccentBrush"
+        ];
+
+        var offenders = new List<string>();
+        foreach (var path in ViewFiles()
+                     .Concat(Directory.EnumerateFiles(Path.Combine(UiDirectory, "Styles"), "*.xaml"))
+                     .Concat(new[] { Path.Combine(UiDirectory, "App.xaml") }))
+        {
+            var text = File.ReadAllText(path);
+            offenders.AddRange(palette
+                .Where(key => text.Contains($"{{StaticResource {key}}}", StringComparison.Ordinal))
+                .Select(key => $"{Path.GetFileName(path)}: {{StaticResource {key}}}"));
+        }
+
+        Assert.Empty(offenders);
+
         var theme = Load(Path.Combine(UiDirectory, "Styles", "Theme.xaml"));
-
-        var brushes = Descendants(theme, "SolidColorBrush").ToArray();
-        Assert.NotEmpty(brushes);
-        Assert.All(brushes, brush => Assert.Equal("False",
-            brush.Attributes().FirstOrDefault(attribute =>
-                attribute.Name.LocalName == "Freeze" &&
-                attribute.Name.NamespaceName.Contains("presentation/options", StringComparison.Ordinal))?.Value));
-
         var comboBox = Descendants(theme, "Style")
             .Single(style => Attribute(style, "TargetType") == "ComboBox");
+
         Assert.Contains(comboBox.Descendants(), element => element.Name.LocalName == "Popup");
         Assert.Contains(comboBox.Descendants(), element =>
             element.Name.LocalName == "ContentPresenter" &&
-            (Attribute(element, "Content") ?? string.Empty).Contains("SelectionBoxItem", StringComparison.Ordinal));
+            (Attribute(element, "Content") ?? string.Empty).Contains("SelectionBoxItem", StringComparison.Ordinal) &&
+            (Attribute(element, "ContentTemplateSelector") ?? string.Empty).Contains("ItemTemplateSelector", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -220,9 +234,10 @@ public class XamlAccessibilityTests
                 .FirstOrDefault();
 
         // A tooltip and a hyperlink otherwise keep fixed system colours and go unreadable in dark mode.
-        Assert.Equal("{StaticResource SurfaceAltBrush}", BrushFor("ToolTip", "Background"));
-        Assert.Equal("{StaticResource InkBrush}", BrushFor("ToolTip", "Foreground"));
-        Assert.Equal("{StaticResource AccentBrush}", BrushFor("Hyperlink", "Foreground"));
+        // DynamicResource, so a theme switch reaches these chrome controls too.
+        Assert.Equal("{DynamicResource SurfaceAltBrush}", BrushFor("ToolTip", "Background"));
+        Assert.Equal("{DynamicResource InkBrush}", BrushFor("ToolTip", "Foreground"));
+        Assert.Equal("{DynamicResource AccentBrush}", BrushFor("Hyperlink", "Foreground"));
     }
 
     private static double ContrastRatio(string first, string second)

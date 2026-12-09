@@ -30,7 +30,7 @@
                 <ItemsControl ItemsSource="{Binding BrownfieldDebt}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                            <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Title}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
                                     <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0">
@@ -63,7 +63,7 @@
                     <ItemsControl ItemsSource="{Binding Candidates}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="{StaticResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
+                                <Border Background="{DynamicResource SurfaceAltBrush}" CornerRadius="6" Padding="10" Margin="0,0,0,6">
                                     <CheckBox IsChecked="{Binding IsSelected}" VerticalContentAlignment="Top"
                                                   AutomationProperties.LabeledBy="{Binding ElementName=CandidateTitle}">
                                         <StackPanel Margin="4,0,0,0">
@@ -110,7 +110,7 @@
                             <Button Content="Execute approved phase (live)" Command="{Binding ExecutePhaseCommand}" Margin="0,0,8,6" />
                             <Button Content="Mark rolled back" Command="{Binding RollbackPhaseCommand}" Margin="0,0,8,6" />
                         </WrapPanel>
-                        <TextBlock Text="{Binding PhaseStatusText}" FontSize="12" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                        <TextBlock Text="{Binding PhaseStatusText}" FontSize="12" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
                         <TextBlock Text="{Binding PhaseLog}" Style="{StaticResource Muted}" TextWrapping="Wrap" FontFamily="Consolas" FontSize="11" MaxHeight="120" />
                     </StackPanel>
                 </Border>
@@ -119,10 +119,10 @@
                     <StackPanel>
                         <TextBlock Text="Approval stages covered" Style="{StaticResource SectionHeader}" FontSize="13" Margin="0,0,0,4" />
                         <TextBlock Text="{Binding StageCoverageSummary}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,6" />
-                        <Border Background="#1AF5B041" BorderBrush="{StaticResource WarnBrush}" BorderThickness="1"
+                        <Border Background="#1AF5B041" BorderBrush="{DynamicResource WarnBrush}" BorderThickness="1"
                                 CornerRadius="6" Padding="10" Margin="0,0,0,10"
                                 Visibility="{Binding HasStageGap, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding StageCoverageWarning}" TextWrapping="Wrap" Foreground="{StaticResource WarnBrush}" />
+                            <TextBlock Text="{Binding StageCoverageWarning}" TextWrapping="Wrap" Foreground="{DynamicResource WarnBrush}" />
                         </Border>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                             <Button Content="Simulate (what-if)" Command="{Binding SimulateCommand}" Margin="0,0,8,0" />
@@ -140,9 +140,9 @@
                         </StackPanel>
                         <TextBox AutomationProperties.Name="Approver comment" Text="{Binding ApproverComment, UpdateSourceTrigger=PropertyChanged}"
                                  Height="30" Margin="0,0,0,10" ToolTip="Approval comment" />
-                        <TextBlock Text="{Binding ApprovalState}" FontSize="12" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,8" />
+                        <TextBlock Text="{Binding ApprovalState}" FontSize="12" Foreground="{DynamicResource AccentBrush}" Margin="0,0,0,8" />
                         <TextBlock Text="Change-management pack" Style="{StaticResource SectionHeader}" />
-                        <TextBlock Text="{Binding PlanSummary}" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+                        <TextBlock Text="{Binding PlanSummary}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
                     </StackPanel>
                 </Border>
 
@@ -163,7 +163,7 @@
                             <Button Content="Reject (shared)" Command="{Binding RejectSharedCommand}" Margin="0,0,8,6" />
                             <Button Content="Request changes (shared)" Command="{Binding RequestSharedChangesCommand}" Margin="0,0,8,6" />
                         </WrapPanel>
-                        <TextBlock Text="{Binding SharedStatus}" FontSize="12" Foreground="{StaticResource AccentBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding SharedStatus}" FontSize="12" Foreground="{DynamicResource AccentBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
 
@@ -171,7 +171,7 @@
                     <StackPanel>
                         <TextBlock Text="Simulation output" Style="{StaticResource SectionHeader}" />
                         <TextBlock Text="{Binding SimulationLog}" TextWrapping="Wrap" FontFamily="Consolas"
-                                   FontSize="11" Foreground="{StaticResource MutedBrush}" />
+                                   FontSize="11" Foreground="{DynamicResource MutedBrush}" />
                     </StackPanel>
                 </Border>
             </StackPanel>
