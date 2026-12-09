@@ -1,4 +1,5 @@
 using Azure.Identity;
+using Azure.Identity.Broker;
 using PurviewCopilot.Application.Abstractions;
 using PurviewCopilot.Domain;
 using PurviewCopilot.Infrastructure.Auth;
@@ -46,6 +47,36 @@ public class AuthModeTests
 
         Assert.IsType<InteractiveBrowserCredential>(credential);
         EntraTokenProvider.Validate(Auth(AuthMode.Interactive));
+    }
+
+    [Fact]
+    public void Interactive_UsesTheWindowsBrokerOptions_OnlyWhereTheBrokerExists()
+    {
+        var options = WindowsBrokerSignIn.TryCreateOptions(
+            "11111111-1111-1111-1111-111111111111",
+            "22222222-2222-2222-2222-222222222222",
+            new Uri("https://login.microsoftonline.com/"));
+
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Null(options);
+            return;
+        }
+
+        var broker = Assert.IsType<InteractiveBrowserCredentialBrokerOptions>(options);
+        Assert.True(broker.UseDefaultBrokerAccount);
+        Assert.Equal("11111111-1111-1111-1111-111111111111", broker.TenantId);
+        Assert.Equal("22222222-2222-2222-2222-222222222222", broker.ClientId);
+    }
+
+    [Fact]
+    public void Interactive_BuildsTheSameCredentialTypeOnEveryHost()
+    {
+        // WAM and the browser fallback are the same credential type, so callers cannot tell them
+        // apart and the fallback keeps working when the broker is missing.
+        var credential = Provider().CreateCredential(Auth(AuthMode.Interactive));
+
+        Assert.IsType<InteractiveBrowserCredential>(credential);
     }
 
     [Fact]

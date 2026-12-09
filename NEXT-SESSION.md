@@ -1,7 +1,7 @@
 # Next session checkpoint
 
 **Date:** 2026-12-09. **Branch:** `main`. **Baseline:** `35554bb` (pushed); fetch latest HEAD first.
-**State:** buildable, tests green; 676 total / 672 pass / 4 Windows-only skipped; 20 smoke facts,
+**State:** buildable, tests green; 678 total / 674 pass / 4 Windows-only skipped; 20 smoke facts,
 all 20 executed at `35554bb`.
 
 ## Next session starts here — the manual installer pass and the live tenant block
@@ -118,7 +118,7 @@ for that approved run.
   optional signing.
 - **Trackers reconciled:** 160 requirements (108 Tested, 1 Tested-Local, 2 Tested-Contract,
   24 Simulated, 12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual,
-  5 Not-in-scope-by-owner-decision); 676 tests / 672 pass / 4 Windows-only skipped; SEC-11, SEC-16,
+  5 Not-in-scope-by-owner-decision); 678 tests / 674 pass / 4 Windows-only skipped; SEC-11, SEC-16,
   ARC-01, ARC-02 and INS-02 are excluded by owner decision; INS-07 waits on an owner install run.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a

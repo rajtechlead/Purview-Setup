@@ -9,7 +9,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | Training | Security and privacy awareness | Security expectations, the bug bar and the disclosure route are in `SECURITY.md`; the privacy guardrail has its own test suite (`PrivacyTests`). |
 | Requirements | Security and privacy requirements | `docs/03-security-architecture.md` defines certificate-first authentication, DPAPI at rest, the fail-closed live-execution gate and the AI privacy guard. `docs/project/trackers/01-requirements.csv` tracks each with a status and proof. |
 | Design | Threat modelling and attack-surface review | `docs/03-security-architecture.md` §Trust boundaries and `docs/01-solution-architecture.md` record the local store, token provider, Graph/PowerShell collectors, AI providers, plugins and the update channel. |
-| Implementation | Approved patterns, no secrets in code | Nine runtime NuGet packages, all pinned (`Azure.Identity`, `Microsoft.Data.Sqlite.Core`, `SQLite3MC.PCLRaw.bundle`, `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Sqlite.Core`, `Microsoft.EntityFrameworkCore.SqlServer`, `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.Extensions.Hosting.WindowsServices`, `Microsoft.Graph`); Graph over REST with an SDK discovery path; secrets arrive through process environment, DPAPI or Key Vault. `ScrubForLog` and the privacy detector cover log/prompt egress. |
+| Implementation | Approved patterns, no secrets in code | Ten runtime NuGet packages, all pinned (`Azure.Identity`, `Azure.Identity.Broker`, `Microsoft.Data.Sqlite.Core`, `SQLite3MC.PCLRaw.bundle`, `Microsoft.EntityFrameworkCore`, `Microsoft.EntityFrameworkCore.Sqlite.Core`, `Microsoft.EntityFrameworkCore.SqlServer`, `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.Extensions.Hosting.WindowsServices`, `Microsoft.Graph`); Graph over REST with an SDK discovery path; secrets arrive through process environment, DPAPI or Key Vault. `ScrubForLog` and the privacy detector cover log/prompt egress. |
 | Verification | Static analysis, dependency and secret checks | `.github/workflows/codeql.yml` runs CodeQL for C#; `.github/workflows/ci.yml` builds, runs the desktop and service test suites, scans NuGet packages for known vulnerabilities, publishes without symbols and generates the SBOM plus release manifest. |
 | Release | Signing, packaging and rollback | Per-user Inno Setup EXE with SHA-256, data-preserving upgrade and uninstall registration; code signing is waived by owner decision D-08, so releases are labelled unsigned and rely on SBOM and provenance. |
 | Response | Vulnerability handling | `SECURITY.md` bug bar with severity, fix targets and disclosure contact. |
@@ -25,7 +25,7 @@ This record maps the project's security development lifecycle (Microsoft SDL) an
 | PO.4 — Security check criteria | Release gates define what must pass, and the sign-off table in §4 records each result | `docs/project/trackers/07-release-gates.md`, §4 of this record, `.github/workflows/ci.yml` |
 | PO.5 — Secure environments | Local-first store, DPAPI, no hosted tenant data | `DpapiSecretProtector`, `SqliteStore`, `docs/03` |
 | PS.1 — Protect code | Branch protection and review are repository settings; changes are committed with reviewable diffs | Git history |
-| PS.2 — Verify third-party components | Nine pinned runtime packages; the CI workflow declares a transitive scan (never run) | `.github/workflows/ci.yml` vulnerability step |
+| PS.2 — Verify third-party components | Ten pinned runtime packages; the CI workflow declares a transitive scan (never run) | `.github/workflows/ci.yml` vulnerability step |
 | PS.3 — Archive releases | Versioned EXE setup, SHA-256 and artifacts | `dist/`, CI artifact upload |
 | PW.1 — Threat modelling | Trust boundaries and abuse cases documented | `docs/03-security-architecture.md` |
 | PW.2 — Secure design review | Design decisions recorded before implementation | `docs/01`, `docs/02`, roadmap decisions |
@@ -61,7 +61,7 @@ Complete for each release and keep the record with the build.
 | Check | Result for this build |
 | --- | --- |
 | Release build succeeds | Pass — 0 errors |
-| Full test suite | Pass — 676 tests (672 pass, 4 Windows-only skipped; all 20 WPF smoke tests passed in ui-smoke run 10 on 2026-12-09) |
+| Full test suite | Pass — 678 tests (674 pass, 4 Windows-only skipped; all 20 WPF smoke tests passed in ui-smoke run 10 on 2026-12-09) |
 | Dependency vulnerability scan | Pass — no known vulnerable direct or transitive package at build time |
 | CodeQL workflow present and green | Pass for source analysis — the first `main` run (`33a7981`, run 46937649688) completed successfully. `SEC-08` is configured to scan the published win-x64 payload and setup tree with Trivy in the release job; the scan was executed on the 259-file payload in this sandbox (0 fixable HIGH/CRITICAL), but the CI step itself has not run because Actions is disabled. |
 | Secrets or private keys in the tree | None found; `.gitignore` excludes local data and environment files |

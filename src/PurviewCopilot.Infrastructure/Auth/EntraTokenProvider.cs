@@ -34,13 +34,7 @@ public sealed class EntraTokenProvider : IGraphTokenSource
                 ? new ManagedIdentityCredential()
                 : new ManagedIdentityCredential(auth.ManagedIdentityClientId),
 
-            AuthMode.Interactive => new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
-            {
-                TenantId = auth.TenantId,
-                ClientId = auth.ClientId,
-                RedirectUri = new Uri("http://localhost"),
-                AuthorityHost = authority
-            }),
+            AuthMode.Interactive => CreateInteractiveCredential(auth, authority),
 
             AuthMode.ClientSecret => new ClientSecretCredential(
                 auth.TenantId, auth.ClientId, auth.ClientSecret,
@@ -48,6 +42,28 @@ public sealed class EntraTokenProvider : IGraphTokenSource
 
             _ => throw new NotSupportedException($"Auth mode {auth.Mode} is not supported.")
         };
+    }
+
+    /// <summary>
+    /// WAM on Windows, browser elsewhere. The broker shows the Windows account picker with no hidden
+    /// redirect; the fallback keeps the loopback redirect. Both are the same credential type, so the
+    /// rest of the code does not change.
+    /// </summary>
+    private static InteractiveBrowserCredential CreateInteractiveCredential(AuthConfiguration auth, Uri authority)
+    {
+        var broker = WindowsBrokerSignIn.TryCreateOptions(auth.TenantId, auth.ClientId, authority);
+        if (broker is not null)
+        {
+            return new InteractiveBrowserCredential(broker);
+        }
+
+        return new InteractiveBrowserCredential(new InteractiveBrowserCredentialOptions
+        {
+            TenantId = auth.TenantId,
+            ClientId = auth.ClientId,
+            RedirectUri = new Uri("http://localhost"),
+            AuthorityHost = authority
+        });
     }
 
     public async Task<string> GetGraphTokenAsync(AuthConfiguration auth, CancellationToken cancellationToken = default)

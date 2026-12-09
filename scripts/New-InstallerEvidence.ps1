@@ -64,7 +64,6 @@ function Invoke-Setup([string]$path, [string]$name) {
     $log = Join-Path $EvidenceDir ($name + '.log')
     $arguments = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', ('/LOG="{0}"' -f $log))
     if (-not (Test-Path -LiteralPath $path)) {
-        Add-Line ('- {0}: setup not found at {1}' -f $name, $path)
         $script:failed = $true
         throw ('{0} setup not found: {1}' -f $name, $path)
     }

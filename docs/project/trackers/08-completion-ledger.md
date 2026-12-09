@@ -64,7 +64,7 @@ leaves the open list only with real code, a test that exercises it, and the reco
 | Requirement | What is already real | Owner-run step |
 | --- | --- | --- |
 | `DEP-03` | Review, modify, three-stage approval, per-stage quorum, plan-hash binding, expiry, drift recheck and pre-change backup are implemented and tested; apply is gated to script generation. | Execute apply → verify → rollback against a disposable tenant from a Windows host. |
-| `IDN-01` | The browser fallback exists as the Interactive auth mode (loopback redirect); the WAM broker needs the `Azure.Identity.Broker` package. | Run a Windows WAM sign-in, or accept the browser fallback, and record the result. |
+| `IDN-01` | The WAM broker options are wired for Windows with the browser fallback behind them (`WindowsBrokerSignIn`, `AuthModeTests`); the package is referenced and the solution builds. | Run a Windows WAM sign-in, or accept the browser fallback, and record the result. |
 | `IDN-03` | The certificate app-only automation identity exists. | After `IDN-01`, prove the user sign-in and the automation registration share no credential or permission set. |
 | `INS-07` | CI built and uploaded the setup (ci run 151, 55,418,616 bytes, SHA-256 `a95c2e25bddeb1001b3210f7f749c712a5405726a6847fd50cc26e3fd60c1571`, artifact `16200512287`), and the automated install/launch/uninstall step passed. | Install, upgrade over a previous version, verify the saved settings and tenant survive, then uninstall and confirm the data directory stays. |
 

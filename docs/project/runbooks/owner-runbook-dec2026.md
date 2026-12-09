@@ -64,7 +64,7 @@ The share column is rounded to a whole percent: 109/160 = 68%, 3/160 = 2%.
 | `01-requirements.csv` | `status` = `Tested-Contract`; `verification` = `Contract-tested against the in-process Graph mock`; `test_evidence` ends with `Missing proof: one live tenant run with PURVIEW_GRAPH_TRANSPORT=sdk compared with the REST pgc snapshot export.`; `review_date` = `2026-12-08` | `status` = `Tested`; `verification` = `Owner-run on a disposable tenant with both transports`; the run result replaces the `Missing proof:` sentence; `review_date` = the run date |
 | `04-test-evidence.csv` | 199 rows, last id `TE-200` | one new row `TE-201`: `ARC-05`, `Integration`, `tests/PurviewCopilot.Tests/MockGraph/SnapshotExportTests.cs`, identical `facts` on both transports, the two `snapshot` commands, `Pass (date, host, tenant id, both transports)`, the run date |
 | `08-completion-ledger.md` | `Tested-Contract (2)` with the `ARC-05` row; top line `2 Tested-Contract` | `(1)`; row deleted; top line `1 Tested-Contract` |
-| `00-dashboard.md` | `Tested \| 108 \| 68%`; `Tested-Contract \| 2 \| 1%`; `108 Tested requirements`; `Tested-Contract (2)` in the ledger row | `109 \| 68%`; `1 \| 1%`; `109 Tested requirements`; `(1)` |
+| `00-dashboard.md` | `Tested \| 108 \| 68%`; `Tested-Contract (proof against an in-process mock or test host) \| 2 \| 1%`; `108 Tested requirements still hold passing evidence`; `Tested-Contract (2)` in the ledger row | `109 \| 68%`; the same label with `1 \| 1%`; `109 Tested requirements`; `(1)` |
 | `07-release-gates.md` | G4: `108 Tested ... 2 Tested-Contract` | `109 Tested ... 1 Tested-Contract` |
 | `README.md` | `108 Tested ... 2 Tested-Contract` | `109 Tested ... 1 ...` |
 | `NEXT-SESSION.md` | the three count sentences | the same three, with 109 and 1 |
@@ -137,10 +137,10 @@ the logs. **Closes:** `INS-07` → Tested; G10 → Pass; ledger row removed.
 test user.
 
 1. Start the app and open **Settings → Authentication Provisioning Center**.
-2. Run the interactive bootstrap. The app opens a browser sign-in (the current fallback). WAM is not
-   wired because the `Azure.Identity.Broker` package is not referenced.
+2. Run the interactive bootstrap. On Windows it asks for the Windows Web Account Manager (WAM)
+   first; if the broker is missing it opens the browser fallback instead.
 3. Sign in as the test user and let the tenant read complete.
-4. Record whether the browser fallback was used, or that WAM was unavailable.
+4. Record which path was used: WAM, or the browser fallback.
 
 **Record:** the sign-in result, the method, the tenant name and id, the error text if any. Never the
 token. **Closes:** `IDN-01` → Tested. It unblocks `IDN-02`, `IDN-03` and `SRV-07`.
