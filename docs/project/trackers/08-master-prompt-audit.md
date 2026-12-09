@@ -76,7 +76,8 @@ an item closes; do not mark a row `Tested` for work that ran only against a mock
 ## 7. What is still open after the prompt
 
 The six prompt items above are done. What is left is evidence this host cannot produce. Full detail
-is in [`final-reconciliation-dec2026.md`](../final-reconciliation-dec2026.md).
+is in [`final-reconciliation-dec2026.md`](../final-reconciliation-dec2026.md). The steps, expected
+evidence and recording locations are in [`owner-run-pack-dec2026.md`](../owner-run-pack-dec2026.md).
 
 | Open item | What closes it | Value |
 | --- | --- | --- |

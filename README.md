@@ -112,6 +112,7 @@ dotnet run --project src/PurviewCopilot.Cli -c Release -- verify-audit
 | [Fabric and OneLake transition assessment](docs/project/fabric-onelake-transition-assessment.md) | Verified Fabric and OneLake governance capabilities, the gaps, licensing, roles, sequence and approvals, checked 9 December 2026 |
 | [Microsoft lifecycle alignment](docs/project/microsoft-lifecycle-alignment.md) | Dated Purview and Defender changes to 2027: what retires, what replaces it, status and sources, checked 9 December 2026 |
 | [Remaining audits](docs/project/remaining-audits-dec2026.md) | PowerShell invocation, SQLite lifetime and keys, composition root, dependencies and secret redaction, with the fixes and the unverified parts |
+| [Owner run pack](docs/project/owner-run-pack-dec2026.md) | One pack for the 11 open rows, the Windows smoke run and the manual installer pass: steps, expected evidence and where each result is recorded |
 | [Final reconciliation](docs/project/final-reconciliation-dec2026.md) | The trackers reconciled against the proof, the 11 owner-run rows, the gates and what must not be claimed, 9 December 2026 |
 | [SECURITY.md](SECURITY.md) | Vulnerability disclosure and the severity bug bar |
 

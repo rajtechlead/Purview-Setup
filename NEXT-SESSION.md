@@ -12,6 +12,10 @@ report. The status is in
 [`final-reconciliation-dec2026.md`](docs/project/final-reconciliation-dec2026.md). What is left is
 evidence this host cannot produce.
 
+The exact steps, expected evidence and where each result is recorded are in the
+[owner run pack](docs/project/owner-run-pack-dec2026.md), which covers all 11 rows, this smoke run
+and the manual installer pass.
+
 **Start here: run `ui-smoke` at HEAD with the owner's approval.** It is the cheapest action and the
 only one that gives executed evidence at the current commit. The suite has 20 facts; 16 last passed
 on `1f93ad0`, and 4 have never run: `TE-196` (the Approvers page) and the three PowerShell-runner
