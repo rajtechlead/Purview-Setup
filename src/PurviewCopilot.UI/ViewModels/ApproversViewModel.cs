@@ -191,10 +191,16 @@ public sealed class ApproversViewModel : PageViewModel
 
     public bool HasStageGap => !Coverage.IsComplete;
 
-    public string RecipientSummary =>
-        VerifiedApprovers().Count == 0
-            ? "No accepted approver yet: invite a user, then have them accept and verify the invitation."
-            : $"{VerifiedApprovers().Count} recipient(s): {string.Join(", ", VerifiedApprovers().Select(a => a.Upn))}";
+    public string RecipientSummary
+    {
+        get
+        {
+            var recipients = VerifiedApprovers();
+            return recipients.Count == 0
+                ? "No accepted approver yet: invite a user, then have them accept and verify the invitation."
+                : $"{recipients.Count} recipient(s): {string.Join(", ", recipients.Select(a => a.Upn))}";
+        }
+    }
 
     public string DecisionSummary
     {

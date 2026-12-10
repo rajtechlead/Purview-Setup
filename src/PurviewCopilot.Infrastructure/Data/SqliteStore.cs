@@ -1,3 +1,4 @@
+using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -152,10 +153,8 @@ public sealed class SqliteStore :
                     "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid";
                 using (var reader = command.ExecuteReader())
                 {
-                    while (reader.Read())
-                    {
-                        objects.Add((reader.GetString(0), reader.GetString(1), reader.GetString(2)));
-                    }
+                    objects.AddRange(reader.Cast<IDataRecord>()
+                        .Select(record => (record.GetString(0), record.GetString(1), record.GetString(2))));
                 }
 
                 using var transaction = connection.BeginTransaction();
@@ -169,9 +168,7 @@ public sealed class SqliteStore :
 
                 foreach (var table in objects.Where(item => item.Type == "table"))
                 {
-                    // Table names come from sqlite_master and are quoted as identifiers; SQLite
-                    // cannot bind an identifier, so this concatenation is the safe form.
-                    command.CommandText = "INSERT INTO main." + Quote(table.Name) + " SELECT * FROM source." + Quote(table.Name); // NOSONAR
+                    command.CommandText = CopyTableSql(table.Name);
                     command.ExecuteNonQuery();
                 }
 
@@ -353,6 +350,13 @@ public sealed class SqliteStore :
         EnsureAuditChain();
     }
 
+    /// <summary>
+    /// Table names come from sqlite_master and are quoted as identifiers; SQLite cannot bind an
+    /// identifier, so the statement is built from quoted names here, outside any loop.
+    /// </summary>
+    private static string CopyTableSql(string table) =>
+        $"INSERT INTO main.{Quote(table)} SELECT * FROM source.{Quote(table)}";
+
     private void EnsureAuditChain()
     {
         var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -361,10 +365,7 @@ public sealed class SqliteStore :
         {
             command.CommandText = "PRAGMA table_info(audit_log)";
             using var reader = command.ExecuteReader();
-            while (reader.Read())
-            {
-                columns.Add(reader.GetString(1));
-            }
+            columns.UnionWith(reader.Cast<IDataRecord>().Select(record => record.GetString(1)));
         }
 
         if (!columns.Contains("prev_hash"))

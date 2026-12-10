@@ -23,17 +23,17 @@ commit, so this page groups rows by rule and file, not by line.
 | S1075 | 3, 3 files | The loopback redirect, the mock origin and the organization read are built or taken from the cloud profile. |
 | S2325 and CA1822 | 3 members | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static; the XAML reads them with `x:Static`. |
 | S3776 | 4 methods | Each method now calls named steps: `DeploymentGate.Evaluate` calls `AddEvidenceReasons`, `AddOperationRiskReasons`, `AddDisclaimerReasons`, `AddDriftReasons` and `AddStatusReasons`; `LearnReferenceCatalog.Validate` calls `ValidateReference` plus the duplicate and coverage checks; `DspmReadiness.Assess` calls `AddPrerequisiteEvidence`, `AddAttestationEvidence`, `UnavailableState` and `ResolveState`; `AuditLogImport.ReadJsonEventsAsync` hands the token walk to the private `ArrayScan`. Reason order, message text and parse behaviour are unchanged. |
-| S2365 | 1, `ApproversViewModel.cs` | `VerifiedApprovers` is a method, so no property copies the collection. |
-| S1643 | 1, `SettingsViewModel.cs` | The concatenation loop went with the MSP access text; no such loop remains. |
+| S2365 | 1, `ApproversViewModel.cs` | `VerifiedApprovers` is a method, so no property copies the collection. `RecipientSummary` also reads the list once instead of three times. |
+| S1643 | 1, `SqliteStore.cs` | The table copy statement is built by `CopyTableSql`, so no `+` runs inside the loop and the `NOSONAR` note is gone. `SettingsViewModel.Slug` still builds its text with `StringBuilder`. |
 | S107 | 8 constructors and methods | Grouped inputs: `AppServices.Dependencies`, `SettingsViewModel.SettingsServices`, `ApproversViewModel.ApprovalCollaboration`, `DeploymentViewModel.DeploymentServices`, `ApprovalMailBuilder.MailParts` and `DecisionNote`. |
 | CA1861 | 3 test files | Named `static readonly` arrays replace repeated constant arrays. |
+| S3267 | 2, `SqliteStore.cs` | The schema and column reads use `reader.Cast<IDataRecord>().Select(...)`, so no loop just adds one projected value. The `NOSONAR` note is gone. |
 
 ## Open
 
 | Rule | Rows | Note |
 | --- | --- | --- |
-| S3267 | `SqliteStore.cs` | Loop to `Select`; the line already carries `NOSONAR` for a related warning. |
-| CA1826, CA1861 (rest) | Tests and one mock | Style hints in test fixtures. |
+| CA1826, CA1861 (rest) | Tests and one mock | Style hints in test fixtures. No rule row is left open in the product code. |
 
 ## How to re-check
 
