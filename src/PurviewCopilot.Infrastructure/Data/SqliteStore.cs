@@ -166,6 +166,8 @@ public sealed class SqliteStore :
                     command.ExecuteNonQuery();
                 }
 
+                // This loop stays: each pass sends one statement to SQLite. A Select would only
+                // build the text; the copy still needs a call per table.
                 foreach (var table in objects.Where(item => item.Type == "table"))
                 {
                     command.CommandText = CopyTableSql(table.Name);

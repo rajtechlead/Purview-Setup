@@ -27,7 +27,7 @@ commit, so this page groups rows by rule and file, not by line.
 | S1643 | 1, `SqliteStore.cs` | The table copy statement is built by `CopyTableSql`, so no `+` runs inside the loop and the `NOSONAR` note is gone. `SettingsViewModel.Slug` still builds its text with `StringBuilder`. |
 | S107 | 8 constructors and methods | Grouped inputs: `AppServices.Dependencies`, `SettingsViewModel.SettingsServices`, `ApproversViewModel.ApprovalCollaboration`, `DeploymentViewModel.DeploymentServices`, `ApprovalMailBuilder.MailParts`, `DecisionNote` and the audit chain's `AuditLink`. `AppServices` no longer has a 20-argument constructor: the composition root sets required properties in one initialiser, so no record copies them. |
 | CA1861 | 3 test files | Named `static readonly` arrays replace repeated constant arrays. |
-| S3267 | 2, `SqliteStore.cs` | The schema and column reads use `reader.Cast<IDataRecord>().Select(...)`, so no loop just adds one projected value. The `NOSONAR` note is gone. |
+| S3267 | 3, `SqliteStore.cs` | The schema and column reads use `reader.Cast<IDataRecord>().Select(...)`, so no loop just adds one projected value. The table copy loop stays because each pass sends one statement to SQLite, and a `Select` would only build text. No suppression is used. |
 
 ## Open
 
