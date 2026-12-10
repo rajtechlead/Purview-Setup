@@ -205,11 +205,60 @@ public sealed class ApproverWorkflow
         string actor,
         CancellationToken cancellationToken = default)
     {
-        var source = note.Source;
-        var comment = note.Comment;
         ArgumentNullException.ThrowIfNull(invitation);
         ArgumentNullException.ThrowIfNull(plan);
 
+        var refusal = await RefuseInvalidInvitationAsync(invitation, plan, actor, cancellationToken).ConfigureAwait(false);
+        if (refusal is not null) return refusal;
+
+        // Nothing is recorded until the approval workflow accepts the decision. A wrong stage, a
+        // request that was never submitted or has expired, a plan that changed after approval
+        // started, and a self-approval are all refusals: the approver keeps their one decision and
+        // the same link works once the plan is ready for it.
+        var gate = await CheckApprovalGateAsync(invitation, plan, planHash, decision, note.Comment, actor, cancellationToken)
+            .ConfigureAwait(false);
+        if (gate.Refusal is not null) return gate.Refusal;
+
+        var record = new ApproverDecisionRecord(
+            Guid.NewGuid(),
+            plan.TenantId,
+            invitation.Id,
+            invitation.Upn,
+            plan.Id,
+            planHash,
+            decision,
+            note.Source,
+            note.Comment,
+            _clock.UtcNow);
+
+        await _store.SaveDecisionAsync(record, cancellationToken).ConfigureAwait(false);
+        await AuditAsync(actor, "ApprovalDecisionRecorded", invitation.Upn,
+            $"plan={plan.Id}; hash={planHash}; decision={decision}; source={note.Source}; comment={record.Comment}",
+            cancellationToken).ConfigureAwait(false);
+
+        var stageNote = string.Empty;
+        if (gate.Updated is not null)
+        {
+            await _approvals!.SaveAsync(gate.Updated, cancellationToken).ConfigureAwait(false);
+            await AuditAsync(invitation.Upn, "ApprovalStageUpdated", plan.Id.ToString(),
+                $"stage={ApprovalRoleStage.Label(gate.Stage)}; {gate.PreviousState}->{gate.Updated.State}; " +
+                $"quorum={Policy.For(gate.Stage)}",
+                cancellationToken).ConfigureAwait(false);
+
+            stageNote = $" The {ApprovalRoleStage.Label(gate.Stage)} stage is now {gate.Updated.State}.";
+        }
+
+        return new ApproverDecisionResult(true,
+            $"{invitation.Upn} {Verb(decision)} plan {plan.Id} ({note.Source}).{stageNote}", record);
+    }
+
+    /// <summary>The per-approver, per-plan checks that need no approval request.</summary>
+    private async Task<ApproverDecisionResult?> RefuseInvalidInvitationAsync(
+        ApproverInvitation invitation,
+        ChangePlan plan,
+        string actor,
+        CancellationToken cancellationToken)
+    {
         if (invitation.Status is not (ApproverStatus.Accepted or ApproverStatus.Verified))
         {
             return ApproverDecisionResult.Failed($"{invitation.Upn} is not an accepted approver.");
@@ -226,130 +275,106 @@ public sealed class ApproverWorkflow
         }
 
         var existing = await _store.ListDecisionsAsync(plan.TenantId, cancellationToken).ConfigureAwait(false);
-        if (existing.Any(d => d.InvitationId == invitation.Id && d.PlanId == plan.Id))
+        return existing.Any(d => d.InvitationId == invitation.Id && d.PlanId == plan.Id)
+            ? ApproverDecisionResult.Failed($"{invitation.Upn} has already decided this plan.")
+            : null;
+    }
+
+    /// <summary>What the approval request allows, or why it refuses this decision.</summary>
+    private sealed record ApprovalGate(
+        ApproverDecisionResult? Refusal,
+        ApprovalRequest? Updated,
+        ApprovalStage Stage,
+        ApprovalState PreviousState);
+
+    private async Task<ApprovalGate> CheckApprovalGateAsync(
+        ApproverInvitation invitation,
+        ChangePlan plan,
+        string planHash,
+        ApprovalDecision decision,
+        string comment,
+        string actor,
+        CancellationToken cancellationToken)
+    {
+        if (_approvals is null) return new ApprovalGate(null, null, ApprovalStage.Security, ApprovalState.Draft);
+
+        var pending = await _approvals.GetByPlanAsync(plan.Id, cancellationToken).ConfigureAwait(false);
+
+        if (pending is null)
         {
-            return ApproverDecisionResult.Failed($"{invitation.Upn} has already decided this plan.");
+            return await RefuseAsync(actor, invitation.Upn, $"plan={plan.Id}; no approval request",
+                $"Plan {plan.Id} has no approval request, so {invitation.Upn}'s decision was not recorded. " +
+                "Submit the plan for approval, then use the same link.", cancellationToken).ConfigureAwait(false);
         }
 
-        // Nothing is recorded until the approval workflow accepts the decision. A wrong stage, a
-        // request that was never submitted or has expired, a plan that changed after approval
-        // started, and a self-approval are all refusals: the approver keeps their one decision and
-        // the same link works once the plan is ready for it.
-        var pending = _approvals is null
-            ? null
-            : await _approvals.GetByPlanAsync(plan.Id, cancellationToken).ConfigureAwait(false);
-
-        ApprovalRequest? updated = null;
-        var decidedStage = ApprovalStage.Security;
-        var previousState = ApprovalState.Draft;
-
-        if (_approvals is not null)
+        if (pending.State == ApprovalState.Draft)
         {
-            if (pending is null)
-            {
-                await AuditAsync(actor, ApprovalDecisionRefusedAction, invitation.Upn,
-                    $"plan={plan.Id}; no approval request", cancellationToken).ConfigureAwait(false);
+            return await RefuseAsync(actor, invitation.Upn, $"plan={plan.Id}; request not submitted",
+                $"The approval request for plan {plan.Id} was never submitted, so {invitation.Upn}'s decision " +
+                "was not recorded. Submit the plan, then use the same link.", cancellationToken).ConfigureAwait(false);
+        }
 
-                return ApproverDecisionResult.Failed(
-                    $"Plan {plan.Id} has no approval request, so {invitation.Upn}'s decision was not recorded. " +
-                    "Submit the plan for approval, then use the same link.");
-            }
+        if (pending.State is ApprovalState.Approved or ApprovalState.Rejected
+            or ApprovalState.Applied or ApprovalState.RolledBack)
+        {
+            return await RefuseAsync(actor, invitation.Upn,
+                $"plan={plan.Id}; request already final ({pending.State})",
+                $"The approval for plan {plan.Id} is already final ({pending.State}), so {invitation.Upn}'s " +
+                "decision was not recorded.", cancellationToken).ConfigureAwait(false);
+        }
 
-            if (pending.State == ApprovalState.Draft)
-            {
-                await AuditAsync(actor, ApprovalDecisionRefusedAction, invitation.Upn,
-                    $"plan={plan.Id}; request not submitted", cancellationToken).ConfigureAwait(false);
+        var decidedStage = ApprovalWorkflow.CurrentStage(pending);
+        var roleStage = ApprovalRoleStage.For(invitation.Role);
 
-                return ApproverDecisionResult.Failed(
-                    $"The approval request for plan {plan.Id} was never submitted, so {invitation.Upn}'s decision " +
-                    "was not recorded. Submit the plan, then use the same link.");
-            }
+        if (roleStage != decidedStage)
+        {
+            var ownLabel = roleStage is { } own ? ApprovalRoleStage.Label(own) : "no";
 
-            if (pending.State is ApprovalState.Approved or ApprovalState.Rejected
-                or ApprovalState.Applied or ApprovalState.RolledBack)
-            {
-                await AuditAsync(actor, ApprovalDecisionRefusedAction, invitation.Upn,
-                    $"plan={plan.Id}; request already final ({pending.State})", cancellationToken).ConfigureAwait(false);
+            await AuditAsync(actor, "ApprovalStageRefused", invitation.Upn,
+                $"plan={plan.Id}; role={invitation.Role}; roleStage={ownLabel}; " +
+                $"planStage={ApprovalRoleStage.Label(decidedStage)}",
+                cancellationToken).ConfigureAwait(false);
 
-                return ApproverDecisionResult.Failed(
-                    $"The approval for plan {plan.Id} is already final ({pending.State}), so {invitation.Upn}'s " +
-                    "decision was not recorded.");
-            }
-
-            decidedStage = ApprovalWorkflow.CurrentStage(pending);
-            var roleStage = ApprovalRoleStage.For(invitation.Role);
-
-            if (roleStage != decidedStage)
-            {
-                var ownLabel = roleStage is { } own ? ApprovalRoleStage.Label(own) : "no";
-
-                await AuditAsync(actor, "ApprovalStageRefused", invitation.Upn,
-                    $"plan={plan.Id}; role={invitation.Role}; roleStage={ownLabel}; " +
-                    $"planStage={ApprovalRoleStage.Label(decidedStage)}",
-                    cancellationToken).ConfigureAwait(false);
-
-                return ApproverDecisionResult.Failed(
+            return new ApprovalGate(
+                ApproverDecisionResult.Failed(
                     $"{invitation.Upn} is a {invitation.Role}, which decides the {ownLabel} stage. " +
                     $"Plan {plan.Id} is at the {ApprovalRoleStage.Label(decidedStage)} stage, which needs " +
                     $"{ApprovalRoleStage.Describe(decidedStage)}. " +
-                    "The decision was not recorded; the link keeps working once the plan reaches that stage.");
-            }
-
-            previousState = pending.State;
-
-            try
-            {
-                updated = ApprovalWorkflow.Decide(
-                    pending, decision, invitation.Upn, comment, _clock, planHash, Policy);
-            }
-            catch (InvalidOperationException ex)
-            {
-                await AuditAsync(actor, ApprovalDecisionRefusedAction, invitation.Upn,
-                    $"plan={plan.Id}; {ex.Message}", cancellationToken).ConfigureAwait(false);
-
-                return ApproverDecisionResult.Failed($"{invitation.Upn}'s decision was not recorded: {ex.Message}");
-            }
+                    "The decision was not recorded; the link keeps working once the plan reaches that stage."),
+                null, decidedStage, pending.State);
         }
 
-        var record = new ApproverDecisionRecord(
-            Guid.NewGuid(),
-            plan.TenantId,
-            invitation.Id,
-            invitation.Upn,
-            plan.Id,
-            planHash,
-            decision,
-            source,
-            comment ?? string.Empty,
-            _clock.UtcNow);
-
-        await _store.SaveDecisionAsync(record, cancellationToken).ConfigureAwait(false);
-        await AuditAsync(actor, "ApprovalDecisionRecorded", invitation.Upn,
-            $"plan={plan.Id}; hash={planHash}; decision={decision}; source={source}; comment={record.Comment}",
-            cancellationToken).ConfigureAwait(false);
-
-        var verb = decision switch
+        try
         {
-            ApprovalDecision.Approve => "approved",
-            ApprovalDecision.Reject => "denied",
-            _ => "requested changes to"
-        };
-
-        var stageNote = string.Empty;
-        if (updated is not null)
-        {
-            await _approvals!.SaveAsync(updated, cancellationToken).ConfigureAwait(false);
-            await AuditAsync(invitation.Upn, "ApprovalStageUpdated", plan.Id.ToString(),
-                $"stage={ApprovalRoleStage.Label(decidedStage)}; {previousState}->{updated.State}; " +
-                $"quorum={Policy.For(decidedStage)}",
-                cancellationToken).ConfigureAwait(false);
-
-            stageNote = $" The {ApprovalRoleStage.Label(decidedStage)} stage is now {updated.State}.";
+            var updated = ApprovalWorkflow.Decide(
+                pending, decision, invitation.Upn, comment, _clock, planHash, Policy);
+            return new ApprovalGate(null, updated, decidedStage, pending.State);
         }
-
-        return new ApproverDecisionResult(true,
-            $"{invitation.Upn} {verb} plan {plan.Id} ({source}).{stageNote}", record);
+        catch (InvalidOperationException ex)
+        {
+            return await RefuseAsync(actor, invitation.Upn, $"plan={plan.Id}; {ex.Message}",
+                $"{invitation.Upn}'s decision was not recorded: {ex.Message}", cancellationToken).ConfigureAwait(false);
+        }
     }
+
+    /// <summary>Audits a refused decision and returns the refusal.</summary>
+    private async Task<ApprovalGate> RefuseAsync(
+        string actor,
+        string upn,
+        string detail,
+        string message,
+        CancellationToken cancellationToken)
+    {
+        await AuditAsync(actor, ApprovalDecisionRefusedAction, upn, detail, cancellationToken).ConfigureAwait(false);
+        return new ApprovalGate(ApproverDecisionResult.Failed(message), null, ApprovalStage.Security, ApprovalState.Draft);
+    }
+
+    private static string Verb(ApprovalDecision decision) => decision switch
+    {
+        ApprovalDecision.Approve => "approved",
+        ApprovalDecision.Reject => "denied",
+        _ => "requested changes to"
+    };
 
     /// <summary>
     /// Resolves a decision link or a reply to the approver and plan it names, then records it. A token
