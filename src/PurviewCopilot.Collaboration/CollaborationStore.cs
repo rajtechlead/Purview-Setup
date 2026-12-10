@@ -524,8 +524,8 @@ public sealed class CollaborationStore
 
         foreach (var row in rows)
         {
-            var computed = AuditChain.Compute(
-                previous, row.TenantId, row.Sequence, row.AtUtc, row.Actor, row.Action, row.Subject, row.Detail);
+            var computed = AuditChain.Compute(new AuditLink(
+                previous, row.TenantId, row.Sequence, row.AtUtc, row.Actor, row.Action, row.Subject, row.Detail));
 
             if (row.Sequence != expectedSequence || !string.Equals(computed, row.Hash, StringComparison.Ordinal) ||
                 !string.Equals(previous, row.PrevHash, StringComparison.Ordinal))
@@ -573,7 +573,7 @@ public sealed class CollaborationStore
             Subject = subject,
             Detail = detail,
             PrevHash = previous,
-            Hash = AuditChain.Compute(previous, tenantId, sequence, at, actor, action, subject, detail)
+            Hash = AuditChain.Compute(new AuditLink(previous, tenantId, sequence, at, actor, action, subject, detail))
         });
     }
 

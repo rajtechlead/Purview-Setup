@@ -62,8 +62,8 @@ public class StoreCopyTests : IAsyncLifetime
         var previous = AuditChain.Genesis;
         for (var sequence = 1; sequence <= 3; sequence++)
         {
-            var hash = AuditChain.Compute(previous, "contoso", sequence, at, "alice",
-                "AssessmentPublished", assessmentId.ToString(), $"step {sequence}");
+            var hash = AuditChain.Compute(new AuditLink(previous, "contoso", sequence, at, "alice",
+                "AssessmentPublished", assessmentId.ToString(), $"step {sequence}"));
             source.Audit.Add(new SharedAuditEntry
             {
                 TenantId = "contoso", Sequence = sequence, AtUtc = at, Actor = "alice",
@@ -135,8 +135,8 @@ public class StoreCopyTests : IAsyncLifetime
         {
             var last = target.Audit.OrderBy(a => a.Sequence).Last();
             var at = last.AtUtc.AddMinutes(1);
-            var hash = AuditChain.Compute(last.Hash, "contoso", last.Sequence + 1, at, "bob",
-                "PlanPublished", last.Subject, "after copy");
+            var hash = AuditChain.Compute(new AuditLink(
+                last.Hash, "contoso", last.Sequence + 1, at, "bob", "PlanPublished", last.Subject, "after copy"));
             target.Audit.Add(new SharedAuditEntry
             {
                 TenantId = "contoso", Sequence = last.Sequence + 1, AtUtc = at, Actor = "bob",
