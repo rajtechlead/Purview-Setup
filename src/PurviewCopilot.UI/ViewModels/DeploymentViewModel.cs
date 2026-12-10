@@ -109,6 +109,12 @@ public sealed class DeploymentViewModel : PageViewModel
         _verifier = services.Verifier;
         _sharedSession = sharedSession;
         _approvers = approvers;
+        WireCommands();
+    }
+
+    /// <summary>Command wiring kept out of the constructor so each list reads on its own.</summary>
+    private void WireCommands()
+    {
         BackupObjectsCommand = new AsyncRelayCommand(BackupObjectsAsync, () => !Busy && Plan is not null);
 
         PreparePhaseCommand = new AsyncRelayCommand(PreparePhaseAsync, () => !Busy && Plan is not null);
@@ -142,6 +148,7 @@ public sealed class DeploymentViewModel : PageViewModel
             () => !Busy && SharedEnabled && SharedApproval is not null);
         RequestSharedChangesCommand = new AsyncRelayCommand(() => DecideSharedAsync(ApprovalDecision.RequestChanges),
             () => !Busy && SharedEnabled && SharedApproval is not null);
+    
     }
 
     public override string Title => "Deployment";
@@ -260,31 +267,31 @@ public sealed class DeploymentViewModel : PageViewModel
         private set => SetProperty(ref _hasStageGap, value);
     }
 
-    public ICommand PreparePhaseCommand { get; }
-    public ICommand ApprovePhaseCommand { get; }
-    public ICommand ExecutePhaseCommand { get; }
-    public ICommand RollbackPhaseCommand { get; }
-    public ICommand BackupObjectsCommand { get; }
-    public ICommand BuildPlanCommand { get; }
-    public ICommand SimulateCommand { get; }
-    public ICommand SubmitCommand { get; }
-    public ICommand ApproveCommand { get; }
-    public ICommand RejectCommand { get; }
-    public ICommand RequestChangesCommand { get; }
-    public ICommand ExportPackageCommand { get; }
-    public ICommand ExportScriptCommand { get; }
-    public ICommand ExportRollbackCommand { get; }
-    public ICommand ImportPackageCommand { get; }
-    public ICommand ExportObjectsCommand { get; }
-    public ICommand SaveIaCTemplatesCommand { get; }
-    public ICommand ApplyCommand { get; }
-    public ICommand ExportDecisionPackCommand { get; }
-    public ICommand PublishSharedPlanCommand { get; }
-    public ICommand StartSharedApprovalCommand { get; }
-    public ICommand LoadSharedApprovalCommand { get; }
-    public ICommand ApproveSharedCommand { get; }
-    public ICommand RejectSharedCommand { get; }
-    public ICommand RequestSharedChangesCommand { get; }
+    public ICommand PreparePhaseCommand { get; private set; }
+    public ICommand ApprovePhaseCommand { get; private set; }
+    public ICommand ExecutePhaseCommand { get; private set; }
+    public ICommand RollbackPhaseCommand { get; private set; }
+    public ICommand BackupObjectsCommand { get; private set; }
+    public ICommand BuildPlanCommand { get; private set; }
+    public ICommand SimulateCommand { get; private set; }
+    public ICommand SubmitCommand { get; private set; }
+    public ICommand ApproveCommand { get; private set; }
+    public ICommand RejectCommand { get; private set; }
+    public ICommand RequestChangesCommand { get; private set; }
+    public ICommand ExportPackageCommand { get; private set; }
+    public ICommand ExportScriptCommand { get; private set; }
+    public ICommand ExportRollbackCommand { get; private set; }
+    public ICommand ImportPackageCommand { get; private set; }
+    public ICommand ExportObjectsCommand { get; private set; }
+    public ICommand SaveIaCTemplatesCommand { get; private set; }
+    public ICommand ApplyCommand { get; private set; }
+    public ICommand ExportDecisionPackCommand { get; private set; }
+    public ICommand PublishSharedPlanCommand { get; private set; }
+    public ICommand StartSharedApprovalCommand { get; private set; }
+    public ICommand LoadSharedApprovalCommand { get; private set; }
+    public ICommand ApproveSharedCommand { get; private set; }
+    public ICommand RejectSharedCommand { get; private set; }
+    public ICommand RequestSharedChangesCommand { get; private set; }
 
     public override async Task RefreshAsync()
     {
