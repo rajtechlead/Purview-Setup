@@ -22,6 +22,9 @@ commit, so this page groups rows by rule and file, not by line.
 | S3878 | 1, `GraphSdkTenantCollector.cs` | Header values pass directly, not in one-element arrays. |
 | S1075 | 3, 3 files | The loopback redirect, the mock origin and the organization read are built or taken from the cloud profile. |
 | S2325 and CA1822 | 3 members | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static; the XAML reads them with `x:Static`. |
+| S3776 | 4 methods | Named steps: `RefuseInvalidInvitationAsync` and `CheckApprovalGateAsync` in the approval path, `WireCommands` in the Deployment page, `PlanOnlyAsync` and `EnsureProductionUseAllowed` in provisioning, and `ParseMessage` with `NestedText` in the inbox adapter. |
+| S2365 | 1, `ApproversViewModel.cs` | `VerifiedApprovers` is a method, so no property copies the collection. |
+| S1643 | 1, `SettingsViewModel.cs` | The concatenation loop went with the MSP access text; no such loop remains. |
 | S107 | 8 constructors and methods | Grouped inputs: `AppServices.Dependencies`, `SettingsViewModel.SettingsServices`, `ApproversViewModel.ApprovalCollaboration`, `DeploymentViewModel.DeploymentServices`, `ApprovalMailBuilder.MailParts` and `DecisionNote`. |
 | CA1861 | 3 test files | Named `static readonly` arrays replace repeated constant arrays. |
 
@@ -29,9 +32,6 @@ commit, so this page groups rows by rule and file, not by line.
 
 | Rule | Rows | Note |
 | --- | --- | --- |
-| S3776 | 4 methods with cognitive complexity 18-24 | Needs a method split per type. Behaviour is covered by tests, so each split can be checked. |
-| S2365 | `ApproversViewModel.VerifiedApprovers` | A property that copies a collection. Change to a method and update its callers. |
-| S1643 | `SettingsViewModel.cs` | String concatenation in a loop; use `StringBuilder`. |
 | S3267 | `SqliteStore.cs` | Loop to `Select`; the line already carries `NOSONAR` for a related warning. |
 | CA1826, CA1861 (rest) | Tests and one mock | Style hints in test fixtures. |
 
