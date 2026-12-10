@@ -217,30 +217,40 @@ public sealed class GraphApprovalInbox : IApprovalInbox
 
         foreach (var item in value.EnumerateArray())
         {
-            var from = item.TryGetProperty("from", out var fromNode) &&
-                       fromNode.TryGetProperty("emailAddress", out var address) &&
-                       address.TryGetProperty("address", out var addressValue)
-                ? addressValue.GetString() ?? string.Empty
-                : string.Empty;
-
-            var body = item.TryGetProperty("body", out var bodyNode) &&
-                       bodyNode.TryGetProperty("content", out var content)
-                ? content.GetString() ?? string.Empty
-                : string.Empty;
-
-            var received = item.TryGetProperty("receivedDateTime", out var receivedNode) &&
-                           DateTimeOffset.TryParse(receivedNode.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)
-                ? parsed
-                : DateTimeOffset.UtcNow;
-
-            messages.Add(new ApprovalInboxMessage(
-                item.TryGetProperty("id", out var id) ? id.GetString() ?? string.Empty : string.Empty,
-                from,
-                item.TryGetProperty("subject", out var subject) ? subject.GetString() ?? string.Empty : string.Empty,
-                body,
-                received));
+            messages.Add(ParseMessage(item));
         }
 
         return messages;
+    }
+
+    /// <summary>One inbox message, read defensively: a missing field becomes an empty value.</summary>
+    private static ApprovalInboxMessage ParseMessage(JsonElement item)
+    {
+        var received = DateTimeOffset.TryParse(
+            NestedText(item, "receivedDateTime"),
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.RoundtripKind,
+            out var parsed)
+            ? parsed
+            : DateTimeOffset.UtcNow;
+
+        return new ApprovalInboxMessage(
+            NestedText(item, "id"),
+            NestedText(item, "from", "emailAddress", "address"),
+            NestedText(item, "subject"),
+            NestedText(item, "body", "content"),
+            received);
+    }
+
+    /// <summary>Reads a nested text field, or an empty string when any step is missing.</summary>
+    private static string NestedText(JsonElement root, params string[] path)
+    {
+        var node = root;
+        foreach (var name in path)
+        {
+            if (!node.TryGetProperty(name, out node)) return string.Empty;
+        }
+
+        return node.GetString() ?? string.Empty;
     }
 }
