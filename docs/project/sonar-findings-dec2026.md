@@ -33,7 +33,7 @@ commit, so this page groups rows by rule and file, not by line.
 
 | Rule | Rows | Note |
 | --- | --- | --- |
-| CA1826, CA1861 (rest) | Tests and one mock | The open rows: CA1826 and the remaining CA1861 hints, both in test code. |
+| None | — | Every row in the export is closed. The last CA1861 hints were the constant arrays in `ApproverWorkflowTests` and the mock Graph handler; both now use `static readonly` fields. |
 
 ## How to re-check
 

@@ -16,6 +16,8 @@ public sealed class MockGraph : HttpMessageHandler
     private const string GlobalAdministratorRoleId = "ga-role-0001";
     private const string AdministratorUserId = "user-admin-0001";
     private const string AdministratorUpn = "admin@contoso.onmicrosoft.com";
+    private static readonly string[] MultiFactorControl = { "mfa" };
+    private static readonly string[] ApplicationMemberType = { "Application" };
 
     private readonly IReadOnlyList<MockGraphRole> _graphRoles;
     private readonly ConcurrentDictionary<string, MockApplication> _applications = new(StringComparer.Ordinal);
@@ -75,7 +77,7 @@ public sealed class MockGraph : HttpMessageHandler
             {
                 value = new object[]
                 {
-                    new { id = "ca-1", state = "enabled", grantControls = new { builtInControls = new[] { "mfa" } } },
+                    new { id = "ca-1", state = "enabled", grantControls = new { builtInControls = MultiFactorControl } },
                     new { id = "ca-2", state = "enabled", grantControls = new { builtInControls = Array.Empty<string>() } }
                 }
             });
@@ -112,7 +114,7 @@ public sealed class MockGraph : HttpMessageHandler
                     id = role.Id,
                     value = role.Value,
                     displayName = role.Value,
-                    allowedMemberTypes = new[] { "Application" },
+                    allowedMemberTypes = ApplicationMemberType,
                     isEnabled = true
                 }).ToArray()
             }),
