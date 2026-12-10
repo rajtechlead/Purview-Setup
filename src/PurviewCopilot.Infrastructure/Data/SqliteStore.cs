@@ -412,7 +412,8 @@ public sealed class SqliteStore :
 
         foreach (var row in rows)
         {
-            var hash = AuditHash(row.Id, row.At, row.Actor, row.Action, row.Target, row.Detail, row.Correlation, previous);
+            var hash = AuditHash(new AuditHashInput(
+                row.Id, row.At, row.Actor, row.Action, row.Target, row.Detail, row.Correlation, previous));
             using var command = writeConnection.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = "UPDATE audit_log SET prev_hash=$prev, entry_hash=$hash WHERE rowid=$rowid";
@@ -587,8 +588,8 @@ public sealed class SqliteStore :
         lock (_auditGate)
         {
             var previous = Scalar("SELECT entry_hash FROM audit_log ORDER BY rowid DESC LIMIT 1") ?? string.Empty;
-            var hash = AuditHash(entry.Id.ToString(), Iso(entry.AtUtc), entry.Actor, entry.Action,
-                entry.Target, entry.Detail, entry.CorrelationId, previous);
+            var hash = AuditHash(new AuditHashInput(entry.Id.ToString(), Iso(entry.AtUtc), entry.Actor,
+                entry.Action, entry.Target, entry.Detail, entry.CorrelationId, previous));
 
             Execute(
                 "INSERT INTO audit_log(id, at_utc, actor, action, target, detail, correlation_id, prev_hash, entry_hash) VALUES ($id,$at,$actor,$action,$target,$detail,$corr,$prev,$hash)",
@@ -656,8 +657,9 @@ public sealed class SqliteStore :
                     $"Entry {id} has no hash; the audit chain cannot be verified."));
             }
 
-            var expected = AuditHash(id, reader.GetString(1), reader.GetString(2), reader.GetString(3),
-                reader.GetString(4), reader.GetString(5), reader.IsDBNull(6) ? null : reader.GetString(6), previous);
+            var expected = AuditHash(new AuditHashInput(id, reader.GetString(1), reader.GetString(2),
+                reader.GetString(3), reader.GetString(4), reader.GetString(5),
+                reader.IsDBNull(6) ? null : reader.GetString(6), previous));
 
             if (!string.Equals(storedPrevious, previous, StringComparison.Ordinal) ||
                 !string.Equals(storedHash, expected, StringComparison.Ordinal))
@@ -674,9 +676,21 @@ public sealed class SqliteStore :
             verified == 0 ? "Audit log is empty." : $"Audit chain valid across {verified} entr{(verified == 1 ? "y" : "ies")}."));
     }
 
-    private static string AuditHash(string id, string at, string actor, string action, string target, string detail, string? correlation, string previous)
+    /// <summary>The fields one audit hash covers, plus the hash of the row before it.</summary>
+    private sealed record AuditHashInput(
+        string Id,
+        string At,
+        string Actor,
+        string Action,
+        string Target,
+        string Detail,
+        string? Correlation,
+        string Previous);
+
+    private static string AuditHash(AuditHashInput row)
     {
-        var canonical = string.Join('\u001f', id, at, actor, action, target, detail, correlation ?? string.Empty, previous);
+        var canonical = string.Join('\u001f', row.Id, row.At, row.Actor, row.Action, row.Target, row.Detail,
+            row.Correlation ?? string.Empty, row.Previous);
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
     }
 
