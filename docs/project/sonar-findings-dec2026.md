@@ -37,8 +37,70 @@ commit, so this page groups rows by rule and file, not by line.
 
 ## How to re-check
 
-1. Run the analysis again on `main`.
-2. Compare the new export with this page.
-3. Work one rule per commit, and keep the Release build and both test suites green.
+No workflow runs this. GitHub Actions stays disabled. You run the scanner from a
+Windows shell on `main`, then export the issues to CSV.
 
-GitHub Actions stays disabled. Nothing here needs a workflow run.
+### 1. Run the scanner locally
+
+```powershell
+dotnet tool install --global dotnet-sonarscanner   # once
+$env:SONAR_TOKEN = "<token>"                       # My Account > Security; never commit it
+$env:SONAR_HOST_URL = "https://sonarcloud.io"      # your SonarQube Server URL for a self-hosted setup
+
+dotnet sonarscanner begin `
+  /k:"<project-key>" /o:"<organisation>" `
+  /d:sonar.token="$env:SONAR_TOKEN" /d:sonar.host.url="$env:SONAR_HOST_URL"
+
+dotnet build PurviewGovernanceCopilot.sln -c Release -p:EnableWindowsTargeting=true
+
+dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"
+```
+
+Use the project key shown in the Sonar project. Drop `/o` on a self-hosted server.
+The analysis finishes when `end` reports the project key and a dashboard URL.
+
+### 2. Export the open issues as CSV
+
+The export the owner supplied has these columns: Category, Severity, Status,
+File, LineRange, Rule, Description, Effort. Two ways to get the same file:
+
+- **From the web UI:** open the project, then **Issues**, set the filter to
+  **Unresolved**, and choose **Export > CSV**. This is the shortest path.
+- **From the API**, if the UI export changes shape:
+
+  ```powershell
+  curl.exe -s -u "$env:SONAR_TOKEN`:" `
+    "https://sonarcloud.io/api/issues/search?componentKeys=<project-key>&resolved=false&ps=500&p=1" `
+    -o issues.json
+
+  jq -r '["Category","Severity","Status","File","LineRange","Rule","Description","Effort"],
+         (.issues[] | [.type, .severity, .status,
+                       (.component | sub("^[^:]*:"; "")),
+                       (.textRange.startLine | tostring), .rule, .message,
+                       (.effort // "0min")]) | @csv' issues.json > pur.csv
+  ```
+
+  120 rows fit in one page of 500. For a larger export, repeat `p=2`, `p=3`
+  and merge the pages.
+
+### 3. Compare the export with this page
+
+```powershell
+python3 scripts/Compare-AnalysisRows.py pur.csv
+```
+
+The script prints one line per rule: how many rows the export holds, the file,
+and whether this page lists the rule as closed, open or missing. Then:
+
+1. Every rule that the script marks **closed** must be absent from the new
+   export. If one still appears, reopen its row here and fix it again.
+2. Every rule the script marks **missing** is a row this page has not recorded.
+   Add it to the open table before you work it.
+3. Rules marked **open** should match the open table. Today that is CA1826 and
+   the remaining CA1861 hints, both in test code.
+
+### 4. Close a row
+
+Work one rule per commit. A row is closed only when the change is on `main`,
+the Release build has 0 warnings, and both test suites pass. Then move the row
+to the closed table with the file and what changed.
