@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Azure.Identity;
 using Azure.Identity.Broker;
 
@@ -5,15 +6,14 @@ namespace PurviewCopilot.Infrastructure.Auth;
 
 /// <summary>
 /// Builds the Windows Web Account Manager (WAM) broker options for interactive sign-in. WAM needs the
-/// <c>Azure.Identity.Broker</c> package and a Windows host; anywhere else the caller keeps the browser
-/// fallback with its loopback redirect.
+/// <c>Azure.Identity.Broker</c> package, a Windows host and a parent window handle; anywhere else the
+/// caller keeps the browser fallback with its loopback redirect.
 /// </summary>
 internal static class WindowsBrokerSignIn
 {
-    /// <summary>
-    /// Returns broker options when the broker can be used on this host, otherwise null. It never
-    /// throws: a host without the broker support simply falls back to the browser.
-    /// </summary>
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
     /// <summary>
     /// The one place that builds an interactive credential: WAM on Windows, browser elsewhere. Both
     /// the settings sign-in and the provisioning bootstrap call this, so neither can drift back to a
@@ -36,17 +36,29 @@ internal static class WindowsBrokerSignIn
         });
     }
 
+    /// <summary>Broker options for the window in front of the operator, or null for the browser path.</summary>
     internal static InteractiveBrowserCredentialOptions? TryCreateOptions(
-        string tenantId, string clientId, Uri authority)
+        string tenantId, string clientId, Uri authority) =>
+        OperatingSystem.IsWindows()
+            ? TryCreateOptions(tenantId, clientId, authority, GetForegroundWindow())
+            : null;
+
+    /// <summary>
+    /// Returns broker options when the broker can be used on this host, otherwise null. WAM refuses to
+    /// start without a parent window handle, so a zero handle takes the browser fallback instead of
+    /// failing the sign-in with "A window handle must be configured".
+    /// </summary>
+    internal static InteractiveBrowserCredentialOptions? TryCreateOptions(
+        string tenantId, string clientId, Uri authority, IntPtr parentWindow)
     {
-        if (!OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows() || parentWindow == IntPtr.Zero)
         {
             return null;
         }
 
         try
         {
-            return new InteractiveBrowserCredentialBrokerOptions(IntPtr.Zero)
+            return new InteractiveBrowserCredentialBrokerOptions(parentWindow)
             {
                 TenantId = tenantId,
                 ClientId = clientId,

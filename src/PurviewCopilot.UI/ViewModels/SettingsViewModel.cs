@@ -123,16 +123,12 @@ public sealed class SettingsViewModel : PageViewModel
     private AuthMode _wizardAuthMode = AuthMode.Certificate;
     private string _wizardAdministratorStatus = "No administrator sign-in in this session.";
     private string _wizardStatus = "Choose a method, then sign in as a tenant administrator.";
-    private AiProviderDescriptor? _selectedBuiltInProvider;
-    private string _providerStatus = "Connect a built-in provider or add a custom provider. The auto-switch order is unchanged.";
+    private string _providerStatus = "Add a provider, then use Connect to validate it. The auto-switch order is unchanged.";
     private string _newProviderName = string.Empty;
     private AiProviderKind _newProviderKind = AiProviderKind.Custom;
     private string _newProviderEndpoint = string.Empty;
     private string _newProviderModel = string.Empty;
     private string _newProviderApiKeyRef = string.Empty;
-    private string _newBuiltInEndpoint = string.Empty;
-    private string _newBuiltInModel = string.Empty;
-    private string _newBuiltInKeyRef = string.Empty;
     private bool _newProviderIsLocal;
 
     public SettingsViewModel(
@@ -179,7 +175,6 @@ public sealed class SettingsViewModel : PageViewModel
         WizardSignInCommand = new AsyncRelayCommand(WizardSignInAsync, () => !Busy);
         WizardProvisionCommand = new AsyncRelayCommand(WizardProvisionAsync, () => !Busy && WizardCanProvision);
         ConnectProviderCommand = new AsyncRelayCommand(p => ConnectProviderAsync(p as AiProviderRow));
-        AddBuiltInProviderCommand = new RelayCommand(AddBuiltInProvider, () => SelectedBuiltInProvider is not null);
         AddCustomProviderCommand = new RelayCommand(AddCustomProvider);
         RemoveProviderCommand = new RelayCommand(p => RemoveProvider(p as AiProviderRow));
     }
@@ -276,28 +271,10 @@ public sealed class SettingsViewModel : PageViewModel
     public ICommand WizardSignInCommand { get; }
     public ICommand WizardProvisionCommand { get; }
     public ICommand ConnectProviderCommand { get; }
-    public ICommand AddBuiltInProviderCommand { get; }
     public ICommand AddCustomProviderCommand { get; }
     public ICommand RemoveProviderCommand { get; }
 
-    public IReadOnlyList<AiProviderDescriptor> BuiltInProviders { get; } = AiProviderPresets.All;
     public IReadOnlyList<AiProviderKind> ProviderKinds { get; } = Enum.GetValues<AiProviderKind>();
-
-    public AiProviderDescriptor? SelectedBuiltInProvider
-    {
-        get => _selectedBuiltInProvider;
-        set
-        {
-            if (!SetProperty(ref _selectedBuiltInProvider, value)) return;
-
-            // Prefill the editable fields from the preset so the owner can change the endpoint,
-            // model or key variable before adding it.
-            NewBuiltInEndpoint = value?.Endpoint ?? string.Empty;
-            NewBuiltInModel = value?.Model ?? string.Empty;
-            NewBuiltInKeyRef = value?.ApiKeyRef ?? string.Empty;
-            (AddBuiltInProviderCommand as RelayCommand)?.RaiseCanExecuteChanged();
-        }
-    }
 
     public string ProviderStatus
     {
@@ -311,9 +288,6 @@ public sealed class SettingsViewModel : PageViewModel
     public string NewProviderModel { get => _newProviderModel; set => SetProperty(ref _newProviderModel, value); }
     public string NewProviderApiKeyRef { get => _newProviderApiKeyRef; set => SetProperty(ref _newProviderApiKeyRef, value); }
     public bool NewProviderIsLocal { get => _newProviderIsLocal; set => SetProperty(ref _newProviderIsLocal, value); }
-    public string NewBuiltInEndpoint { get => _newBuiltInEndpoint; set => SetProperty(ref _newBuiltInEndpoint, value); }
-    public string NewBuiltInModel { get => _newBuiltInModel; set => SetProperty(ref _newBuiltInModel, value); }
-    public string NewBuiltInKeyRef { get => _newBuiltInKeyRef; set => SetProperty(ref _newBuiltInKeyRef, value); }
 
     public IReadOnlyList<AppTheme> Themes { get; } = Enum.GetValues<AppTheme>();
     public IReadOnlyList<AuthMode> WizardAuthModes { get; } = new[] { AuthMode.Certificate, AuthMode.ClientSecret };
@@ -1005,43 +979,9 @@ public sealed class SettingsViewModel : PageViewModel
         }
     }
 
-    /// <summary>Adds a preset to the auto-switch list; connect then validates its credential.</summary>
-    private void AddBuiltInProvider()
-    {
-        var preset = SelectedBuiltInProvider;
-        if (preset is null) return;
-
-        var endpoint = NewBuiltInEndpoint.Trim();
-        var model = NewBuiltInModel.Trim();
-
-        if (endpoint.Length == 0 || model.Length == 0 || !IsUsableEndpoint(endpoint, preset.IsLocal))
-        {
-            ProviderStatus = "An endpoint and a model are required for a built-in provider. The endpoint must be an absolute HTTPS URL; a local provider may use HTTP on loopback only.";
-            return;
-        }
-
-        var current = Providers.Select(p => p.Descriptor with { Enabled = p.Enabled }).ToList();
-        if (current.Any(p => string.Equals(p.Id, preset.Id, StringComparison.OrdinalIgnoreCase)))
-        {
-            ProviderStatus = $"{preset.DisplayName} is already in the list. Use Connect to validate it.";
-            return;
-        }
-
-        current.Add(preset with
-        {
-            Endpoint = endpoint,
-            Model = model,
-            ApiKeyRef = NewBuiltInKeyRef.Trim(),
-            Enabled = true,
-            Priority = current.Count + 1
-        });
-        ApplyProviderList(current);
-        ProviderStatus = $"Added {preset.DisplayName}. Connect it to validate the configuration, then save settings.";
-    }
-
     /// <summary>
-    /// Both provider paths share one rule: absolute HTTPS, except a local provider, which may use
-    /// plain HTTP on loopback only.
+    /// One rule for a manual provider: absolute HTTPS, except a local provider, which may use plain
+    /// HTTP on loopback only.
     /// </summary>
     private static bool IsUsableEndpoint(string endpoint, bool isLocal) =>
         Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) &&

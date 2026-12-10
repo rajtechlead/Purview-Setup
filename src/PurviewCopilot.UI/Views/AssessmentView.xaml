@@ -8,7 +8,6 @@
                 <StackPanel Orientation="Horizontal">
                     <Button Content="{Binding RunButtonText}" Style="{StaticResource PrimaryButton}"
                             Command="{Binding RunLiveCommand}" Margin="0,0,8,0" />
-                    <Button Content="Load sample tenant" Command="{Binding RunSampleCommand}" Margin="0,0,8,0" />
                     <Button Content="Publish assessment to shared service" Command="{Binding PublishSharedCommand}"
                             Margin="0,0,8,0"
                             Visibility="{Binding SharedEnabled, Converter={StaticResource BoolToVis}}" />

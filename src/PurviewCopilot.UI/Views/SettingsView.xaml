@@ -317,28 +317,6 @@
                         <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
                                    Text="Keys are read from environment variables named in each provider's key reference; they are never stored in the database. Connect validates one provider without sending a prompt. Order controls auto-switch: the first enabled, healthy provider is used, then the next." />
 
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="Built-in provider" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <ComboBox AutomationProperties.Name="Built-in AI provider" Width="230"
-                                      ItemsSource="{Binding BuiltInProviders}" DisplayMemberPath="DisplayName"
-                                      SelectedItem="{Binding SelectedBuiltInProvider}" Margin="0,0,8,0" />
-                            <Button Content="Add built-in provider" Command="{Binding AddBuiltInProviderCommand}" Margin="0,0,8,0" />
-                            <TextBlock Text="Then use Connect on the provider row." Style="{StaticResource Muted}" VerticalAlignment="Center" />
-                        </StackPanel>
-
-                        <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                            <TextBlock Text="Endpoint" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox AutomationProperties.Name="Built-in provider endpoint" Width="260"
-                                     Text="{Binding NewBuiltInEndpoint}" Margin="0,0,12,0"
-                                     ToolTip="Prefilled from the preset; edit it for your region or gateway" />
-                            <TextBlock Text="Model" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox AutomationProperties.Name="Built-in provider model" Width="150"
-                                     Text="{Binding NewBuiltInModel}" Margin="0,0,12,0" />
-                            <TextBlock Text="Key environment variable" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox AutomationProperties.Name="Built-in provider key environment variable" Width="180"
-                                     Text="{Binding NewBuiltInKeyRef}" ToolTip="Set this variable in Windows before you connect" />
-                        </StackPanel>
-
                         <TextBlock Text="Add a custom provider" FontWeight="SemiBold" FontSize="12" Margin="0,4,0,4" />
                         <Grid Margin="0,0,0,8">
                             <Grid.ColumnDefinitions>

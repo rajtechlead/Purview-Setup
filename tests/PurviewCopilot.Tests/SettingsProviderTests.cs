@@ -1,4 +1,3 @@
-using PurviewCopilot.Application.Ai;
 using PurviewCopilot.Domain;
 using PurviewCopilot.UI;
 using PurviewCopilot.UI.ViewModels;
@@ -7,9 +6,9 @@ using Xunit;
 namespace PurviewCopilot.Tests;
 
 /// <summary>
-/// The built-in provider used to be added exactly as the preset defined it, so the endpoint and the key
-/// variable could not be changed and Connect had nothing usable to test. These tests drive the view
-/// model directly, so the fix is proved without the WPF window.
+/// Built-in providers are gone: the owner reported them as unusable, so a provider is now always typed
+/// by hand. These tests drive the view model directly, so the add path and its rules are proved
+/// without the WPF window.
 /// </summary>
 public class SettingsProviderTests
 {
@@ -22,62 +21,82 @@ public class SettingsProviderTests
         public ThemeSwitchResult Apply(AppTheme theme) => ThemeSwitchResult.Ok;
     }
 
-    private static AiProviderDescriptor Preset() =>
-        AiProviderPresets.All.Single(preset => preset.Id == "openai");
-
-    [Fact]
-    public void AddingABuiltInProviderKeepsTheEditedEndpointModelAndKeyVariable()
+    private static SettingsViewModel WithProvider(
+        string name = "Contoso gateway",
+        string endpoint = "https://gateway.contoso.example/v1",
+        string model = "gpt-4o-mini",
+        string keyRef = "CONTOSO_AI_KEY",
+        bool isLocal = false)
     {
         var viewModel = ViewModel();
-        var preset = Preset();
-
-        // Choosing the preset fills the editable fields, so the owner starts from a working value.
-        viewModel.SelectedBuiltInProvider = preset;
-        Assert.Equal(preset.Endpoint, viewModel.NewBuiltInEndpoint);
-        Assert.Equal(preset.Model, viewModel.NewBuiltInModel);
-        Assert.Equal(preset.ApiKeyRef, viewModel.NewBuiltInKeyRef);
-
-        viewModel.NewBuiltInEndpoint = "https://eu.api.openai.com/v1";
-        viewModel.NewBuiltInModel = "gpt-4o";
-        viewModel.NewBuiltInKeyRef = "OPENAI_KEY_EU";
-        viewModel.AddBuiltInProviderCommand.Execute(null);
-
-        var added = Assert.Single(viewModel.Providers);
-        Assert.Equal("openai", added.Descriptor.Id);
-        Assert.Equal("https://eu.api.openai.com/v1", added.Descriptor.Endpoint);
-        Assert.Equal("gpt-4o", added.Descriptor.Model);
-        Assert.Equal("OPENAI_KEY_EU", added.Descriptor.ApiKeyRef);
-        Assert.True(added.Descriptor.Enabled);
-        Assert.Contains("Added OpenAI", viewModel.ProviderStatus);
+        viewModel.NewProviderName = name;
+        viewModel.NewProviderEndpoint = endpoint;
+        viewModel.NewProviderModel = model;
+        viewModel.NewProviderApiKeyRef = keyRef;
+        viewModel.NewProviderIsLocal = isLocal;
+        viewModel.AddCustomProviderCommand.Execute(null);
+        return viewModel;
     }
 
     [Fact]
-    public void AddingABuiltInProviderRejectsAnEndpointThatIsNotHttps()
+    public void AddingAProviderKeepsTheTypedEndpointModelAndKeyVariable()
     {
-        var viewModel = ViewModel();
-        viewModel.SelectedBuiltInProvider = Preset();
+        var viewModel = WithProvider();
 
-        viewModel.NewBuiltInEndpoint = "http://api.openai.com/v1";
-        viewModel.AddBuiltInProviderCommand.Execute(null);
+        var added = Assert.Single(viewModel.Providers);
+        Assert.Equal("Contoso gateway", added.DisplayName);
+        Assert.Equal("https://gateway.contoso.example/v1", added.Endpoint);
+        Assert.Equal("gpt-4o-mini", added.Model);
+        Assert.Equal("CONTOSO_AI_KEY", added.Descriptor.ApiKeyRef);
+        Assert.True(added.Enabled);
+        Assert.Contains("Added custom provider Contoso gateway", viewModel.ProviderStatus);
+    }
+
+    [Fact]
+    public void AddingAProviderWithoutAModelIsRefused()
+    {
+        var viewModel = WithProvider(model: "   ");
 
         Assert.Empty(viewModel.Providers);
-        Assert.Contains("absolute HTTPS URL", viewModel.ProviderStatus);
-        Assert.Contains("local provider may use HTTP on loopback", viewModel.ProviderStatus);
+        Assert.Contains("A name, model and absolute endpoint are required", viewModel.ProviderStatus);
     }
 
     [Fact]
-    public void ALocalBuiltInProviderMayUsePlainHttpOnLoopback()
+    public void AddingAProviderRejectsAnEndpointThatIsNotHttps()
     {
-        var viewModel = ViewModel();
-        viewModel.SelectedBuiltInProvider = AiProviderPresets.All.Single(preset => preset.Id == "ollama-local");
+        var viewModel = WithProvider(endpoint: "http://gateway.contoso.example/v1");
 
-        viewModel.NewBuiltInEndpoint = "http://localhost:11434";
-        viewModel.NewBuiltInKeyRef = string.Empty;
-        viewModel.AddBuiltInProviderCommand.Execute(null);
+        Assert.Empty(viewModel.Providers);
+        Assert.Contains("Non-local providers must use HTTPS", viewModel.ProviderStatus);
+    }
+
+    [Fact]
+    public void ALocalProviderMayUsePlainHttpOnLoopback()
+    {
+        var viewModel = WithProvider(
+            name: "Local gateway", endpoint: "http://localhost:11434", model: "llama3.1",
+            keyRef: string.Empty, isLocal: true);
 
         var added = Assert.Single(viewModel.Providers);
-        Assert.True(added.Descriptor.IsLocal);
-        Assert.Equal("http://localhost:11434", added.Descriptor.Endpoint);
+        Assert.True(added.IsLocal);
+        Assert.Equal("http://localhost:11434", added.Endpoint);
         Assert.Equal(string.Empty, added.Descriptor.ApiKeyRef);
+    }
+
+    [Fact]
+    public void ASecondProviderWithTheSameNameGetsItsOwnId()
+    {
+        var viewModel = WithProvider();
+
+        // The form clears after an add, so the same values are typed again.
+        viewModel.NewProviderName = "Contoso gateway";
+        viewModel.NewProviderEndpoint = "https://gateway.contoso.example/v1";
+        viewModel.NewProviderModel = "gpt-4o-mini";
+        viewModel.AddCustomProviderCommand.Execute(null);
+
+        Assert.Equal(2, viewModel.Providers.Count);
+        Assert.NotEqual(viewModel.Providers[0].Descriptor.Id, viewModel.Providers[1].Descriptor.Id);
+        Assert.Equal(1, viewModel.Providers[0].Descriptor.Priority);
+        Assert.Equal(2, viewModel.Providers[1].Descriptor.Priority);
     }
 }

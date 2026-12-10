@@ -41,7 +41,7 @@
                                             <ColumnDefinition Width="82" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="{Binding Framework}" FontSize="13" FontWeight="SemiBold" />
-                                        <ProgressBar Grid.Column="1" Value="{Binding Percent}" Maximum="100" VerticalAlignment="Center" />
+                                        <ProgressBar Grid.Column="1" Value="{Binding Percent, Mode=OneWay}" Maximum="100" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="2" HorizontalAlignment="Right" FontSize="13"
                                                    Text="{Binding Percent, StringFormat={}{0:0.#}%}" />
                                     </Grid>

@@ -140,7 +140,7 @@
                                         <ColumnDefinition Width="64" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding PartNumber}" FontSize="12" TextTrimming="CharacterEllipsis" />
-                                    <ProgressBar Grid.Column="1" Value="{Binding Utilization}" Maximum="100" VerticalAlignment="Center" />
+                                    <ProgressBar Grid.Column="1" Value="{Binding Utilization, Mode=OneWay}" Maximum="100" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding UtilizationText}" FontSize="12"
                                                HorizontalAlignment="Right" Foreground="{DynamicResource MutedBrush}" />
                                 </Grid>

@@ -2,10 +2,10 @@
 
 ## 1. First run
 
-The app opens on the **Executive Dashboard** with no tenant connected. Two ways to get data:
+The app opens on the **Executive Dashboard** with no tenant connected. Assessment has one data-source switch:
 
-- **Assessment → Load sample tenant** — populates every screen with clearly-labelled demo data (tenant name ends in `(demo data)`). Use it to learn the workflow and to demo reports.
-- **Assessment → Discover tenant** — requires connection settings and permissions (Admin Guide §3).
+- **Demo data (sample tenant)** on — the run uses the built-in sample tenant and fills every screen with clearly-labelled demo data (tenant name ends in `(demo data)`). No tenant is contacted.
+- **Demo data (sample tenant)** off — **Discover tenant** reads the tenant saved in Settings. It requires the connection settings and permissions in Admin Guide §3.
 
 No data is sent anywhere during either action.
 
@@ -20,7 +20,7 @@ Scores are reproducible: the same evidence always produces the same number. If a
 
 ## 3. Assessment
 
-1. Choose **Discover tenant** (live) or **Load sample tenant**.
+1. Set the **Demo data (sample tenant)** switch, then choose the run button. It reads **Run demo assessment** when the switch is on and **Discover tenant** when it is off.
 2. While running, the status line names the stage. Graph permissions that are missing do not abort the run; they appear as discovery notes on the dashboard and in the finding evidence.
 3. Filter with the search box (control ID, title, module) and toggle **Gaps only**.
 4. Read a finding as four parts: **ID**, **status** (Pass / Warning / Fail), **evidence** (what was observed) and **remediation** (what to do). Framework mappings are attached to each control and surface in Reports.

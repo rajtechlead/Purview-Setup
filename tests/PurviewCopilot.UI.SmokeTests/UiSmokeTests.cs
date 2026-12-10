@@ -798,11 +798,15 @@ public class UiSmokeTests
             Assert.Contains("Top recommendations", texts);
             Assert.Contains("Action centre", texts);
             Assert.Contains("Discover tenant", buttons);
-            Assert.Contains("Load sample tenant", buttons);
+            Assert.DoesNotContain("Load sample tenant", buttons);
             Assert.Contains("Save action", buttons);
 
-            viewModel.RunSampleCommand.Execute(null);
-            PumpUntil(() => viewModel.Findings.Count > 0, "The sample assessment produced no findings.");
+            viewModel.IsDemoMode = true;
+            PumpUntilRendered(view, () => viewModel.RunButtonText == "Run demo assessment",
+                $"The run button still reads '{viewModel.RunButtonText}' with the switch on.");
+
+            viewModel.RunLiveCommand.Execute(null);
+            PumpUntil(() => viewModel.Findings.Count > 0, "The demo run produced no findings.");
 
             Assert.True(viewModel.Status.StartsWith("Completed ", StringComparison.Ordinal), viewModel.Status);
             Render(view);
@@ -1008,6 +1012,10 @@ public class UiSmokeTests
                 PumpUntilRendered(border, () => (border.Background as SolidColorBrush)?.Color != before,
                     $"The themed border kept its colour after the switch (before {before}, {result.Detail}).");
                 Assert.Contains("window background", result.Detail ?? string.Empty);
+
+                // The window background brush in the application dictionary is the one MainWindow uses.
+                var background = (SolidColorBrush)System.Windows.Application.Current.Resources["BgBrush"];
+                Assert.NotEqual(before, background.Color);
             }
             finally
             {
@@ -1038,6 +1046,22 @@ public class UiSmokeTests
             Assert.Contains("Test connection", buttons);
             Assert.Contains("Save settings", buttons);
             Assert.Contains("Verify audit log integrity", buttons);
+
+            // A closed drop-down that draws nothing is the reported defect, so read what it paints.
+            foreach (var (name, expected) in new[]
+                     {
+                         ("Application theme", viewModel.Theme.ToString()),
+                         ("Auth mode", viewModel.AuthMode.ToString()),
+                         ("Cloud environment", viewModel.Cloud.ToString()),
+                         ("Custom provider kind", viewModel.NewProviderKind.ToString())
+                     })
+            {
+                var combo = Descendants<ComboBox>(view).FirstOrDefault(candidate =>
+                    System.Windows.Automation.AutomationProperties.GetName(candidate) == name);
+                Assert.NotNull(combo);
+                PumpUntilRendered(view, () => ClosedBoxText(combo!) == expected,
+                    $"The '{name}' closed box shows '{ClosedBoxText(combo!)}' instead of '{expected}'.");
+            }
 
             viewModel.SaveCommand.Execute(null);
             PumpUntil(() => viewModel.Status.StartsWith("Settings saved", StringComparison.Ordinal), viewModel.Status);

@@ -81,10 +81,18 @@ public class AuthModeTests
     [Fact]
     public void Interactive_UsesTheWindowsBrokerOptions_OnlyWhereTheBrokerExists()
     {
+        // WAM refuses to start without a parent window handle, so the handle is part of the contract.
+        Assert.Null(WindowsBrokerSignIn.TryCreateOptions(
+            "11111111-1111-1111-1111-111111111111",
+            "22222222-2222-2222-2222-222222222222",
+            new Uri("https://login.microsoftonline.com/"),
+            IntPtr.Zero));
+
         var options = WindowsBrokerSignIn.TryCreateOptions(
             "11111111-1111-1111-1111-111111111111",
             "22222222-2222-2222-2222-222222222222",
-            new Uri("https://login.microsoftonline.com/"));
+            new Uri("https://login.microsoftonline.com/"),
+            new IntPtr(0x1234));
 
         if (!OperatingSystem.IsWindows())
         {

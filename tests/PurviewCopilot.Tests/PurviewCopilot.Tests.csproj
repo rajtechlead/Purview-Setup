@@ -30,6 +30,9 @@
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\SettingsViewModel.cs" Link="Linked\SettingsViewModel.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\ThemeController.cs" Link="Linked\ThemeController.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\PageViewModel.cs" Link="Linked\PageViewModel.cs" />
+    <Compile Include="..\..\src\PurviewCopilot.UI\Mvvm\NavigationService.cs" Link="Linked\NavigationService.cs" />
+    <!-- The demo/live switch lives on this page; its persistence and run rules are view-model logic. -->
+    <Compile Include="..\..\src\PurviewCopilot.UI\ViewModels\AssessmentViewModel.cs" Link="Linked\AssessmentViewModel.cs" />
     <Compile Include="..\..\src\PurviewCopilot.UI\Mvvm\ObservableObject.cs" Link="Linked\ObservableObject.cs" />
   </ItemGroup>
 </Project>

@@ -80,7 +80,6 @@ public sealed class AssessmentViewModel : PageViewModel
         _sharedSession = sharedSession;
 
         RunLiveCommand = new AsyncRelayCommand(() => RunAsync(IsDemoMode), () => !Busy);
-        RunSampleCommand = new AsyncRelayCommand(() => RunAsync(true), () => !Busy);
         SaveActionCommand = new AsyncRelayCommand(SaveActionAsync);
         OpenModuleHelpCommand = new RelayCommand(OpenModuleHelp);
         PublishSharedCommand = new AsyncRelayCommand(PublishSharedAsync, () => !Busy && SharedEnabled);
@@ -181,7 +180,6 @@ public sealed class AssessmentViewModel : PageViewModel
     }
 
     public ICommand RunLiveCommand { get; }
-    public ICommand RunSampleCommand { get; }
     public ICommand SaveActionCommand { get; }
     public ICommand OpenModuleHelpCommand { get; }
     public ICommand PublishSharedCommand { get; }
