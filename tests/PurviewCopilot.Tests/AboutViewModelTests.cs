@@ -21,8 +21,8 @@ public class AboutViewModelTests
         Assert.Equal("1.0.0", about.Version);
         Assert.Equal("Raj Raja", about.DesignedBy);
         Assert.Equal("Belle-Raja Corp", about.Owner);
-        Assert.Equal("Belle-Raja Corp", about.CompanyName);
-        Assert.Equal("Identity, Cloud and Managed IT Services", about.CompanyTagline);
+        Assert.Equal("Belle-Raja Corp", AboutViewModel.CompanyName);
+        Assert.Equal("Identity, Cloud and Managed IT Services", AboutViewModel.CompanyTagline);
         Assert.Equal("contact@belle-rajacorp.com", about.Contact);
         Assert.Contains(".NET 10 LTS", about.Platform, StringComparison.Ordinal);
         Assert.Contains("Not affiliated with or endorsed by Microsoft.", about.SupportNote, StringComparison.Ordinal);

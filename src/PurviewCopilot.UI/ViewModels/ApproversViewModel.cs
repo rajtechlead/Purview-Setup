@@ -80,7 +80,7 @@ public sealed class ApproversViewModel : PageViewModel
     public ObservableCollection<ApproverInvitation> Invitations { get; } = new();
     public ObservableCollection<ApproverDecisionRecord> Decisions { get; } = new();
 
-    public IReadOnlyList<string> Roles => SeparationOfDuties.RecommendedApproverRoles;
+    public static IReadOnlyList<string> Roles => SeparationOfDuties.RecommendedApproverRoles;
 
     public bool Busy { get => _busy; private set => SetProperty(ref _busy, value); }
 

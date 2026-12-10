@@ -53,8 +53,9 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
 
         try
         {
+            var profile = CloudProfiles.For(CloudEnvironment.Commercial);
             var credential = WindowsBrokerSignIn.Create(
-                authority, PublicClientId, CloudProfiles.For(CloudEnvironment.Commercial).AuthorityHost);
+                authority, PublicClientId, profile.AuthorityHost);
 
             var record = await credential.AuthenticateAsync(
                 new TokenRequestContext(Scopes), cancellationToken).ConfigureAwait(false);
@@ -72,10 +73,10 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
 
             // Provisioning reuses this token, so the operator is not asked to sign in a second time.
             InteractiveTokenCache.Store(
-                tenant, InteractiveAdminScopes.ResourceRoot("https://graph.microsoft.com/.default"),
+                tenant, InteractiveAdminScopes.ResourceRoot(profile.GraphScope),
                 granted.Token, granted.ExpiresOn);
 
-            var name = await ReadOrganizationAsync(granted.Token, cancellationToken).ConfigureAwait(false);
+            var name = await ReadOrganizationAsync(granted.Token, profile.GraphBaseUrl, cancellationToken).ConfigureAwait(false);
             return new AdministratorSignInResult(
                 true,
                 $"Signed in as {record.Username} with read access to {name ?? "the tenant"}; detected tenant {tenant}.",
@@ -97,11 +98,14 @@ public sealed class EntraInteractiveSignIn : IAdministratorSignIn
         }
     }
 
-    private async Task<string?> ReadOrganizationAsync(string token, CancellationToken cancellationToken)
+    private async Task<string?> ReadOrganizationAsync(
+        string token,
+        string graphBaseUrl,
+        CancellationToken cancellationToken)
     {
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            "https://graph.microsoft.com/v1.0/organization?$select=displayName");
+            $"{graphBaseUrl}/organization?$select=displayName");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var response = await _http.SendAsync(request, cancellationToken).ConfigureAwait(false);

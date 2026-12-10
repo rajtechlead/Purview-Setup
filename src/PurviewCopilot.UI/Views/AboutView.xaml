@@ -1,6 +1,7 @@
 <UserControl x:Class="PurviewCopilot.UI.Views.AboutView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:PurviewCopilot.UI.ViewModels">
 
     <StackPanel>
         <Border Style="{StaticResource Card}" Margin="0,0,0,14">
@@ -19,8 +20,8 @@
                 </Border>
 
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding CompanyName}" FontSize="24" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding CompanyTagline}" FontSize="14" Foreground="{DynamicResource AccentBrush}"
+                    <TextBlock Text="{x:Static vm:AboutViewModel.CompanyName}" FontSize="24" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Static vm:AboutViewModel.CompanyTagline}" FontSize="14" Foreground="{DynamicResource AccentBrush}"
                                Margin="0,2,0,10" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Product}" FontSize="16" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding Version, StringFormat=Version {0}}" Style="{StaticResource Muted}" Margin="0,2,0,0" />
@@ -40,7 +41,7 @@
                     <TextBlock Text="Designed and built by" Style="{StaticResource SectionHeader}" />
                     <TextBlock Text="{Binding DesignedBy}" FontSize="18" />
                     <TextBlock Text="{Binding Owner}" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0" />
-                    <TextBlock Text="{Binding CompanyTagline}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{x:Static vm:AboutViewModel.CompanyTagline}" Style="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding Contact}" FontSize="13" Foreground="{DynamicResource AccentBrush}" Margin="0,12,0,0" />
                 </StackPanel>
             </Border>

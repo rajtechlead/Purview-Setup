@@ -1,6 +1,7 @@
 <UserControl x:Class="PurviewCopilot.UI.Views.ApproversView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:PurviewCopilot.UI.ViewModels">
 
     <StackPanel>
         <Border Style="{StaticResource Card}" Margin="0,0,0,14">
@@ -42,7 +43,7 @@
                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <Button Content="Load tenant users" Command="{Binding LoadUsersCommand}" Margin="0,0,10,0" />
                     <TextBlock Text="Role" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <ComboBox AutomationProperties.Name="Approver role" Width="180" ItemsSource="{Binding Roles}"
+                    <ComboBox AutomationProperties.Name="Approver role" Width="180" ItemsSource="{x:Static vm:ApproversViewModel.Roles}"
                               SelectedItem="{Binding SelectedRole}" Margin="0,0,10,0" />
                     <Button Content="Invite as approver" Style="{StaticResource PrimaryButton}" Command="{Binding InviteCommand}" />
                 </StackPanel>
