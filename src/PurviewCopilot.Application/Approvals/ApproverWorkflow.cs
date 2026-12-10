@@ -21,6 +21,9 @@ public sealed record ApproverDecisionResult(bool Succeeded, string Message, Appr
 /// </summary>
 public sealed class ApproverWorkflow
 {
+    /// <summary>Audit action when a decision is rejected before it is recorded.</summary>
+    private const string ApprovalDecisionRefusedAction = "ApprovalDecisionRefused";
+
     public const int InvitationValidDays = 14;
 
     private readonly IApproverStore _store;
@@ -86,7 +89,7 @@ public sealed class ApproverWorkflow
             Guid.NewGuid(),
             tenantId.Trim(),
             upn,
-            string.IsNullOrWhiteSpace(user.DisplayName) ? upn : user.DisplayName!.Trim(),
+            string.IsNullOrWhiteSpace(user.DisplayName) ? upn : user.DisplayName.Trim(),
             role.Trim(),
             ApproverStatus.Invited,
             ApprovalToken.Hash(token),
@@ -240,7 +243,7 @@ public sealed class ApproverWorkflow
         {
             if (pending is null)
             {
-                await AuditAsync(actor, "ApprovalDecisionRefused", invitation.Upn,
+                await AuditAsync(actor, ApprovalDecisionRefusedAction, invitation.Upn,
                     $"plan={plan.Id}; no approval request", cancellationToken).ConfigureAwait(false);
 
                 return ApproverDecisionResult.Failed(
@@ -250,7 +253,7 @@ public sealed class ApproverWorkflow
 
             if (pending.State == ApprovalState.Draft)
             {
-                await AuditAsync(actor, "ApprovalDecisionRefused", invitation.Upn,
+                await AuditAsync(actor, ApprovalDecisionRefusedAction, invitation.Upn,
                     $"plan={plan.Id}; request not submitted", cancellationToken).ConfigureAwait(false);
 
                 return ApproverDecisionResult.Failed(
@@ -261,7 +264,7 @@ public sealed class ApproverWorkflow
             if (pending.State is ApprovalState.Approved or ApprovalState.Rejected
                 or ApprovalState.Applied or ApprovalState.RolledBack)
             {
-                await AuditAsync(actor, "ApprovalDecisionRefused", invitation.Upn,
+                await AuditAsync(actor, ApprovalDecisionRefusedAction, invitation.Upn,
                     $"plan={plan.Id}; request already final ({pending.State})", cancellationToken).ConfigureAwait(false);
 
                 return ApproverDecisionResult.Failed(
@@ -297,7 +300,7 @@ public sealed class ApproverWorkflow
             }
             catch (InvalidOperationException ex)
             {
-                await AuditAsync(actor, "ApprovalDecisionRefused", invitation.Upn,
+                await AuditAsync(actor, ApprovalDecisionRefusedAction, invitation.Upn,
                     $"plan={plan.Id}; {ex.Message}", cancellationToken).ConfigureAwait(false);
 
                 return ApproverDecisionResult.Failed($"{invitation.Upn}'s decision was not recorded: {ex.Message}");

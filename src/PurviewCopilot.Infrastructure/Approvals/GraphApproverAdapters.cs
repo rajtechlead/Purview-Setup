@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -228,7 +229,7 @@ public sealed class GraphApprovalInbox : IApprovalInbox
                 : string.Empty;
 
             var received = item.TryGetProperty("receivedDateTime", out var receivedNode) &&
-                           DateTimeOffset.TryParse(receivedNode.GetString(), out var parsed)
+                           DateTimeOffset.TryParse(receivedNode.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var parsed)
                 ? parsed
                 : DateTimeOffset.UtcNow;
 

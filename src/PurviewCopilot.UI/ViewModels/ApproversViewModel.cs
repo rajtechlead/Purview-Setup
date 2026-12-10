@@ -153,15 +153,25 @@ public sealed class ApproversViewModel : PageViewModel
     /// The plan's approval request. A decision can only be recorded while it is submitted and on the
     /// approver's stage, so the page says where the plan stands before it mails anyone.
     /// </summary>
-    public string PlanApprovalSummary => _plan is null
-        ? "No plan loaded."
-        : _planApproval is null
-            ? "Approval request: none. Submit the plan on the Deployment page."
-            : _planApproval.State == ApprovalState.Draft
-                ? "Approval request: not submitted."
-                : _planApproval.State is ApprovalState.PendingSecurity or ApprovalState.PendingCompliance or ApprovalState.PendingCab
-                    ? $"Approval request: submitted, at the {ApprovalRoleStage.Label(ApprovalWorkflow.CurrentStage(_planApproval))} stage."
-                    : $"Approval request: {_planApproval.State}.";
+    public string PlanApprovalSummary
+    {
+        get
+        {
+            if (_plan is null) return "No plan loaded.";
+            if (_planApproval is null) return "Approval request: none. Submit the plan on the Deployment page.";
+            if (_planApproval.State == ApprovalState.Draft) return "Approval request: not submitted.";
+
+            if (_planApproval.State is ApprovalState.PendingSecurity
+                or ApprovalState.PendingCompliance
+                or ApprovalState.PendingCab)
+            {
+                var stage = ApprovalRoleStage.Label(ApprovalWorkflow.CurrentStage(_planApproval));
+                return $"Approval request: submitted, at the {stage} stage.";
+            }
+
+            return $"Approval request: {_planApproval.State}.";
+        }
+    }
 
     public bool HasUnsubmittedApproval =>
         _plan is not null && (_planApproval is null || _planApproval.State == ApprovalState.Draft);

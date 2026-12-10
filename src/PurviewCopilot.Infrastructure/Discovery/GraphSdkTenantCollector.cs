@@ -347,10 +347,10 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             Dictionary<string, object>? additionalAuthenticationContext = null,
             CancellationToken cancellationToken = default)
         {
-            request.Headers.Add("Authorization", new[] { $"Bearer {token}" });
+            request.Headers.Add("Authorization", $"Bearer {token}");
             // Advanced directory $count queries require eventual consistency; Graph accepts
             // the header on the other discovery reads too.
-            request.Headers.Add("ConsistencyLevel", new[] { "eventual" });
+            request.Headers.Add("ConsistencyLevel", "eventual");
             return Task.CompletedTask;
         }
     }

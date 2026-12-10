@@ -57,8 +57,12 @@ public static class ThemeManager
     public static AppTheme Current { get; private set; } = AppTheme.Dark;
 
     /// <summary>System follows the Windows app theme; anything else is applied as chosen.</summary>
-    public static AppTheme Resolve(AppTheme requested) =>
-        requested == AppTheme.System ? (IsSystemLightTheme() ? AppTheme.Light : AppTheme.Dark) : requested;
+    public static AppTheme Resolve(AppTheme requested)
+    {
+        if (requested != AppTheme.System) return requested;
+
+        return IsSystemLightTheme() ? AppTheme.Light : AppTheme.Dark;
+    }
 
     public static ThemeApplyResult Apply(AppTheme requested)
     {

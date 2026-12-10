@@ -13,13 +13,24 @@ public sealed record ApprovalReply(bool HasDecision, ApprovalDecision Decision, 
 /// using the buttons. The quoted mail carries the decision link, so the plan and token are read from
 /// the reply body; a reply that carries no decision is left alone as ordinary mail.
 /// </summary>
-public static class ApprovalReplyParser
+public static partial class ApprovalReplyParser
 {
-    private static readonly Regex TokenPattern = new(@"token=([0-9a-fA-F]{32})", RegexOptions.Compiled);
-    private static readonly Regex PlanPattern = new(@"plan=([0-9a-fA-F]{32})", RegexOptions.Compiled);
-    private static readonly Regex ApprovePattern = new(@"\bapprov(e|ed)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex DenyPattern = new(@"\b(deny|denied|reject(ed)?)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex ChangesPattern = new(@"\b(request(ed)? changes|changes requested)\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private const int MatchTimeoutMs = 250;
+
+    [GeneratedRegex(@"token=([0-9a-fA-F]{32})", RegexOptions.None, MatchTimeoutMs)]
+    private static partial Regex TokenPattern();
+
+    [GeneratedRegex(@"plan=([0-9a-fA-F]{32})", RegexOptions.None, MatchTimeoutMs)]
+    private static partial Regex PlanPattern();
+
+    [GeneratedRegex(@"\bapprov(e|ed)\b", RegexOptions.IgnoreCase, MatchTimeoutMs)]
+    private static partial Regex ApprovePattern();
+
+    [GeneratedRegex(@"\b(deny|denied|reject(ed)?)\b", RegexOptions.IgnoreCase, MatchTimeoutMs)]
+    private static partial Regex DenyPattern();
+
+    [GeneratedRegex(@"\b(request(ed)? changes|changes requested)\b", RegexOptions.IgnoreCase, MatchTimeoutMs)]
+    private static partial Regex ChangesPattern();
 
     public static ApprovalReply Parse(string? subject, string? body)
     {
@@ -28,23 +39,23 @@ public static class ApprovalReplyParser
         var isDecisionText = true;
 
         ApprovalDecision decision;
-        if (ChangesPattern.IsMatch(head)) decision = ApprovalDecision.RequestChanges;
-        else if (ApprovePattern.IsMatch(head)) decision = ApprovalDecision.Approve;
-        else if (DenyPattern.IsMatch(head)) decision = ApprovalDecision.Reject;
+        if (ChangesPattern().IsMatch(head)) decision = ApprovalDecision.RequestChanges;
+        else if (ApprovePattern().IsMatch(head)) decision = ApprovalDecision.Approve;
+        else if (DenyPattern().IsMatch(head)) decision = ApprovalDecision.Reject;
         else
         {
             decision = ApprovalDecision.Approve;
             isDecisionText = false;
         }
 
-        var token = TokenPattern.Match(text);
-        var plan = PlanPattern.Match(text);
+        var token = TokenPattern().Match(text);
+        var plan = PlanPattern().Match(text);
 
         return new ApprovalReply(
             isDecisionText && token.Success && plan.Success &&
             Guid.TryParseExact(plan.Groups[1].Value, "N", out _),
             decision,
-            PlanPattern.IsMatch(text) && Guid.TryParseExact(plan.Groups[1].Value, "N", out var planId) ? planId : null,
+            PlanPattern().IsMatch(text) && Guid.TryParseExact(plan.Groups[1].Value, "N", out var planId) ? planId : null,
             token.Success ? token.Groups[1].Value.ToLowerInvariant() : null,
             Comment: BuildComment(head, decision));
     }
@@ -60,9 +71,9 @@ public static class ApprovalReplyParser
     {
         var marker = decision switch
         {
-            ApprovalDecision.Approve => ApprovePattern,
-            ApprovalDecision.Reject => DenyPattern,
-            _ => ChangesPattern
+            ApprovalDecision.Approve => ApprovePattern(),
+            ApprovalDecision.Reject => DenyPattern(),
+            _ => ChangesPattern()
         };
 
         var line = head.Split('\n').FirstOrDefault(l => marker.IsMatch(l));

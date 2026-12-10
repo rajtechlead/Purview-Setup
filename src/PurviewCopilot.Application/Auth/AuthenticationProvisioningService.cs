@@ -18,6 +18,9 @@ public sealed record ProvisioningAuthorization(
 /// </summary>
 public sealed class AuthenticationProvisioningService
 {
+    /// <summary>Step state for work that has not run yet.</summary>
+    private const string PlannedState = "planned";
+
     public static readonly int[] SupportedValidityMonths = CertificateLifecyclePolicy.SupportedValidityMonths;
     public static readonly int[] SupportedSecretMonths = ClientSecretPolicy.SupportedMonths;
 
@@ -78,16 +81,16 @@ public sealed class AuthenticationProvisioningService
 
             if (request.DryRun)
             {
-                steps.Add(new ProvisioningStep("Validate request", "planned", "Validity and environment checks passed."));
-                steps.Add(new ProvisioningStep("Create application", "planned", $"Display name '{request.DisplayName}', single tenant."));
-                steps.Add(new ProvisioningStep("Create service principal", "planned", "Enterprise application and service principal."));
+                steps.Add(new ProvisioningStep("Validate request", PlannedState, "Validity and environment checks passed."));
+                steps.Add(new ProvisioningStep("Create application", PlannedState, $"Display name '{request.DisplayName}', single tenant."));
+                steps.Add(new ProvisioningStep("Create service principal", PlannedState, "Enterprise application and service principal."));
                 steps.Add(request.Mode == AuthMode.ClientSecret
-                    ? new ProvisioningStep("Create client secret", "planned", $"{request.SecretMonths}-month secret; lab only; DPAPI at rest.")
-                    : new ProvisioningStep("Create certificate", "planned", $"{request.Algorithm}, {request.CertificateMonths} months, CurrentUser\\My, uploaded as keyCredentials."));
-                steps.Add(new ProvisioningStep("Assign owners", "planned", request.Owners.Count == 0 ? "No additional owners." : string.Join(", ", request.Owners)));
-                steps.Add(new ProvisioningStep("Grant Graph permissions", "planned",
+                    ? new ProvisioningStep("Create client secret", PlannedState, $"{request.SecretMonths}-month secret; lab only; DPAPI at rest.")
+                    : new ProvisioningStep("Create certificate", PlannedState, $"{request.Algorithm}, {request.CertificateMonths} months, CurrentUser\\My, uploaded as keyCredentials."));
+                steps.Add(new ProvisioningStep("Assign owners", PlannedState, request.Owners.Count == 0 ? "No additional owners." : string.Join(", ", request.Owners)));
+                steps.Add(new ProvisioningStep("Grant Graph permissions", PlannedState,
                     $"{string.Join(", ", GraphPermissionManifest.ProvisionedNames)} with admin consent (app roles resolved against the tenant's Graph service principal)."));
-                steps.Add(new ProvisioningStep("Validate authentication", "planned", "Acquire a token and read the organization object."));
+                steps.Add(new ProvisioningStep("Validate authentication", PlannedState, "Acquire a token and read the organization object."));
 
                 await SafeAuditAsync(request.Operator, "AuthProvisioningDryRun", request.TenantId,
                     $"Mode={request.Mode}; Algorithm={request.Algorithm}; Months={request.CertificateMonths}", cancellationToken)

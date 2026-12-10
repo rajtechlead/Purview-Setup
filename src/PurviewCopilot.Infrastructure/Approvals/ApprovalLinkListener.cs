@@ -23,7 +23,6 @@ public sealed class ApprovalLinkListener : IDisposable
 {
     private readonly HttpListener _listener = new();
     private readonly Func<ApprovalLinkRequest, Task<string>> _handle;
-    private Task? _loop;
     private bool _disposed;
 
     public ApprovalLinkListener(Uri baseUrl, Func<ApprovalLinkRequest, Task<string>> handle)
@@ -52,7 +51,7 @@ public sealed class ApprovalLinkListener : IDisposable
             _listener.Start();
             IsRunning = true;
             LastError = null;
-            _loop = Task.Run(AcceptLoopAsync);
+            _ = Task.Run(AcceptLoopAsync);
         }
         catch (Exception ex) when (ex is HttpListenerException or InvalidOperationException or UnauthorizedAccessException)
         {

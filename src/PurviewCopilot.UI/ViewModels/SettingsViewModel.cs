@@ -306,11 +306,21 @@ public sealed class SettingsViewModel : PageViewModel
         }
     }
 
-    public string ThemeStatus => _themeProblem.Length > 0
-        ? $"The palette did not switch: {_themeProblem}"
-        : Theme == AppTheme.System
-            ? "Follows the Windows app theme. Applied immediately; save settings to keep it."
-            : $"{Theme} theme applied immediately{(_themeDetail.Length > 0 ? $" ({_themeDetail})" : string.Empty)}. Save settings to keep it.";
+    public string ThemeStatus
+    {
+        get
+        {
+            if (_themeProblem.Length > 0) return $"The palette did not switch: {_themeProblem}";
+
+            if (Theme == AppTheme.System)
+            {
+                return "Follows the Windows app theme. Applied immediately; save settings to keep it.";
+            }
+
+            var detail = _themeDetail.Length > 0 ? $" ({_themeDetail})" : string.Empty;
+            return $"{Theme} theme applied immediately{detail}. Save settings to keep it.";
+        }
+    }
 
     public AuthMode WizardAuthMode
     {
@@ -628,7 +638,7 @@ public sealed class SettingsViewModel : PageViewModel
 
             if (result.Succeeded && !string.IsNullOrWhiteSpace(result.TenantId))
             {
-                TenantId = result.TenantId!;
+                TenantId = result.TenantId;
             }
             WizardStatus = result.Succeeded
                 ? "Signed in interactively. Review the read-only Microsoft Graph permissions in step 3, then provision."
@@ -1054,7 +1064,7 @@ public sealed class SettingsViewModel : PageViewModel
         null,
         Cloud);
 
-            private async Task VerifyAuditAsync()
+    private async Task VerifyAuditAsync()
     {
         Busy = true;
         try
