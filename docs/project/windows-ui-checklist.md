@@ -63,3 +63,17 @@ dotnet test tests/PurviewCopilot.UI.SmokeTests -c Release
 Three of the tests cover this page set: a closed drop-down must draw its value, the theme switch must
 repaint a themed border and the window background brush, and the Assessment demo switch must run the
 sample tenant.
+
+## 6. Pages changed in December
+
+The code-quality pass changed three pages. Look at each one once.
+
+1. **About**: the company name reads `Belle-Raja Corp` and the line under it reads
+   `Identity, Cloud and Managed IT Services`.
+2. **Approvers**: the role drop-down lists `Viewer`, `Analyst`, `Designer`, `Operator`, `Approver`,
+   `Auditor` and `ApplicationAdministrator`. The closed box shows a role, not an empty box.
+3. **Deployment**: the buttons **Build plan**, **Simulate**, **Submit for approval** and
+   **Export decision pack** are present, and none is greyed out before a plan exists unless the page
+   text says why.
+
+These three reads catch a broken static binding or a missing command. Record the text you see.

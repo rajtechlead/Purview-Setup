@@ -47,6 +47,20 @@ Complete.
 - **Appearance and identity** — Light/Dark/System theme applied live from one palette in `Styles/Theme.xaml`, including tooltip and hyperlink chrome; the supplied square-flat icon is the application/desktop icon and the dashboard header mark, and the About page carries the Belle-Raja Corp lion with "Identity, Cloud and Managed IT Services".
 - **Per-module lifecycle** — complete: discovery rules, assessment, recommendations, module-tagged deployment operations, module-scoped validation, reporting, rollback traversal and module-tagged drift signals. The depth of DSPM/Defender evidence is tracked separately under DSC-08/DSC-11.
 
+### Phase 1.4 — Code quality pass
+
+Complete for the owner's analysis export. `pur.csv` holds 120 findings. The MSP feature is removed,
+and every rule except one is closed in code: S8949 (30 cancellation-token bugs), S3218, S6444 and
+SYSLIB1045, S8969, S1192, S3358, S6580, S4487, S3878, S1075, S2325 and CA1822, S107 (8 long
+parameter lists), CA1861, S3776 (4 complex methods), S2365 and S1643. S3267 stays open by recorded
+choice. The list and the reason for each open row are in
+[sonar findings](project/sonar-findings-dec2026.md).
+
+Still open for the owner: the Windows checks — sign-in (`IDN-01`), theme switch, drop-down values,
+demo/live switch, and the About, Approvers and Deployment pages changed in this pass. The exact
+texts are in [the Windows UI checklist](project/windows-ui-checklist.md).
+
+
 ## Phase 2 — Remaining engineering
 
 Ordered by risk to a commercial claim.
