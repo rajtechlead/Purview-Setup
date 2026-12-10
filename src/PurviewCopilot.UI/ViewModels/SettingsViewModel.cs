@@ -118,6 +118,7 @@ public sealed class SettingsViewModel : PageViewModel
     private string _disclaimerStatus = "The disclaimer has not been acknowledged.";
     private AppTheme _theme = AppTheme.System;
     private string _themeProblem = string.Empty;
+    private string _themeDetail = string.Empty;
     private readonly ProvisioningWizard _wizard = new();
     private AuthMode _wizardAuthMode = AuthMode.Certificate;
     private string _wizardAdministratorStatus = "No administrator sign-in in this session.";
@@ -329,6 +330,7 @@ public sealed class SettingsViewModel : PageViewModel
 
             var applied = _themeController.Apply(value);
             _themeProblem = applied.Problem ?? string.Empty;
+            _themeDetail = applied.Detail ?? string.Empty;
             if (!applied.Applied)
             {
                 Status = $"The theme was not applied: {_themeProblem}";
@@ -342,7 +344,7 @@ public sealed class SettingsViewModel : PageViewModel
         ? $"The palette did not switch: {_themeProblem}"
         : Theme == AppTheme.System
             ? "Follows the Windows app theme. Applied immediately; save settings to keep it."
-            : $"{Theme} theme applied immediately. Save settings to keep it.";
+            : $"{Theme} theme applied immediately{(_themeDetail.Length > 0 ? $" ({_themeDetail})" : string.Empty)}. Save settings to keep it.";
 
     public AuthMode WizardAuthMode
     {

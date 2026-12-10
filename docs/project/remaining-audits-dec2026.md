@@ -80,7 +80,8 @@ on 9 December 2026.
 pinned exactly and `DependencyScanTests` fails the build on an advisory or a floating version.
 
 **Runtime packages, all pinned:** `Azure.Identity` 1.13.1, `Azure.Identity.Broker` 1.2.0 (added for the
-Windows broker sign-in in `IDN-01`; used only on Windows), `Microsoft.Data.Sqlite.Core` 10.0.15,
+Windows broker sign-in in `IDN-01`; used only on Windows), `Microsoft.Data.Sqlite.Core` 10.0.15, `Microsoft.Bcl.Cryptography` 10.0.16 (pinned direct after
+CVE-2026-128145 / GHSA-jhxf-6qff-p2jg, published 2026-12-08, affected 10.0.0 to 10.0.15),
 `SQLite3MC.PCLRaw.bundle` 2.7.1, `Microsoft.Graph` 6.12.0, `Microsoft.EntityFrameworkCore`,
 `Microsoft.EntityFrameworkCore.Sqlite.Core`, `Microsoft.EntityFrameworkCore.SqlServer`,
 `Microsoft.AspNetCore.Authentication.JwtBearer`, `Microsoft.Extensions.Hosting.WindowsServices`.

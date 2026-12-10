@@ -18,7 +18,7 @@ public static class ThemeManager
         public ThemeSwitchResult Apply(AppTheme theme)
         {
             var result = ThemeManager.Apply(theme);
-            return new ThemeSwitchResult(result.Applied, result.Problem);
+            return new ThemeSwitchResult(result.Applied, result.Problem, result.Detail);
         }
     }
 
@@ -27,7 +27,7 @@ public static class ThemeManager
     /// what stopped the palette, in words an operator can act on. Switching the theme never throws,
     /// because it runs during start-up where an exception would close the app.
     /// </summary>
-    public sealed record ThemeApplyResult(bool Applied, string? Problem)
+    public sealed record ThemeApplyResult(bool Applied, string? Problem, string? Detail = null)
     {
         public static ThemeApplyResult Ok { get; } = new(true, null);
     }
@@ -74,8 +74,8 @@ public static class ThemeManager
         var application = System.Windows.Application.Current;
         if (application is null)
         {
-            Current = theme;
-            return ThemeApplyResult.Ok;
+            // Silent success here is what makes a dead theme switch look applied, so say it instead.
+            return new ThemeApplyResult(false, "the application is not running, so the palette could not be applied.");
         }
 
         var prefix = theme == AppTheme.Light ? "Light" : string.Empty;
@@ -123,7 +123,15 @@ public static class ThemeManager
         }
 
         Current = theme;
-        return ThemeApplyResult.Ok;
+
+        // Read the palette back from the dictionary the views look up, so the page can show what the
+        // application now holds. A colour that is still the old one means a second copy of the theme
+        // dictionary is in play; the right colour with no repaint means a rendering problem.
+        var applied = Find(application.Resources, "BgBrush") is SolidColorBrush brush
+            ? $"#{brush.Color.R:X2}{brush.Color.G:X2}{brush.Color.B:X2}"
+            : "unknown";
+
+        return new ThemeApplyResult(true, null, $"window background {applied}");
     }
 
     /// <summary>The palette lives in the theme dictionary, which the app merges rather than copies.</summary>

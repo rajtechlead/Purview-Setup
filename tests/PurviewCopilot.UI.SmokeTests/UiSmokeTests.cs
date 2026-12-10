@@ -949,6 +949,73 @@ public class UiSmokeTests
         });
     }
 
+    private sealed record Named(string Name);
+
+    /// <summary>The text the closed ComboBox draws, read from the template's own presenter.</summary>
+    private static string ClosedBoxText(ComboBox combo) =>
+        combo.Template?.FindName("ContentSite", combo) is ContentPresenter site
+            ? string.Join(" ", Texts(site)).Trim()
+            : string.Empty;
+
+    /// <summary>
+    /// The owner reported every drop-down keeping a blank closed box after a value was picked: the list
+    /// showed the value, the closed box drew nothing. This renders the real theme style and reads the
+    /// closed box, so a blank box fails here with the drawn text in the message.
+    /// </summary>
+    [WindowsUiFact]
+    public void AChosenComboBoxValueIsPaintedInTheClosedBox()
+    {
+        _ui.Run(() =>
+        {
+            var plain = new ComboBox { Width = 200, ItemsSource = new[] { "Alpha", "Beta" }, SelectedItem = "Beta" };
+            Render(plain);
+            PumpUntilRendered(plain, () => ClosedBoxText(plain) == "Beta",
+                $"The closed box shows '{ClosedBoxText(plain)}' instead of the chosen value.");
+
+            // DisplayMemberPath is the case ItemTemplateSelector carries into the closed box.
+            var named = new ComboBox
+            {
+                Width = 200,
+                DisplayMemberPath = "Name",
+                ItemsSource = new[] { new Named("First"), new Named("Second") },
+                SelectedIndex = 1
+            };
+            Render(named);
+            PumpUntilRendered(named, () => ClosedBoxText(named) == "Second",
+                $"The DisplayMemberPath closed box shows '{ClosedBoxText(named)}' instead of the chosen value.");
+        });
+    }
+
+    /// <summary>
+    /// The owner reported a theme switch that said it was applied and changed nothing. A themed border
+    /// follows the palette, so a swap must repaint it, and the result must state which background the
+    /// theme dictionary now holds; that tells a missed repaint apart from a switch that never landed.
+    /// </summary>
+    [WindowsUiFact]
+    public void SwitchingTheThemeRepaintsAThemedElement()
+    {
+        _ui.Run(() =>
+        {
+            var border = new Border { Width = 100, Height = 40 };
+            border.SetResourceReference(Border.BackgroundProperty, "BgBrush");
+            Render(border);
+
+            var before = (border.Background as SolidColorBrush)?.Color;
+            try
+            {
+                var result = ThemeManager.Apply(AppTheme.Light);
+                Assert.True(result.Applied, result.Problem);
+                PumpUntilRendered(border, () => (border.Background as SolidColorBrush)?.Color != before,
+                    $"The themed border kept its colour after the switch (before {before}, {result.Detail}).");
+                Assert.Contains("window background", result.Detail ?? string.Empty);
+            }
+            finally
+            {
+                ThemeManager.Apply(AppTheme.Dark);
+            }
+        });
+    }
+
     [WindowsUiFact]
     public void SettingsPageRendersAndSavesTheCurrentSettings()
     {

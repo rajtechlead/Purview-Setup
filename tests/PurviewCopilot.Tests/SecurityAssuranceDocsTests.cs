@@ -29,7 +29,7 @@ internal static class RepositoryFacts
             .ToList();
 
     public static string CountWord(int count) =>
-        new[] { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten" }[count];
+        new[] { "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven" }[count];
 
     private static string FindRoot()
     {

@@ -204,7 +204,10 @@
          the theme's light ink landed on a light box and the chosen value disappeared. This template
          draws the frame, the selected value and the arrow from theme brushes, and keeps the popup
          on the themed surface. ContentSite carries ItemTemplateSelector because that is how
-         DisplayMemberPath reaches the closed box; without it the box stays empty. -->
+         DisplayMemberPath reaches the closed box; without it the box stays empty. The presenter
+         takes the ink from the ComboBox by inheritance, exactly as the drop-down rows do: a
+         TextElement.Foreground TemplateBinding here was the one difference from the rows that show
+         their text. -->
     <Style TargetType="ComboBox">
         <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
@@ -229,7 +232,6 @@
                                                   ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                                   ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
                                                   ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
-                                                  TextElement.Foreground="{TemplateBinding Foreground}"
                                                   IsHitTestVisible="False" />
                                 <Path Grid.Column="1" Data="M0,0 L4,4 L8,0" Stroke="{TemplateBinding Foreground}"
                                       StrokeThickness="1.4" Margin="0,0,10,0" VerticalAlignment="Center" />
