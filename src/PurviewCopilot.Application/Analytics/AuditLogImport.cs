@@ -25,15 +25,20 @@ public sealed record AuditEventFilter(
     public string Describe()
     {
         var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(Text)) parts.Add($"text \"{Text}\"");
-        if (!string.IsNullOrWhiteSpace(User)) parts.Add($"user {User}");
-        if (!string.IsNullOrWhiteSpace(Operation)) parts.Add($"operation {Operation}");
-        if (!string.IsNullOrWhiteSpace(Workload)) parts.Add($"workload {Workload}");
+        AddText(parts, Text, value => $"text \"{value}\"");
+        AddText(parts, User, value => $"user {value}");
+        AddText(parts, Operation, value => $"operation {value}");
+        AddText(parts, Workload, value => $"workload {value}");
         if (From is not null) parts.Add($"from {From:u}");
         if (To is not null) parts.Add($"to {To:u}");
         if (AfterHoursOnly) parts.Add("after hours");
         if (SensitiveOnly) parts.Add("sensitive operations");
         return parts.Count == 0 ? "No filter" : string.Join(" · ", parts);
+
+        static void AddText(List<string> parts, string value, Func<string, string> describe)
+        {
+            if (!string.IsNullOrWhiteSpace(value)) parts.Add(describe(value));
+        }
     }
 
     public IReadOnlyList<AuditEvent> Apply(IEnumerable<AuditEvent> events)
@@ -42,22 +47,34 @@ public sealed record AuditEventFilter(
         return events.Where(Matches).ToList();
     }
 
-    public bool Matches(AuditEvent auditEvent)
+    public bool Matches(AuditEvent auditEvent) =>
+        WithinWindow(auditEvent) &&
+        WithinFlags(auditEvent) &&
+        WithinFields(auditEvent) &&
+        WithinText(auditEvent);
+
+    private bool WithinWindow(AuditEvent auditEvent) =>
+        (From is null || auditEvent.At >= From.Value) &&
+        (To is null || auditEvent.At <= To.Value);
+
+    private bool WithinFlags(AuditEvent auditEvent) =>
+        (!AfterHoursOnly || AuditLogInsights.IsAfterHoursEvent(auditEvent)) &&
+        (!SensitiveOnly || AuditLogInsights.IsSensitiveOperation(auditEvent.Operation));
+
+    private bool WithinFields(AuditEvent auditEvent) =>
+        Contains(auditEvent.User, User) &&
+        Contains(auditEvent.Operation, Operation) &&
+        Contains(auditEvent.Workload, Workload);
+
+    private bool WithinText(AuditEvent auditEvent)
     {
-        if (From is not null && auditEvent.At < From.Value) return false;
-        if (To is not null && auditEvent.At > To.Value) return false;
-        if (AfterHoursOnly && !AuditLogInsights.IsAfterHoursEvent(auditEvent)) return false;
-        if (SensitiveOnly && !AuditLogInsights.IsSensitiveOperation(auditEvent.Operation)) return false;
-        if (!Contains(auditEvent.User, User)) return false;
-        if (!Contains(auditEvent.Operation, Operation)) return false;
-        if (!Contains(auditEvent.Workload, Workload)) return false;
         if (string.IsNullOrWhiteSpace(Text)) return true;
 
-        return new[]
-        {
-            auditEvent.User, auditEvent.Operation, auditEvent.Workload,
-            auditEvent.ClientIp, auditEvent.UserAgent, auditEvent.ObjectId
-        }.Any(value => value.Contains(Text, StringComparison.OrdinalIgnoreCase));
+        return HasText(auditEvent.User) || HasText(auditEvent.Operation) ||
+               HasText(auditEvent.Workload) || HasText(auditEvent.ClientIp) ||
+               HasText(auditEvent.UserAgent) || HasText(auditEvent.ObjectId);
+
+        bool HasText(string value) => value.Contains(Text, StringComparison.OrdinalIgnoreCase);
     }
 
     public static AuditEventFilter ForDrillDown(AuditInsightFinding finding) =>
