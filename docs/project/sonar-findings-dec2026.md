@@ -33,7 +33,7 @@ commit, so this page groups rows by rule and file, not by line.
 
 | Rule | Rows | Note |
 | --- | --- | --- |
-| CA1826, CA1861 (rest) | Tests and one mock | Style hints in test fixtures. No rule row is left open in the product code. |
+| CA1826, CA1861 (rest) | Tests and one mock | The open rows: CA1826 and the remaining CA1861 hints, both in test code. |
 
 ## How to re-check
 
