@@ -40,6 +40,64 @@ public sealed class AuthenticationProvisioningService
         _audit = audit;
         _clock = clock;
     }
+    /// <summary>Dry run: every step is planned, and nothing is written to the tenant.</summary>
+    private async Task<ProvisioningResult> PlanOnlyAsync(
+        ProvisioningRequest request,
+        CancellationToken cancellationToken)
+    {
+        await SafeAuditAsync(request.Operator, "AuthProvisioningDryRun", request.TenantId,
+            $"Mode={request.Mode}; Algorithm={request.Algorithm}; Months={request.CertificateMonths}", cancellationToken)
+            .ConfigureAwait(false);
+
+        return new ProvisioningResult(
+            true,
+            "Dry run complete. No tenant change was made.",
+            null, null, null, null, null,
+            BuildRollbackScript(request, "<application-object-id>", "<service-principal-id>", "<thumbprint>"),
+            PlannedSteps(request));
+    }
+
+    /// <summary>The planned step list a dry run shows.</summary>
+    private static List<ProvisioningStep> PlannedSteps(ProvisioningRequest request) =>
+    [
+        new ProvisioningStep("Validate request", PlannedState, "Validity and environment checks passed."),
+        new ProvisioningStep("Create application", PlannedState, $"Display name '{request.DisplayName}', single tenant."),
+        new ProvisioningStep("Create service principal", PlannedState, "Enterprise application and service principal."),
+        request.Mode == AuthMode.ClientSecret
+            ? new ProvisioningStep("Create client secret", PlannedState, $"{request.SecretMonths}-month secret; lab only; DPAPI at rest.")
+            : new ProvisioningStep("Create certificate", PlannedState, $"{request.Algorithm}, {request.CertificateMonths} months, CurrentUser\\My, uploaded as keyCredentials."),
+        new ProvisioningStep("Assign owners", PlannedState,
+            request.Owners.Count == 0 ? "No additional owners." : string.Join(", ", request.Owners)),
+        new ProvisioningStep("Grant Graph permissions", PlannedState,
+            $"{string.Join(", ", GraphPermissionManifest.ProvisionedNames)} with admin consent (app roles resolved against the tenant's Graph service principal)."),
+        new ProvisioningStep("Validate authentication", PlannedState, "Acquire a token and read the organization object.")
+    ];
+
+    /// <summary>
+    /// Creating an app registration, credential and consent writes to the tenant. A live run must
+    /// pass the same disclaimer gate as a deployment phase; a dry run writes nothing.
+    /// </summary>
+    private void EnsureProductionUseAllowed(
+        ProvisioningRequest request,
+        ProvisioningAuthorization? authorization,
+        ProductionConfirmation? attemptConfirmation)
+    {
+        if (request.DryRun) return;
+
+        var productionUse = DisclaimerPolicy.Evaluate(
+            authorization?.Disclaimer,
+            authorization?.Environment ?? TenantEnvironment.Unknown,
+            attemptConfirmation?.IsConfirmed ?? false,
+            request.Operator,
+            _clock.UtcNow);
+
+        if (!productionUse.Allowed)
+        {
+            throw new InvalidOperationException(
+                $"The safety gate blocked authentication provisioning. {productionUse.Summary}");
+        }
+    }
+
 
     public async Task<ProvisioningResult> ProvisionAsync(
         ProvisioningRequest request,
@@ -60,49 +118,9 @@ public sealed class AuthenticationProvisioningService
         {
             Validate(request);
 
-            // Creating an app registration, credential and consent writes to the tenant. Dry run is
-            // read-only, but every live provisioning run must pass the same disclaimer gate as a
-            // deployment phase.
-            if (!request.DryRun)
-            {
-                var productionUse = DisclaimerPolicy.Evaluate(
-                    authorization?.Disclaimer,
-                    authorization?.Environment ?? TenantEnvironment.Unknown,
-                    attemptConfirmation?.IsConfirmed ?? false,
-                    request.Operator,
-                    _clock.UtcNow);
+            EnsureProductionUseAllowed(request, authorization, attemptConfirmation);
 
-                if (!productionUse.Allowed)
-                {
-                    throw new InvalidOperationException(
-                        $"The safety gate blocked authentication provisioning. {productionUse.Summary}");
-                }
-            }
-
-            if (request.DryRun)
-            {
-                steps.Add(new ProvisioningStep("Validate request", PlannedState, "Validity and environment checks passed."));
-                steps.Add(new ProvisioningStep("Create application", PlannedState, $"Display name '{request.DisplayName}', single tenant."));
-                steps.Add(new ProvisioningStep("Create service principal", PlannedState, "Enterprise application and service principal."));
-                steps.Add(request.Mode == AuthMode.ClientSecret
-                    ? new ProvisioningStep("Create client secret", PlannedState, $"{request.SecretMonths}-month secret; lab only; DPAPI at rest.")
-                    : new ProvisioningStep("Create certificate", PlannedState, $"{request.Algorithm}, {request.CertificateMonths} months, CurrentUser\\My, uploaded as keyCredentials."));
-                steps.Add(new ProvisioningStep("Assign owners", PlannedState, request.Owners.Count == 0 ? "No additional owners." : string.Join(", ", request.Owners)));
-                steps.Add(new ProvisioningStep("Grant Graph permissions", PlannedState,
-                    $"{string.Join(", ", GraphPermissionManifest.ProvisionedNames)} with admin consent (app roles resolved against the tenant's Graph service principal)."));
-                steps.Add(new ProvisioningStep("Validate authentication", PlannedState, "Acquire a token and read the organization object."));
-
-                await SafeAuditAsync(request.Operator, "AuthProvisioningDryRun", request.TenantId,
-                    $"Mode={request.Mode}; Algorithm={request.Algorithm}; Months={request.CertificateMonths}", cancellationToken)
-                    .ConfigureAwait(false);
-
-                return new ProvisioningResult(
-                    true,
-                    "Dry run complete. No tenant change was made.",
-                    null, null, null, null, null,
-                    BuildRollbackScript(request, "<application-object-id>", "<service-principal-id>", "<thumbprint>"),
-                    steps);
-            }
+            if (request.DryRun) return await PlanOnlyAsync(request, cancellationToken).ConfigureAwait(false);
 
             var application = await _gateway.CreateApplicationAsync(request.DisplayName, request.BootstrapAuth, cancellationToken)
                 .ConfigureAwait(false);
