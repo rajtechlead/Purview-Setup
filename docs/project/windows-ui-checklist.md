@@ -72,8 +72,10 @@ The code-quality pass changed three pages. Look at each one once.
    `Identity, Cloud and Managed IT Services`.
 2. **Approvers**: the role drop-down lists `Viewer`, `Analyst`, `Designer`, `Operator`, `Approver`,
    `Auditor` and `ApplicationAdministrator`. The closed box shows a role, not an empty box.
-3. **Deployment**: the buttons **Build plan**, **Simulate**, **Submit for approval** and
-   **Export decision pack** are present, and none is greyed out before a plan exists unless the page
-   text says why.
+3. **Deployment**: open it with no plan yet. The buttons **Simulate**, **Submit for approval**,
+   **Export package**, **Export script**, **Export rollback**, **Apply** and **Export decision pack**
+   are greyed out, because each one needs a plan. **Build plan** is enabled when the selected mode
+   allows a plan. **Import package**, **Export objects** and **Save IaC templates** are enabled.
+   Build a plan, then check that the greyed-out buttons become enabled.
 
 These three reads catch a broken static binding or a missing command. Record the text you see.
