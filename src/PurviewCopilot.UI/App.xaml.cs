@@ -54,7 +54,8 @@ public partial class App : System.Windows.Application
                 // Entra sign-in, the desktop runs with no shared session and keeps its local store.
                 new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock, navigation),
                 new DeploymentViewModel(services.Workspace, services.Store, services.Clock, services.Registry,
-                    new DeploymentViewModel.DeploymentServices(services.PhasedDeployment, services.LiveExecutor, services.ObjectBackups, services.Verifier),
+                    new DeploymentViewModel.DeploymentServices(
+                        services.PhasedDeployment, services.LiveExecutor, services.ObjectBackups, services.Verifier),
                     sharedSession: null, approvers: services.Store),
                 new MonitoringViewModel(services.Workspace, services.Store, services.Store, services.Alerts),
                 new AuditInsightsViewModel(new Application.Analytics.AuditInsightsWorkspace(services.Store, services.Clock)),

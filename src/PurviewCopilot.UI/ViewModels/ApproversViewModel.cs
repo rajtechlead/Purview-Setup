@@ -484,7 +484,9 @@ public sealed class ApproversViewModel : PageViewModel
                 var plan = await _plans.GetAsync(reply.PlanId.Value).ConfigureAwait(true);
                 if (plan is null) { ignored++; continue; }
 
-                var result = await _workflow.DecideFromLinkAsync(plan, ChangePlanHasher.Compute(plan), reply.Token, reply.Decision, new Application.Approvals.DecisionNote("reply", reply.Comment), message.FromAddress).ConfigureAwait(true);
+                var result = await _workflow.DecideFromLinkAsync(
+                    plan, ChangePlanHasher.Compute(plan), reply.Token, reply.Decision,
+                    new DecisionNote("reply", reply.Comment), message.FromAddress).ConfigureAwait(true);
 
                 if (result.Succeeded) recorded++;
                 else ignored++;
@@ -552,7 +554,9 @@ public sealed class ApproversViewModel : PageViewModel
             return $"Plan {planId} is not in this workstation's store.";
         }
 
-        var result = await _workflow.DecideFromLinkAsync(plan, ChangePlanHasher.Compute(plan), request.DecisionToken, request.Decision, new Application.Approvals.DecisionNote("link", string.Empty), "approval link").ConfigureAwait(false);
+        var result = await _workflow.DecideFromLinkAsync(
+            plan, ChangePlanHasher.Compute(plan), request.DecisionToken, request.Decision,
+            new DecisionNote("link", string.Empty), "approval link").ConfigureAwait(false);
 
         await ReloadAsync().ConfigureAwait(false);
         return result.Message;

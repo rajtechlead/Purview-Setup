@@ -27,7 +27,7 @@ namespace PurviewCopilot.UI;
 public sealed class AppServices
 {
     /// <summary>Every service the shell wires at start-up, so the constructor stays short.</summary>
-    public sealed record Dependencies(
+    private sealed record Dependencies(
         GovernanceWorkspace Workspace,
         SqliteStore Store,
         ICertificateService Certificates,

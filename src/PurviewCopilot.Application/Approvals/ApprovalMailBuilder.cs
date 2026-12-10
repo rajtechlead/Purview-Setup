@@ -107,14 +107,7 @@ public static class ApprovalMailBuilder
 
     private static string TextBody(MailParts mail)
     {
-        var plan = mail.Plan;
-        var planHash = mail.PlanHash;
-        var recipient = mail.Recipient;
-        var organisation = mail.Organisation;
-        var approve = mail.ApproveUrl;
-        var deny = mail.DenyUrl;
-        var changes = mail.ChangesUrl;
-        var approval = mail.Approval;
+        var (plan, planHash, recipient, organisation, approve, deny, changes, approval) = mail;
 
         var text = new StringBuilder();
         text.AppendLine($"Hello {recipient.DisplayName},");
@@ -163,14 +156,7 @@ public static class ApprovalMailBuilder
 
     private static string HtmlBody(MailParts mail)
     {
-        var plan = mail.Plan;
-        var planHash = mail.PlanHash;
-        var recipient = mail.Recipient;
-        var organisation = mail.Organisation;
-        var approve = mail.ApproveUrl;
-        var deny = mail.DenyUrl;
-        var changes = mail.ChangesUrl;
-        var approval = mail.Approval;
+        var (plan, planHash, recipient, organisation, approve, deny, changes, approval) = mail;
 
         var operations = new StringBuilder();
         foreach (var operation in plan.Operations.Take(15))

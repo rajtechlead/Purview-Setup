@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Windows.Input;
 using Microsoft.Win32;
@@ -75,6 +76,8 @@ public sealed class DeploymentViewModel : PageViewModel
     private string _approvalState = "No approval request.";
     private bool _busy;
     private bool _refreshing;
+    private const string ScriptFilter = "PowerShell script (*.ps1)|*.ps1";
+
     private CancellationTokenSource? _planBuild;
     private readonly CancellationTokenSource _pageLifetime = new();
     private bool _brownfieldVisible;
@@ -113,6 +116,32 @@ public sealed class DeploymentViewModel : PageViewModel
     }
 
     /// <summary>Command wiring kept out of the constructor so each list reads on its own.</summary>
+    [MemberNotNull(
+        nameof(PreparePhaseCommand),
+        nameof(ApprovePhaseCommand),
+        nameof(ExecutePhaseCommand),
+        nameof(RollbackPhaseCommand),
+        nameof(BackupObjectsCommand),
+        nameof(BuildPlanCommand),
+        nameof(SimulateCommand),
+        nameof(SubmitCommand),
+        nameof(ApproveCommand),
+        nameof(RejectCommand),
+        nameof(RequestChangesCommand),
+        nameof(ExportPackageCommand),
+        nameof(ExportScriptCommand),
+        nameof(ExportRollbackCommand),
+        nameof(ImportPackageCommand),
+        nameof(ExportObjectsCommand),
+        nameof(SaveIaCTemplatesCommand),
+        nameof(ApplyCommand),
+        nameof(ExportDecisionPackCommand),
+        nameof(PublishSharedPlanCommand),
+        nameof(StartSharedApprovalCommand),
+        nameof(LoadSharedApprovalCommand),
+        nameof(ApproveSharedCommand),
+        nameof(RejectSharedCommand),
+        nameof(RequestSharedChangesCommand))]
     private void WireCommands()
     {
         BackupObjectsCommand = new AsyncRelayCommand(BackupObjectsAsync, () => !Busy && Plan is not null);
@@ -129,8 +158,12 @@ public sealed class DeploymentViewModel : PageViewModel
         RejectCommand = new AsyncRelayCommand(() => DecideAsync(ApprovalDecision.Reject), () => !Busy && Approval is not null);
         RequestChangesCommand = new AsyncRelayCommand(() => DecideAsync(ApprovalDecision.RequestChanges), () => !Busy && Approval is not null);
         ExportPackageCommand = new AsyncRelayCommand(ExportPackageAsync, () => !Busy && Plan is not null);
-        ExportScriptCommand = new AsyncRelayCommand(() => ExportTextAsync("PowerShell script (*.ps1)|*.ps1", ".ps1", _workspace.GeneratePlanScript), () => !Busy && Plan is not null);
-        ExportRollbackCommand = new AsyncRelayCommand(() => ExportTextAsync("PowerShell script (*.ps1)|*.ps1", ".ps1", _workspace.GenerateRollbackScript), () => !Busy && Plan is not null);
+        ExportScriptCommand = new AsyncRelayCommand(
+            () => ExportTextAsync(ScriptFilter, ".ps1", _workspace.GeneratePlanScript),
+            () => !Busy && Plan is not null);
+        ExportRollbackCommand = new AsyncRelayCommand(
+            () => ExportTextAsync(ScriptFilter, ".ps1", _workspace.GenerateRollbackScript),
+            () => !Busy && Plan is not null);
         ImportPackageCommand = new AsyncRelayCommand(ImportPackageAsync, () => !Busy);
         ExportObjectsCommand = new AsyncRelayCommand(ExportObjectsAsync);
         SaveIaCTemplatesCommand = new AsyncRelayCommand(SaveInfrastructureTemplatesAsync);

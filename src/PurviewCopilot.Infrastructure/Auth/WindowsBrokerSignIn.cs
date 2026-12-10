@@ -12,7 +12,7 @@ namespace PurviewCopilot.Infrastructure.Auth;
 internal static class WindowsBrokerSignIn
 {
     // MSAL requires a loopback redirect for a public client; the broker uses its own window.
-    private static readonly Uri LoopbackRedirect = new UriBuilder(Uri.UriSchemeHttp, "localhost").Uri;
+    private static readonly Uri LoopbackRedirect = new("http://localhost");
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();

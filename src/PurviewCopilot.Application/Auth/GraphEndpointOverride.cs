@@ -8,12 +8,8 @@ namespace PurviewCopilot.Application.Auth;
 /// </summary>
 public static class GraphEndpointOverride
 {
-    private const string LoopbackHost = "127.0.0.1";
-    private const int DefaultPort = 5005;
-
     /// <summary>The loopback mock origin used when the caller gives no URL.</summary>
-    public static string DefaultUrl { get; } =
-        new UriBuilder(Uri.UriSchemeHttp, LoopbackHost, DefaultPort).Uri.ToString().TrimEnd('/');
+    public const string DefaultUrl = "http://127.0.0.1:5005";
 
     private static readonly AsyncLocal<Uri?> Current = new();
 
