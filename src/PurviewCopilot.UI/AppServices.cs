@@ -26,73 +26,28 @@ namespace PurviewCopilot.UI;
 /// </summary>
 public sealed class AppServices
 {
-    /// <summary>Every service the shell wires at start-up, so the constructor stays short.</summary>
-    private sealed record Dependencies(
-        GovernanceWorkspace Workspace,
-        SqliteStore Store,
-        ICertificateService Certificates,
-        CopilotService Copilot,
-        IAiUsageStore Usage,
-        ConnectionVerifier Verifier,
-        AuthenticationProvisioningService AuthProvisioning,
-        AiProviderConnectionTester ProviderTester,
-        IAdministratorSignIn AdministratorSignIn,
-        ModuleRegistry Registry,
-        PhasedDeploymentService PhasedDeployment,
-        ILiveDeploymentExecutor LiveExecutor,
-        ObjectBackupService ObjectBackups,
-        Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory,
-        AlertNotifier Alerts,
-        ITenantUserDirectory TenantUserDirectory,
-        IApprovalMailer ApprovalMailer,
-        IApprovalInbox ApprovalInbox,
-        ApproverWorkflow Approvers,
-        IClock Clock);
-
-    private AppServices(Dependencies services)
-    {
-        Workspace = services.Workspace;
-        Store = services.Store;
-        Certificates = services.Certificates;
-        Copilot = services.Copilot;
-        Usage = services.Usage;
-        Verifier = services.Verifier;
-        AuthProvisioning = services.AuthProvisioning;
-        ProviderTester = services.ProviderTester;
-        AdministratorSignIn = services.AdministratorSignIn;
-        Registry = services.Registry;
-        PhasedDeployment = services.PhasedDeployment;
-        LiveExecutor = services.LiveExecutor;
-        ObjectBackups = services.ObjectBackups;
-        KeyVaultFactory = services.KeyVaultFactory;
-        Alerts = services.Alerts;
-        TenantUserDirectory = services.TenantUserDirectory;
-        ApprovalMailer = services.ApprovalMailer;
-        ApprovalInbox = services.ApprovalInbox;
-        Approvers = services.Approvers;
-        Clock = services.Clock;
-    }
-
-    public GovernanceWorkspace Workspace { get; }
-    public SqliteStore Store { get; }
-    public ICertificateService Certificates { get; }
-    public CopilotService Copilot { get; }
-    public IAiUsageStore Usage { get; }
-    public ConnectionVerifier Verifier { get; }
-    public AuthenticationProvisioningService AuthProvisioning { get; }
-    public AiProviderConnectionTester ProviderTester { get; }
-    public IAdministratorSignIn AdministratorSignIn { get; }
-    public ModuleRegistry Registry { get; }
-    public PhasedDeploymentService PhasedDeployment { get; }
-    public ILiveDeploymentExecutor LiveExecutor { get; }
-    public ObjectBackupService ObjectBackups { get; }
-    public Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory { get; }
-    public AlertNotifier Alerts { get; }
-    public ITenantUserDirectory TenantUserDirectory { get; }
-    public IApprovalMailer ApprovalMailer { get; }
-    public IApprovalInbox ApprovalInbox { get; }
-    public ApproverWorkflow Approvers { get; }
-    public IClock Clock { get; }
+    // Set once at start-up by Create. There is no constructor with a long argument list: the
+    // composition root fills each property in one initialiser.
+    public required GovernanceWorkspace Workspace { get; init; }
+    public required SqliteStore Store { get; init; }
+    public required ICertificateService Certificates { get; init; }
+    public required CopilotService Copilot { get; init; }
+    public required IAiUsageStore Usage { get; init; }
+    public required ConnectionVerifier Verifier { get; init; }
+    public required AuthenticationProvisioningService AuthProvisioning { get; init; }
+    public required AiProviderConnectionTester ProviderTester { get; init; }
+    public required IAdministratorSignIn AdministratorSignIn { get; init; }
+    public required ModuleRegistry Registry { get; init; }
+    public required PhasedDeploymentService PhasedDeployment { get; init; }
+    public required ILiveDeploymentExecutor LiveExecutor { get; init; }
+    public required ObjectBackupService ObjectBackups { get; init; }
+    public required Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory { get; init; }
+    public required AlertNotifier Alerts { get; init; }
+    public required ITenantUserDirectory TenantUserDirectory { get; init; }
+    public required IApprovalMailer ApprovalMailer { get; init; }
+    public required IApprovalInbox ApprovalInbox { get; init; }
+    public required ApproverWorkflow Approvers { get; init; }
+    public required IClock Clock { get; init; }
 
     public static AppServices Create()
     {
@@ -160,10 +115,28 @@ public sealed class AppServices
         var approvalInbox = new GraphApprovalInbox(tokens, http);
         var approvers = new ApproverWorkflow(store, store, clock, store);
 
-        return new AppServices(new Dependencies(
-            workspace, store, certificates, copilot, store, verifier, authProvisioning, providerTester,
-            new EntraInteractiveSignIn(http),
-            registry, phasedDeployment, liveExecutor, objectBackups, keyVault, alerts,
-            tenantUserDirectory, approvalMailer, approvalInbox, approvers, clock));
+        return new AppServices
+        {
+            Workspace = workspace,
+            Store = store,
+            Certificates = certificates,
+            Copilot = copilot,
+            Usage = store,
+            Verifier = verifier,
+            AuthProvisioning = authProvisioning,
+            ProviderTester = providerTester,
+            AdministratorSignIn = new EntraInteractiveSignIn(http),
+            Registry = registry,
+            PhasedDeployment = phasedDeployment,
+            LiveExecutor = liveExecutor,
+            ObjectBackups = objectBackups,
+            KeyVaultFactory = keyVault,
+            Alerts = alerts,
+            TenantUserDirectory = tenantUserDirectory,
+            ApprovalMailer = approvalMailer,
+            ApprovalInbox = approvalInbox,
+            Approvers = approvers,
+            Clock = clock
+        };
     }
 }
