@@ -116,7 +116,7 @@ public sealed class SqliteStore :
     /// values are preserved without re-serialising them. The plaintext backup exists only until the
     /// replace succeeds.
     /// </summary>
-    private static void EncryptExistingDatabase(string databasePath, string key)
+    internal static void EncryptExistingDatabase(string databasePath, string key)
     {
         if (!File.Exists(databasePath) || !IsPlaintextDatabase(databasePath)) return;
 

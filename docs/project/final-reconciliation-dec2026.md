@@ -15,7 +15,7 @@ verified.
 | Evidence index | 199 rows in `04-test-evidence.csv`; every `Tested` row is covered by at least one evidence row. |
 | Open rows | 11 rows carry an open status and all 11 appear in the completion ledger. |
 | Owner exclusions | 5 rows carry `Not-in-scope-by-owner-decision` and are listed as closed, not open. |
-| Local test totals | 663 total: 660 pass, 3 Windows-only DPAPI tests skipped (605 desktop + 55 service). |
+| Local test totals | 665 total: 662 pass, 3 Windows-only DPAPI tests skipped (607 desktop + 55 service). |
 | Windows evidence | Applies to the commit it was produced from. Run 10 covers `35554bb`; later commits change documents only. |
 | Release gates | G1, G2, G3, G8, G9 and G11 pass; G4, G5 and G10 are open; G6 and G7 pass in simulation only; G12 and G13 fail. |
 | Stale claims | The dashboard's last-verified date, a stale "670 pass" figure and the retired `Partial` status were corrected during this work. |
