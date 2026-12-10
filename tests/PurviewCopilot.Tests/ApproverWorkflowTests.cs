@@ -20,6 +20,10 @@ public class ApproverWorkflowTests
     private static readonly string[] CompleteCoverageRoles = { "Risk Officer", "Compliance Officer", "Business Owner" };
     private static readonly ApprovalStage[] OnlyCab = { ApprovalStage.Cab };
     private static readonly ApprovalStage[] SecurityAndCompliance = { ApprovalStage.Security, ApprovalStage.Compliance };
+    private static readonly string[] PlanOperationIds = { "DLM-01", "IPT-03" };
+    private static readonly string[] PlanRisks = { "A mis-scoped policy can block legitimate sharing." };
+    private static readonly string[] PlanValidationSteps = { "Confirm the policy is enabled in both locations." };
+    private static readonly string[] PlanRollbackSteps = { "Disable the policy, then restore the previous state from the backup." };
 
     private const string Tenant = "11111111-1111-1111-1111-111111111111";
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 9, 0, 0, TimeSpan.Zero);
@@ -481,7 +485,7 @@ public class ApproverWorkflowTests
         Tenant,
         DeploymentMode.GuidedDeployment,
         "Enable DLP for Exchange and SharePoint",
-        new[] { "DLM-01", "IPT-03" },
+        PlanOperationIds,
         new[]
         {
             new ChangeOperation("op-1", ModuleKey.DataLossPrevention, OperationAction.Create,
@@ -497,9 +501,9 @@ public class ApproverWorkflowTests
             SecurityImpact: "Improves confidentiality.",
             ComplianceImpact: "Supports the data-protection control.",
             LicensingImpact: "Uses the existing E5 licence.",
-            Risks: new[] { "A mis-scoped policy can block legitimate sharing." },
-            ValidationSteps: new[] { "Confirm the policy is enabled in both locations." },
-            RollbackSteps: new[] { "Disable the policy, then restore the previous state from the backup." }),
+            Risks: PlanRisks,
+            ValidationSteps: PlanValidationSteps,
+            RollbackSteps: PlanRollbackSteps),
         Now,
         "operator@contoso.com",
         SimulationRequired: true);
