@@ -69,7 +69,7 @@ public sealed class ApproversViewModel : PageViewModel
         InviteCommand = new AsyncRelayCommand(InviteAsync, () => !Busy && SelectedUser is not null);
         AcceptInvitationCommand = new AsyncRelayCommand(AcceptInvitationAsync, () => !Busy);
         VerifyCommand = new AsyncRelayCommand(VerifyAsync, parameter => parameter is ApproverInvitation);
-        SendRequestCommand = new AsyncRelayCommand(SendRequestAsync, () => !Busy && _plan is not null && VerifiedApprovers.Count > 0);
+        SendRequestCommand = new AsyncRelayCommand(SendRequestAsync, () => !Busy && _plan is not null && VerifiedApprovers().Count > 0);
         CheckRepliesCommand = new AsyncRelayCommand(CheckRepliesAsync, () => !Busy);
         StartListenerCommand = new RelayCommand(StartListener, () => !Busy);
         StopListenerCommand = new RelayCommand(StopListener, () => _listener?.IsRunning is true);
@@ -144,14 +144,14 @@ public sealed class ApproversViewModel : PageViewModel
         ? "Build a change plan in Deployment first: the approval request carries its summary and detail."
         : $"{_plan.Title} · {_plan.Operations.Count} operation(s) · created {_plan.CreatedUtc:u} · plan {_plan.Id}";
 
-    public IReadOnlyList<ApproverInvitation> VerifiedApprovers =>
+    public IReadOnlyList<ApproverInvitation> VerifiedApprovers() =>
         Invitations.Where(i => i.Status is ApproverStatus.Verified or ApproverStatus.Accepted).ToArray();
 
     /// <summary>
     /// Which stages the accepted approvers cover. A stage with no accepted approver stalls the plan
     /// there, so the page shows the gap instead of letting it surface at the approval slide.
     /// </summary>
-    public StageCoverage Coverage => StageCoverage.Of(VerifiedApprovers.Select(a => a.Role));
+    public StageCoverage Coverage => StageCoverage.Of(VerifiedApprovers().Select(a => a.Role));
 
     /// <summary>
     /// The plan's approval request. A decision can only be recorded while it is submitted and on the
@@ -192,9 +192,9 @@ public sealed class ApproversViewModel : PageViewModel
     public bool HasStageGap => !Coverage.IsComplete;
 
     public string RecipientSummary =>
-        VerifiedApprovers.Count == 0
+        VerifiedApprovers().Count == 0
             ? "No accepted approver yet: invite a user, then have them accept and verify the invitation."
-            : $"{VerifiedApprovers.Count} recipient(s): {string.Join(", ", VerifiedApprovers.Select(a => a.Upn))}";
+            : $"{VerifiedApprovers().Count} recipient(s): {string.Join(", ", VerifiedApprovers().Select(a => a.Upn))}";
 
     public string DecisionSummary
     {
@@ -207,7 +207,7 @@ public sealed class ApproversViewModel : PageViewModel
             var approved = forPlan.Count(d => d.Decision == ApprovalDecision.Approve);
             var denied = forPlan.Count(d => d.Decision == ApprovalDecision.Reject);
             var changes = forPlan.Count(d => d.Decision == ApprovalDecision.RequestChanges);
-            return $"{approved} approved · {denied} denied · {changes} requested changes (of {VerifiedApprovers.Count} invited)";
+            return $"{approved} approved · {denied} denied · {changes} requested changes (of {VerifiedApprovers().Count} invited)";
         }
     }
 
@@ -433,7 +433,7 @@ public sealed class ApproversViewModel : PageViewModel
             await _settingsStore.SaveAsync(_settings).ConfigureAwait(true);
 
             var planHash = ChangePlanHasher.Compute(_plan);
-            var recipients = VerifiedApprovers;
+            var recipients = VerifiedApprovers();
             var messages = ApprovalMailBuilder.BuildRequest(
                 _plan, planHash, recipients, decisionBase,
                 _workspace.Tenant?.TenantName ?? "the tenant", AttachPlan, _planApproval);
