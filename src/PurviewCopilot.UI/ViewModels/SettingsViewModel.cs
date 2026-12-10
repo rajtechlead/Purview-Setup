@@ -970,11 +970,7 @@ public sealed class SettingsViewModel : PageViewModel
         }
 
         var current = Providers.Select(p => p.Descriptor with { Enabled = p.Enabled }).ToList();
-        var id = Slug(name);
-        while (current.Any(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase)))
-        {
-            id += "-copy";
-        }
+        var id = FreeProviderId(Slug(name), current);
 
         current.Add(new AiProviderDescriptor(
             id, name, NewProviderKind, endpoint, model, NewProviderApiKeyRef.Trim(),
@@ -1001,6 +997,21 @@ public sealed class SettingsViewModel : PageViewModel
 
         ApplyProviderList(current);
         ProviderStatus = $"Removed {row.DisplayName}. Save settings to keep the new auto-switch list.";
+    }
+
+    /// <summary>The requested id, or the same id with the first free copy number.</summary>
+    private static string FreeProviderId(string baseId, IReadOnlyList<AiProviderDescriptor> existing)
+    {
+        if (IsFree(baseId)) return baseId;
+
+        for (var copy = 2; ; copy++)
+        {
+            var candidate = $"{baseId}-copy-{copy}";
+            if (IsFree(candidate)) return candidate;
+        }
+
+        bool IsFree(string candidate) =>
+            existing.All(p => !string.Equals(p.Id, candidate, StringComparison.OrdinalIgnoreCase));
     }
 
     private static string Slug(string value)

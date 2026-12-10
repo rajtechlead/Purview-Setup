@@ -205,6 +205,13 @@ public sealed class SqliteStore :
     private static string Quote(string identifier) =>
         "\"" + identifier.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 
+    /// <summary>
+    /// Table names come from sqlite_master and are quoted as identifiers; SQLite cannot bind an
+    /// identifier, so the statement is built from quoted names here, outside any loop.
+    /// </summary>
+    private static string CopyTableSql(string table) =>
+        $"INSERT INTO main.{Quote(table)} SELECT * FROM source.{Quote(table)}";
+
     private static bool IsPlaintextDatabase(string path)
     {
         using var stream = File.OpenRead(path);
@@ -351,13 +358,6 @@ public sealed class SqliteStore :
 
         EnsureAuditChain();
     }
-
-    /// <summary>
-    /// Table names come from sqlite_master and are quoted as identifiers; SQLite cannot bind an
-    /// identifier, so the statement is built from quoted names here, outside any loop.
-    /// </summary>
-    private static string CopyTableSql(string table) =>
-        $"INSERT INTO main.{Quote(table)} SELECT * FROM source.{Quote(table)}";
 
     private void EnsureAuditChain()
     {
