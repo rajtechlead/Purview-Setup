@@ -277,7 +277,8 @@ public sealed class ApproversViewModel : PageViewModel
                 Decisions.Add(decision);
             }
 
-            _plan = (await _plans.ListAsync(tenantId, 1).ConfigureAwait(true)).FirstOrDefault();
+            var plans = await _plans.ListAsync(tenantId, 1).ConfigureAwait(true);
+            _plan = plans.Count > 0 ? plans[0] : null;
 
             if (_plan is not null && _approvals is not null)
             {

@@ -14,6 +14,7 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class GraphAuthenticationProvisionerWireTests
 {
+    private static readonly string[] ApplicationMemberTypes = { "Application" };
     [Fact]
     public async Task CreateApplicationSendsTheManifestRolesAndResolvedGraphRoles()
     {
@@ -170,7 +171,7 @@ public class GraphAuthenticationProvisionerWireTests
                         id = role.Id,
                         value = role.Name,
                         isEnabled = true,
-                        allowedMemberTypes = new[] { "Application" }
+                        allowedMemberTypes = ApplicationMemberTypes
                     }).ToArray()
                 });
             }

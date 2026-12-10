@@ -13,6 +13,7 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class ApplicationRoleManifestTests
 {
+    private static readonly string[] UserMemberType = { "User" };
     private static readonly string[] ExpectedValues =
     {
         "Viewer", "Operator", "Approver", "ApplicationAdministrator", "Analyst", "Designer", "Auditor"
@@ -59,7 +60,7 @@ public class ApplicationRoleManifestTests
         foreach (var role in roles)
         {
             Assert.True(role.GetProperty("isEnabled").GetBoolean());
-            Assert.Equal(new[] { "User" }, role.GetProperty("allowedMemberTypes").EnumerateArray()
+            Assert.Equal(UserMemberType, role.GetProperty("allowedMemberTypes").EnumerateArray()
                 .Select(value => value.GetString()).ToArray());
             Assert.False(string.IsNullOrWhiteSpace(role.GetProperty("displayName").GetString()));
             Assert.False(string.IsNullOrWhiteSpace(role.GetProperty("description").GetString()));

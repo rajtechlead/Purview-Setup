@@ -11,6 +11,7 @@ namespace PurviewCopilot.Tests;
 
 public class DeploymentPlanBuildTests
 {
+    private static readonly string[] E3Licence = { "E3" };
     private sealed class TestClock : IClock
     {
         public DateTimeOffset UtcNow { get; } = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
@@ -61,9 +62,10 @@ public class DeploymentPlanBuildTests
         var operation = new ChangeOperation(
             "op-1", ModuleKey.DataLossPrevention, OperationAction.Create,
             "Purview/DLP/op-1", "{\"policy\":\"baseline\"}", false, true);
+        ChangeOperation[] operations = { operation };
         return new Recommendation(
             "REC-1", ModuleKey.DataLossPrevention, "Remediate REC-1", "evidence",
-            Severity.High, "Low", "Low", new[] { "E3" }, new[] { operation });
+            Severity.High, "Low", "Low", E3Licence, operations);
     }
 
     private static (DeploymentViewModel ViewModel, GovernanceWorkspace Workspace,

@@ -26,7 +26,7 @@ which rows are closed and which are still open, grouped by rule and file.
 | S2365 | 1, `ApproversViewModel.cs` | `VerifiedApprovers` is a method, so no property copies the collection. `RecipientSummary` also reads the list once instead of three times. |
 | S1643 | 1, `SettingsViewModel.cs` | `AddCustomProvider` no longer appends `-copy` to the id in a loop. `FreeProviderId` returns the first free `-copy-N` id, so no string grows by `+`. The copy statement in `SqliteStore` also moved into `CopyTableSql`, so its `NOSONAR` note is gone. |
 | S107 | 8 constructors and methods | Grouped inputs: `SettingsViewModel.SettingsServices`, `ApproversViewModel.ApprovalCollaboration`, `DeploymentViewModel.DeploymentServices`, `ApprovalMailBuilder.MailParts`, `DecisionNote` and the audit chain's `AuditLink`. `AppServices` no longer has a 20-argument constructor: the composition root sets required properties in one initialiser. |
-| CA1861 | 3 test files | Named `static readonly` arrays replace repeated constant arrays. |
+| CA1861 | 4 test files | Named `static readonly` arrays replace repeated constant arrays. |
 | S3267 | 1, `SqliteStore.cs` | The schema and column reads use `reader.Cast<IDataRecord>().Select(...)`, so no loop just adds one projected value. The table copy loop stays because each pass sends one statement to SQLite, and a `Select` would only build text. No suppression is used. `EncryptExistingDatabaseTests` now covers that copy on any host: schema, rows, null and real values, and the index survive into the encrypted file. |
 
 ## Open
@@ -36,10 +36,9 @@ The 10 December 2026 export brought new rows. These rows are still open:
 | Rule | Rows | Where |
 | --- | --- | --- |
 | S3776 | 1 | `AuditLogImport.ArrayScan.ReadEvents` scores 17; split it further. |
-| CA1826 | 1 | `ApproversViewModel` line 280 uses an enumerable method on an indexable collection. |
 | S8969 | 4 | `ApproversViewModel` null-forgiving operators at lines 364, 449, 481 and 546. |
 | S2325 and CA1822 | 14 | Seven `GraphSdkTenantCollector` read methods do not touch instance data and can be static. |
-| CA1861 | 12 | `GraphSdkTenantCollector` (six sites), `SettingsViewModel` line 677, `ApplicationRegistrationPayload`, and four test files. |
+| CA1861 | 8 | `GraphSdkTenantCollector` (six sites), `SettingsViewModel` line 677 and `ApplicationRegistrationPayload`. The test rows are closed. |
 | CA1822 | 3 | `MockGraph.ServicePrincipals` and the two `MicrosoftWin32Stubs.ShowDialog` members. |
 | CA1859 | 1 | `ApplicationRoleManifest.Build` can return an array. |
 | SYSLIB1054 | 1 | `WindowsBrokerSignIn.GetForegroundWindow` uses `DllImport`; move it to `LibraryImport`. |
@@ -57,6 +56,8 @@ These rows were open in the export and are closed in code on `main`:
 | S1172 | 1 | `RefuseInvalidInvitationAsync` no longer takes the unused `actor`. |
 | S1481 | 2 | Removed the unused `source` and `comment` locals in `ApproverWorkflow`. |
 | S3358 | 1 | `scripts/Compare-AnalysisRows.py` uses `if`/`elif` instead of a nested conditional. |
+| CA1861 | 5 | The four test files pass named `static readonly` arrays: `E3Licence`, `ApplicationMemberTypes`, `UserMemberType` and the two role claim lists. |
+| CA1826 | 1 | `ApproversViewModel` reads the first plan with the list indexer. |
 
 None of these has a fresh export yet. A new run on `main` is the proof.
 
@@ -121,8 +122,7 @@ and whether this page lists the rule as closed, open or missing. Then:
    export. If one still appears, reopen its row here and fix it again.
 2. Every rule the script marks **missing** is a row this page has not recorded.
    Add it to the open table before you work it.
-3. Rules marked **open** should match the open table. Today that is CA1826 and
-   the remaining CA1861 hints, both in test code.
+3. Rules marked **open** should match the open table.
 
 ### 4. Close a row
 

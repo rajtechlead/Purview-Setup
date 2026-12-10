@@ -12,6 +12,9 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class UserRoleAlignmentTests
 {
+    private static readonly string[] AdministratorClaim = { "Administrator" };
+    private static readonly string[] RootClaim = { "root" };
+    private static readonly UserRole[] AdministratorRole = { UserRole.ApplicationAdministrator };
     private static readonly string[] ApplicationRoles =
     {
         "Viewer", "Analyst", "Designer", "Operator", "Approver", "Auditor", "ApplicationAdministrator"
@@ -36,9 +39,9 @@ public class UserRoleAlignmentTests
         Assert.Equal(3, (int)UserRole.ApplicationAdministrator);
 
         Assert.Equal(
-            new[] { UserRole.ApplicationAdministrator },
-            UserRoleClaims.Map(new[] { "Administrator" }));
-        Assert.False(UserRoleClaims.TryMap(new[] { "root" }, out var unknown));
+            AdministratorRole,
+            UserRoleClaims.Map(AdministratorClaim));
+        Assert.False(UserRoleClaims.TryMap(RootClaim, out var unknown));
         Assert.Empty(unknown);
     }
 
