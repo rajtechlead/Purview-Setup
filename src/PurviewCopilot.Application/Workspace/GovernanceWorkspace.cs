@@ -32,7 +32,6 @@ public sealed class GovernanceWorkspace
     private readonly OfflineSetupService _offlineSetup;
 
     private readonly SemaphoreSlim _assessmentGate = new(1, 1);
-    private int _tenantGeneration;
     private int _assessmentVersion;
     private TenantSnapshot? _lastCollected;
     private TenantSnapshot? _baseline;
@@ -107,14 +106,11 @@ public sealed class GovernanceWorkspace
         DeploymentMode mode,
         CancellationToken cancellationToken = default)
     {
-        var generation = _tenantGeneration;
-
-        // Check the starting tenant, then release the gate before the long Graph read. Tenant
-        // activation can then switch and invalidate this run without waiting on the collection.
+        // Hold the gate only for the check, then release it for the long Graph read so a
+        // concurrent assessment write does not wait on the collection.
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            EnsureCurrentTenant(generation);
         }
         finally
         {
@@ -122,17 +118,14 @@ public sealed class GovernanceWorkspace
         }
 
         var snapshot = await _collector.CollectAsync(auth, cancellationToken).ConfigureAwait(false);
-        EnsureCurrentTenant(generation);
 
         var assessment = await _assessmentService.EvaluateAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);
-        EnsureCurrentTenant(generation);
 
-        // Persist and commit only if the tenant is still current. Activation uses the same gate,
-        // so the store write cannot land after a switch has invalidated this run.
+        // The gate keeps the persist and the in-memory commit as one step, so a reader never sees
+        // a stored assessment without its matching snapshot.
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            EnsureCurrentTenant(generation);
             await _assessmentService.PersistAsync(assessment, cancellationToken).ConfigureAwait(false);
 
             if (_lastCollected is not null)
@@ -154,15 +147,12 @@ public sealed class GovernanceWorkspace
 
     public async Task<AssessmentResult> AssessSampleAsync(CancellationToken cancellationToken = default)
     {
-        var generation = _tenantGeneration;
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            EnsureCurrentTenant(generation);
             var snapshot = DemoTenant.Create();
             var assessment = await _assessmentService.RunAsync(snapshot, DeploymentMode.AssessmentOnly, cancellationToken)
                 .ConfigureAwait(false);
-            EnsureCurrentTenant(generation);
 
             _lastCollected = snapshot;
             Assessment = assessment;
@@ -174,12 +164,6 @@ public sealed class GovernanceWorkspace
         {
             _assessmentGate.Release();
         }
-    }
-
-    private void EnsureCurrentTenant(int generation)
-    {
-        if (generation != _tenantGeneration)
-            throw new OperationCanceledException("The active tenant changed while this operation was running.");
     }
 
     private void EnsureCurrentAssessment(int version)
@@ -198,7 +182,6 @@ public sealed class GovernanceWorkspace
         string actor = "offline-operator",
         CancellationToken cancellationToken = default)
     {
-        var generation = _tenantGeneration;
         var result = await _offlineSetup
             .RunAsync(scenario, actor, persistAssessment: false, cancellationToken)
             .ConfigureAwait(false);
@@ -206,7 +189,6 @@ public sealed class GovernanceWorkspace
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            EnsureCurrentTenant(generation);
             await _assessmentService.PersistAsync(result.Assessment, cancellationToken).ConfigureAwait(false);
             _baseline = null;
             _lastCollected = scenario.Snapshot;
@@ -235,11 +217,8 @@ public sealed class GovernanceWorkspace
         CancellationToken cancellationToken = default)
     {
         // Capture the snapshot and the assessment version under the gate, then release it for the
-        // long backup capture so a tenant activation is not blocked behind the backup. The
-        // generation check covers a tenant switch; the version check covers a newer assessment
-        // that commits for the same tenant while this plan is still being built, which would make
-        // the plan describe stale evidence.
-        var generation = _tenantGeneration;
+        // long backup capture. The version check covers a newer assessment that commits while
+        // this plan is still being built, which would make the plan describe stale evidence.
         TenantSnapshot snapshot;
         ChangePlan plan;
         int assessmentVersion;
@@ -247,13 +226,11 @@ public sealed class GovernanceWorkspace
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            EnsureCurrentTenant(generation);
             snapshot = _lastCollected ??
                 throw new InvalidOperationException("Run an assessment before creating a change plan.");
             assessmentVersion = _assessmentVersion;
 
             plan = _planBuilder.Build(snapshot, mode, recommendations, actor);
-            EnsureCurrentTenant(generation);
         }
         finally
         {
@@ -265,11 +242,9 @@ public sealed class GovernanceWorkspace
         await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            EnsureCurrentTenant(generation);
 
-            // The generation and assessment checks share the write boundary activation and the
-            // assessment commit use, so the plan is saved only against the assessment it was
-            // built from.
+            // The version check shares the write boundary the assessment commit uses, so the
+            // plan is saved only against the assessment it was built from.
             EnsureCurrentAssessment(assessmentVersion);
             await _planStore.SaveAsync(plan, cancellationToken).ConfigureAwait(false);
         }

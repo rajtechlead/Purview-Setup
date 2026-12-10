@@ -8,6 +8,15 @@ entries are not rewritten when a requirement is later promoted.
 
 ## [Unreleased]
 
+### Removed (multi-customer mode)
+
+- **The MSP customer-tenant feature is gone.** The owner confirmed the product is a standalone
+  enterprise deployment. Removed: customer tenant profiles, per-customer roles, the
+  `tenant_profiles` table, the Settings "Customer tenants (MSP mode)" card, the Dashboard
+  Portfolio tab and its CSV export. The single-tenant role model in `UserRoleClaims` and the
+  approval stages stay. Requirement SEC-06 becomes Not-in-scope-by-owner-decision; requirements
+  go from 160 to 157 and the desktop suite from 630 to 605 passing tests.
+
 ### Added (CLI MockGraphHost switch)
 
 - **The CLI can exercise Graph discovery and provisioning against the local MockGraphHost without touching Entra.** `--mock-graph` accepts only a loopback HTTP(S) origin, rewrites the Graph v1.0 and beta hosts for every cloud profile, uses a dev bearer token and the in-memory secret protector. The override is scoped to the CLI async flow; without the flag the production cloud endpoints are unchanged. A live CLI assessment against the host collected the seeded tenant and wrote a report.

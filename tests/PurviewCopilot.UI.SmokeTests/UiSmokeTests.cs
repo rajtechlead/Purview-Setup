@@ -63,7 +63,6 @@ public class UiSmokeTests
             store,
             store,
             store,
-            store,
             Array.Empty<IReportExporter>(),
             store,
             new ChangeExecutor(allowLiveExecution: false),
@@ -748,7 +747,7 @@ public class UiSmokeTests
             // The posture sections and the export action live in tabs, and a TabControl only lays
             // out the selected tab, so select each one before asserting its content.
             var tabs = Descendants<TabControl>(view).Single();
-            Assert.Equal(5, tabs.Items.Count);
+            Assert.Equal(4, tabs.Items.Count);
 
             tabs.SelectedIndex = 1;
             Render(view);
@@ -759,17 +758,13 @@ public class UiSmokeTests
             Render(view);
             Assert.Contains("Governance posture", Texts(view));
 
-            tabs.SelectedIndex = 4;
-            Render(view);
-            Assert.Contains("Export portfolio (CSV)", Buttons(view));
-
             viewModel.RefreshCommand.Execute(null);
             // TenantName is already "No tenant connected" before the command runs, so waiting on it
             // proves nothing. AsyncRelayCommand refuses to execute while it is running, so wait for
             // CanExecute to come back before asserting and before WithServices disposes the store.
             PumpUntil(
                 () => viewModel.RefreshCommand.CanExecute(null) && viewModel.TenantName == "No tenant connected",
-                "Refresh never finished loading the portfolio.");
+                "Refresh never finished loading the dashboard.");
 
             Assert.False(viewModel.HasData);
             Assert.Equal("No tenant connected", viewModel.TenantName);

@@ -475,7 +475,6 @@ public sealed class DeploymentViewModel : PageViewModel
             return;
         }
 
-
         Busy = true;
         try
         {
@@ -530,7 +529,6 @@ public sealed class DeploymentViewModel : PageViewModel
             PhaseStatusText = "No tenant snapshot is available.";
             return;
         }
-
 
         Busy = true;
         try

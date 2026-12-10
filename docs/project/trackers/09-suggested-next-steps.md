@@ -8,7 +8,7 @@ Ordered by the proof each one unlocks:
 
 | # | Suggestion | Why it is next | What it needs |
 | --- | --- | --- | --- |
-| 1 | Re-run the Windows DPAPI suite after storage or secret-handling changes | The four Windows DPAPI facts passed in ci runs 142, 143, 144 and 145 on 2026-12-06/07; keep them green as storage evolves. | A Windows desktop session with the repository and .NET SDK. |
+| 1 | Re-run the Windows DPAPI suite after storage or secret-handling changes | The three Windows DPAPI facts passed in ci runs 142, 143, 144 and 145 on 2026-12-06/07; keep them green as storage evolves. | A Windows desktop session with the repository and .NET SDK. |
 | 2 | Run one assessment against a disposable tenant | Turns the Simulated discovery rows into observed read-only behaviour and exercises the certificate path. | A test tenant, app registration, certificate and consent. |
 | 3 | Complete one manually dispatched release | Proves `SEC-17` end to end: SBOM, hashes, provenance attestation and published assets. | Actions enabled, then the `ci` workflow dispatched on a `v*` tag with `publish_release`. |
 | 4 | Verify the Microsoft Graph SDK path on a tenant | D-11 is in progress: the SDK discovery collector and mock parity test exist, and REST remains the default; `ARC-05` stays Tested-Contract until a live run confirms the SDK path. | A disposable tenant and a run with `PURVIEW_GRAPH_TRANSPORT=sdk`. |

@@ -164,7 +164,7 @@ Implemented-Pending-Owner-Validation as complete.
 | Area | Health | Note |
 | --- | --- | --- |
 | Build | Green | Domain, Application and Infrastructure build in Release on .NET 10; WPF requires Windows |
-| Tests | Green | 672 pass, 4 skipped on non-Windows, 0 fail; on Windows ci run 145 ran the full suite and the 16 then-existing smoke tests green at that revision, including all four DPAPI facts (ui-smoke run 9, then all 20 in run 10 at `35554bb`), and ci run 151 repeated it at 602/602 desktop plus the installer smoke step |
+| Tests | Green | 672 pass, 4 skipped on non-Windows, 0 fail; on Windows ci run 145 ran the full suite and the 16 then-existing smoke tests green at that revision, including all three DPAPI facts (ui-smoke run 9, then all 20 in run 10 at `35554bb`), and ci run 151 repeated it at 602/602 desktop plus the installer smoke step |
 | Dependencies | Green | No vulnerable packages; audit advisories are build errors |
 | Security | Amber | Strong local controls and a published SBOM/provenance manifest; unsigned binaries and no live verification |
 | Coverage | Amber | Shared service delivered; SSO, production shared session and Data Map are absent, and Data Map retires on 12 November 2027 |
