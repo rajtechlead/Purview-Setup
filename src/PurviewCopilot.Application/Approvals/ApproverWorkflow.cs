@@ -208,7 +208,7 @@ public sealed class ApproverWorkflow
         ArgumentNullException.ThrowIfNull(invitation);
         ArgumentNullException.ThrowIfNull(plan);
 
-        var refusal = await RefuseInvalidInvitationAsync(invitation, plan, actor, cancellationToken).ConfigureAwait(false);
+        var refusal = await RefuseInvalidInvitationAsync(invitation, plan, cancellationToken).ConfigureAwait(false);
         if (refusal is not null) return refusal;
 
         // Nothing is recorded until the approval workflow accepts the decision. A wrong stage, a
@@ -256,7 +256,6 @@ public sealed class ApproverWorkflow
     private async Task<ApproverDecisionResult?> RefuseInvalidInvitationAsync(
         ApproverInvitation invitation,
         ChangePlan plan,
-        string actor,
         CancellationToken cancellationToken)
     {
         if (invitation.Status is not (ApproverStatus.Accepted or ApproverStatus.Verified))
@@ -389,8 +388,6 @@ public sealed class ApproverWorkflow
         string actor,
         CancellationToken cancellationToken = default)
     {
-        var source = note.Source;
-        var comment = note.Comment;
         ArgumentNullException.ThrowIfNull(plan);
 
         if (string.IsNullOrWhiteSpace(decisionToken))

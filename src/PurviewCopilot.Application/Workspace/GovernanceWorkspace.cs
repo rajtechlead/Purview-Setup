@@ -106,17 +106,6 @@ public sealed class GovernanceWorkspace
         DeploymentMode mode,
         CancellationToken cancellationToken = default)
     {
-        // Hold the gate only for the check, then release it for the long Graph read so a
-        // concurrent assessment write does not wait on the collection.
-        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-        }
-        finally
-        {
-            _assessmentGate.Release();
-        }
-
         var snapshot = await _collector.CollectAsync(auth, cancellationToken).ConfigureAwait(false);
 
         var assessment = await _assessmentService.EvaluateAsync(snapshot, mode, cancellationToken).ConfigureAwait(false);

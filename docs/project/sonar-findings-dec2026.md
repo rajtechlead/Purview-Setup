@@ -1,8 +1,8 @@
 # Code-analysis findings, December 2026
 
-The owner supplied `pur.csv`, a code-analysis export of 120 rows. This page records which
-rows are closed and which are still open. Line numbers in the export come from an older
-commit, so this page groups rows by rule and file, not by line.
+The owner supplied two `pur.csv` exports. The first held 120 rows. The 10 December 2026
+export added new security rows and line numbers from a current commit. This page records
+which rows are closed and which are still open, grouped by rule and file.
 
 **Closing rule:** a row is closed only when the change is on `main`, the Release build has
 0 errors and 0 warnings, and the desktop and service test suites pass. No row needs Windows.
@@ -31,9 +31,34 @@ commit, so this page groups rows by rule and file, not by line.
 
 ## Open
 
-| Rule | Rows | Note |
+The 10 December 2026 export brought new rows. These rows are still open:
+
+| Rule | Rows | Where |
 | --- | --- | --- |
-| None | — | Every row in the export is closed. The last CA1861 hints were the constant arrays in `ApproverWorkflowTests` and the mock Graph handler; both now use `static readonly` fields. |
+| S3776 | 1 | `AuditLogImport.ArrayScan.ReadEvents` scores 17; split it further. |
+| CA1826 | 1 | `ApproversViewModel` line 280 uses an enumerable method on an indexable collection. |
+| S8969 | 4 | `ApproversViewModel` null-forgiving operators at lines 364, 449, 481 and 546. |
+| S2325 and CA1822 | 14 | Seven `GraphSdkTenantCollector` read methods do not touch instance data and can be static. |
+| CA1861 | 12 | `GraphSdkTenantCollector` (six sites), `SettingsViewModel` line 677, `ApplicationRegistrationPayload`, and four test files. |
+| CA1822 | 3 | `MockGraph.ServicePrincipals` and the two `MicrosoftWin32Stubs.ShowDialog` members. |
+| CA1859 | 1 | `ApplicationRoleManifest.Build` can return an array. |
+| SYSLIB1054 | 1 | `WindowsBrokerSignIn.GetForegroundWindow` uses `DllImport`; move it to `LibraryImport`. |
+
+### Fixed from the 10 December export
+
+These rows were open in the export and are closed in code on `main`:
+
+| Rule | Rows | What changed |
+| --- | --- | --- |
+| S2930 | 1 | `DeploymentViewModel` is `IDisposable` and disposes `_planBuild` and `_pageLifetime`. |
+| S8949 | 7 | The seven file writes and the import read pass `_pageLifetime.Token`. |
+| S1994 | 1 | `FreeProviderId` uses a `while` loop whose condition tests the candidate id. |
+| S108 | 1 | Removed an empty `try` block that took and released the assessment gate around nothing. |
+| S1172 | 1 | `RefuseInvalidInvitationAsync` no longer takes the unused `actor`. |
+| S1481 | 2 | Removed the unused `source` and `comment` locals in `ApproverWorkflow`. |
+| S3358 | 1 | `scripts/Compare-AnalysisRows.py` uses `if`/`elif` instead of a nested conditional. |
+
+None of these has a fresh export yet. A new run on `main` is the proof.
 
 ## How to re-check
 

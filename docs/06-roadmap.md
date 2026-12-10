@@ -52,8 +52,9 @@ Complete.
 Complete for the owner's analysis export. `pur.csv` holds 120 findings. The MSP feature is removed,
 and every rule in the product code is closed: S8949 (30 cancellation-token bugs), S3218, S6444 and
 SYSLIB1045, S8969, S1192, S3358, S6580, S4487, S3878, S1075, S2325 and CA1822, S107 (8 long
-parameter lists), CA1861, S3776 (4 complex methods), S2365, S1643, S3267, CA1826 and CA1861.
-Open: none. A fresh export on `main` is the last step to confirm that. The list is in
+parameter lists), CA1861, S3776 (4 complex methods), S2365, S1643, S3267, CA1826, CA1861, S2930,
+S8949 and the S108, S1172, S1481 and S1994 rows from the 10 December export. Open: the rows still
+listed on the findings page. The list is in
 [sonar findings](project/sonar-findings-dec2026.md).
 
 Still open for the owner: the Windows checks — sign-in (`IDN-01`), theme switch, drop-down values,

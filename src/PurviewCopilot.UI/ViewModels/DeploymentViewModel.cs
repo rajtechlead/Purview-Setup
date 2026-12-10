@@ -42,7 +42,7 @@ public sealed class SelectableRecommendation : ObservableObject
     public string ChangeRisk => Recommendation.ChangeRisk;
 }
 
-public sealed class DeploymentViewModel : PageViewModel
+public sealed class DeploymentViewModel : PageViewModel, IDisposable
 {
     private readonly GovernanceWorkspace _workspace;
     private readonly ISettingsStore _settings;
@@ -780,6 +780,13 @@ public sealed class DeploymentViewModel : PageViewModel
         }
     }
 
+    /// <summary>Stops the page's work when the shell drops the view model.</summary>
+    public void Dispose()
+    {
+        _planBuild?.Dispose();
+        _pageLifetime.Dispose();
+    }
+
     private bool IsPlanCurrent(ChangePlan plan)
     {
         var assessment = _workspace.Assessment;
@@ -868,7 +875,8 @@ public sealed class DeploymentViewModel : PageViewModel
 
         try
         {
-            await File.WriteAllTextAsync(dialog.FileName, _workspace.ExportPlanJson(Plan)).ConfigureAwait(true);
+            await File.WriteAllTextAsync(dialog.FileName, _workspace.ExportPlanJson(Plan), _pageLifetime.Token)
+                .ConfigureAwait(true);
             Status = $"Configuration package exported to {dialog.FileName}.";
         }
         catch (Exception ex)
@@ -891,7 +899,7 @@ public sealed class DeploymentViewModel : PageViewModel
 
         try
         {
-            await File.WriteAllTextAsync(dialog.FileName, render(Plan)).ConfigureAwait(true);
+            await File.WriteAllTextAsync(dialog.FileName, render(Plan), _pageLifetime.Token).ConfigureAwait(true);
             Status = $"Exported to {dialog.FileName}. Review it before execution.";
         }
         catch (Exception ex)
@@ -912,7 +920,8 @@ public sealed class DeploymentViewModel : PageViewModel
 
         try
         {
-            await File.WriteAllTextAsync(dialog.FileName, ConfigurationExportScript.Script).ConfigureAwait(true);
+            await File.WriteAllTextAsync(dialog.FileName, ConfigurationExportScript.Script, _pageLifetime.Token)
+                .ConfigureAwait(true);
             Status = $"Saved {dialog.FileName}. It only reads existing labels, DLP and retention objects into JSON.";
         }
         catch (Exception ex)
@@ -939,9 +948,10 @@ public sealed class DeploymentViewModel : PageViewModel
             var bicepPath = Path.Combine(directory, baseName + ".bicep");
             var terraformPath = Path.Combine(directory, baseName + ".tf");
 
-            await File.WriteAllTextAsync(armPath, InfrastructureTemplates.Arm).ConfigureAwait(true);
-            await File.WriteAllTextAsync(bicepPath, InfrastructureTemplates.Bicep).ConfigureAwait(true);
-            await File.WriteAllTextAsync(terraformPath, InfrastructureTemplates.Terraform).ConfigureAwait(true);
+            await File.WriteAllTextAsync(armPath, InfrastructureTemplates.Arm, _pageLifetime.Token).ConfigureAwait(true);
+            await File.WriteAllTextAsync(bicepPath, InfrastructureTemplates.Bicep, _pageLifetime.Token).ConfigureAwait(true);
+            await File.WriteAllTextAsync(terraformPath, InfrastructureTemplates.Terraform, _pageLifetime.Token)
+                .ConfigureAwait(true);
 
             Status = $"Saved {armPath}, {bicepPath} and {terraformPath}. They cover the Purview account only; compliance objects use the JSON/PowerShell export.";
         }
@@ -963,7 +973,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            var json = await File.ReadAllTextAsync(dialog.FileName).ConfigureAwait(true);
+            var json = await File.ReadAllTextAsync(dialog.FileName, _pageLifetime.Token).ConfigureAwait(true);
             SetPlan(_workspace.ImportPlan(json));
             Status = $"Imported plan with {Plan!.Operations.Count} operation(s). Simulation and approval are required again.";
         }

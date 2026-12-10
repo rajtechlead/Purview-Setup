@@ -82,8 +82,12 @@ def main() -> int:
     print(f"{'RULE':<14}{'ROWS':>5}  {'PAGE':<8}FILES")
     missed = []
     for rule in sorted(counts):
-        state = "closed" if rule in closed else "open" if rule in open_rules else "missing"
-        if state == "missing":
+        if rule in closed:
+            state = "closed"
+        elif rule in open_rules:
+            state = "open"
+        else:
+            state = "missing"
             missed.append(rule)
         print(f"{rule:<14}{counts[rule]:>5}  {state:<8}{', '.join(sorted(files[rule]))}")
 

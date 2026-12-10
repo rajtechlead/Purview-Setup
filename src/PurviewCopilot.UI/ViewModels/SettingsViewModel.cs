@@ -1002,16 +1002,15 @@ public sealed class SettingsViewModel : PageViewModel
     /// <summary>The requested id, or the same id with the first free copy number.</summary>
     private static string FreeProviderId(string baseId, IReadOnlyList<AiProviderDescriptor> existing)
     {
-        if (IsFree(baseId)) return baseId;
-
-        for (var copy = 2; ; copy++)
+        var taken = existing.Select(p => p.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var copy = 2;
+        var candidate = baseId;
+        while (taken.Contains(candidate))
         {
-            var candidate = $"{baseId}-copy-{copy}";
-            if (IsFree(candidate)) return candidate;
+            candidate = $"{baseId}-copy-{copy++}";
         }
 
-        bool IsFree(string candidate) =>
-            existing.All(p => !string.Equals(p.Id, candidate, StringComparison.OrdinalIgnoreCase));
+        return candidate;
     }
 
     private static string Slug(string value)
