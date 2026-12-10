@@ -27,6 +27,10 @@ public sealed class SqliteStore :
     IApproverStore,
     IDisposable
 {
+    /// <summary>SQL parameter names shared by every tenant and payload statement.</summary>
+    private const string TenantParameter = "$tenant";
+    private const string PayloadParameter = "$payload";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static ReadOnlySpan<byte> PlaintextHeader => "SQLite format 3\0"u8;
     private readonly string _connectionString;
@@ -434,11 +438,11 @@ public sealed class SqliteStore :
         Execute(
             "INSERT OR REPLACE INTO assessments(id, tenant_id, run_utc, mode, overall, payload) VALUES ($id,$tenant,$run,$mode,$overall,$payload)",
             ("$id", result.Id.ToString()),
-            ("$tenant", result.TenantId),
+            (TenantParameter, result.TenantId),
             ("$run", Iso(result.RunUtc)),
             ("$mode", result.Mode),
             ("$overall", result.Scores.Overall),
-            ("$payload", ProtectPayload(JsonSerializer.Serialize(result, Json))));
+            (PayloadParameter, ProtectPayload(JsonSerializer.Serialize(result, Json))));
 
         return Task.CompletedTask;
     }
@@ -447,7 +451,7 @@ public sealed class SqliteStore :
     {
         var payload = UnprotectPayload(Scalar(
             "SELECT payload FROM assessments WHERE tenant_id=$tenant ORDER BY run_utc DESC LIMIT 1",
-            ("$tenant", tenantId)));
+            (TenantParameter, tenantId)));
 
         return Task.FromResult(Deserialize<AssessmentResult>(payload));
     }
@@ -458,7 +462,7 @@ public sealed class SqliteStore :
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT payload FROM assessments WHERE tenant_id=$tenant ORDER BY run_utc DESC LIMIT $take";
-        command.Parameters.AddWithValue("$tenant", tenantId);
+        command.Parameters.AddWithValue(TenantParameter, tenantId);
         command.Parameters.AddWithValue("$take", take);
 
         using var reader = command.ExecuteReader();
@@ -478,10 +482,10 @@ public sealed class SqliteStore :
         Execute(
             "INSERT OR REPLACE INTO change_plans(id, tenant_id, created_utc, state, payload) VALUES ($id,$tenant,$created,$state,$payload)",
             ("$id", plan.Id.ToString()),
-            ("$tenant", plan.TenantId),
+            (TenantParameter, plan.TenantId),
             ("$created", Iso(plan.CreatedUtc)),
             ("$state", "Planned"),
-            ("$payload", ProtectPayload(JsonSerializer.Serialize(plan, Json))));
+            (PayloadParameter, ProtectPayload(JsonSerializer.Serialize(plan, Json))));
 
         return Task.CompletedTask;
     }
@@ -496,7 +500,7 @@ public sealed class SqliteStore :
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT payload FROM change_plans WHERE tenant_id=$tenant ORDER BY created_utc DESC LIMIT $take";
-        command.Parameters.AddWithValue("$tenant", tenantId);
+        command.Parameters.AddWithValue(TenantParameter, tenantId);
         command.Parameters.AddWithValue("$take", take);
 
         using var reader = command.ExecuteReader();
@@ -525,7 +529,7 @@ public sealed class SqliteStore :
             ("$plan", request.PlanId.ToString()),
             ("$state", request.State.ToString()),
             ("$updated", Iso(request.UpdatedUtc)),
-            ("$payload", ProtectPayload(JsonSerializer.Serialize(request, Json))));
+            (PayloadParameter, ProtectPayload(JsonSerializer.Serialize(request, Json))));
 
         return Task.CompletedTask;
     }
@@ -541,10 +545,10 @@ public sealed class SqliteStore :
         Execute(
             "INSERT OR REPLACE INTO backups(id, tenant_id, created_utc, label, payload) VALUES ($id,$tenant,$created,$label,$payload)",
             ("$id", backup.Id.ToString()),
-            ("$tenant", backup.TenantId),
+            (TenantParameter, backup.TenantId),
             ("$created", Iso(backup.CreatedUtc)),
             ("$label", backup.Label),
-            ("$payload", ProtectPayload(JsonSerializer.Serialize(backup, Json))));
+            (PayloadParameter, ProtectPayload(JsonSerializer.Serialize(backup, Json))));
 
         return Task.CompletedTask;
     }
@@ -552,7 +556,7 @@ public sealed class SqliteStore :
     private Task<ConfigurationBackup?> GetLatestBackupAsync(string tenantId, CancellationToken cancellationToken = default) =>
         Task.FromResult(Deserialize<ConfigurationBackup>(UnprotectPayload(Scalar(
             "SELECT payload FROM backups WHERE tenant_id=$tenant ORDER BY created_utc DESC LIMIT 1",
-            ("$tenant", tenantId)))));
+            (TenantParameter, tenantId)))));
 
     private Task<IReadOnlyList<ConfigurationBackup>> ListBackupsAsync(string tenantId, int take = 20, CancellationToken cancellationToken = default)
     {
@@ -560,7 +564,7 @@ public sealed class SqliteStore :
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT payload FROM backups WHERE tenant_id=$tenant ORDER BY created_utc DESC LIMIT $take";
-        command.Parameters.AddWithValue("$tenant", tenantId);
+        command.Parameters.AddWithValue(TenantParameter, tenantId);
         command.Parameters.AddWithValue("$take", take);
 
         using var reader = command.ExecuteReader();
@@ -685,7 +689,7 @@ public sealed class SqliteStore :
                 owner=$owner, due_utc=$due, status=$status, notes=$notes, updated_utc=$updated
             """,
             ("$id", action.FindingId),
-            ("$tenant", action.TenantId),
+            (TenantParameter, action.TenantId),
             ("$owner", action.Owner),
             ("$due", action.DueUtc is null ? null : Iso(action.DueUtc.Value)),
             ("$status", action.Status.ToString()),
@@ -701,7 +705,7 @@ public sealed class SqliteStore :
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT finding_id, tenant_id, owner, due_utc, status, notes, updated_utc FROM finding_actions WHERE tenant_id=$tenant ORDER BY updated_utc DESC, finding_id";
-        command.Parameters.AddWithValue("$tenant", tenantId);
+        command.Parameters.AddWithValue(TenantParameter, tenantId);
 
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -734,11 +738,11 @@ public sealed class SqliteStore :
                 status=$status, payload=$payload
             """,
             ("$id", invitation.Id.ToString()),
-            ("$tenant", invitation.TenantId),
+            (TenantParameter, invitation.TenantId),
             ("$upn", invitation.Upn),
             ("$status", invitation.Status.ToString()),
             ("$invited", Iso(invitation.InvitedUtc)),
-            ("$payload", JsonSerializer.Serialize(invitation, Json)));
+            (PayloadParameter, JsonSerializer.Serialize(invitation, Json)));
 
         return Task.CompletedTask;
     }
@@ -752,7 +756,7 @@ public sealed class SqliteStore :
         using var command = connection.CreateCommand();
         command.CommandText =
             "SELECT payload FROM approver_invitations WHERE tenant_id=$tenant ORDER BY invited_utc DESC";
-        command.Parameters.AddWithValue("$tenant", tenantId);
+        command.Parameters.AddWithValue(TenantParameter, tenantId);
 
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -774,11 +778,11 @@ public sealed class SqliteStore :
             VALUES ($id,$tenant,$invitation,$plan,$decided,$payload)
             """,
             ("$id", decision.Id.ToString()),
-            ("$tenant", decision.TenantId),
+            (TenantParameter, decision.TenantId),
             ("$invitation", decision.InvitationId.ToString()),
             ("$plan", decision.PlanId.ToString()),
             ("$decided", Iso(decision.DecidedUtc)),
-            ("$payload", JsonSerializer.Serialize(decision, Json)));
+            (PayloadParameter, JsonSerializer.Serialize(decision, Json)));
 
         return Task.CompletedTask;
     }
@@ -792,7 +796,7 @@ public sealed class SqliteStore :
         using var command = connection.CreateCommand();
         command.CommandText =
             "SELECT payload FROM approver_decisions WHERE tenant_id=$tenant ORDER BY decided_utc DESC";
-        command.Parameters.AddWithValue("$tenant", tenantId);
+        command.Parameters.AddWithValue(TenantParameter, tenantId);
 
         using var reader = command.ExecuteReader();
         while (reader.Read())
@@ -903,7 +907,7 @@ public sealed class SqliteStore :
             ("$first", summary.FirstEvent is null ? null : Iso(summary.FirstEvent.Value)),
             ("$last", summary.LastEvent is null ? null : Iso(summary.LastEvent.Value)),
             ("$mapping", summary.MappingSummary),
-            ("$payload", ProtectPayload(JsonSerializer.Serialize(import, Json))));
+            (PayloadParameter, ProtectPayload(JsonSerializer.Serialize(import, Json))));
 
         return Task.CompletedTask;
     }

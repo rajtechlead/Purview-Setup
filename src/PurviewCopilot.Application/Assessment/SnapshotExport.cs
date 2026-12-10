@@ -26,10 +26,11 @@ public static class SnapshotExport
         ArgumentNullException.ThrowIfNull(snapshot);
 
         var facts = JsonSerializer.SerializeToNode(snapshot, Options)?.AsObject() ?? new JsonObject();
-        facts.Remove(Options.PropertyNamingPolicy!.ConvertName(nameof(TenantSnapshot.CollectedUtc)));
+        var namingPolicy = Options.PropertyNamingPolicy ?? JsonNamingPolicy.CamelCase;
+        facts.Remove(namingPolicy.ConvertName(nameof(TenantSnapshot.CollectedUtc)));
         // The envelope carries warnings and their count; a second copy inside the facts made the
         // documented fact matrix and every SDK-versus-REST diff ambiguous.
-        facts.Remove(Options.PropertyNamingPolicy!.ConvertName(nameof(TenantSnapshot.Warnings)));
+        facts.Remove(namingPolicy.ConvertName(nameof(TenantSnapshot.Warnings)));
 
         var document = new JsonObject
         {

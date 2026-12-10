@@ -16,6 +16,11 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class ApproverWorkflowTests
 {
+    private static readonly string[] CabRoles = { "Change Manager", "CAB Member" };
+    private static readonly string[] CompleteCoverageRoles = { "Risk Officer", "Compliance Officer", "Business Owner" };
+    private static readonly ApprovalStage[] OnlyCab = { ApprovalStage.Cab };
+    private static readonly ApprovalStage[] SecurityAndCompliance = { ApprovalStage.Security, ApprovalStage.Compliance };
+
     private const string Tenant = "11111111-1111-1111-1111-111111111111";
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 9, 0, 0, TimeSpan.Zero);
 
@@ -432,10 +437,10 @@ public class ApproverWorkflowTests
         }
 
         // CAB-only approvers cover the last stage and leave the two before it open.
-        var cabOnly = StageCoverage.Of(new[] { "Change Manager", "CAB Member" });
+        var cabOnly = StageCoverage.Of(CabRoles);
         Assert.False(cabOnly.IsComplete);
-        Assert.Equal(new[] { ApprovalStage.Cab }, cabOnly.Covered);
-        Assert.Equal(new[] { ApprovalStage.Security, ApprovalStage.Compliance }, cabOnly.Missing);
+        Assert.Equal(OnlyCab, cabOnly.Covered);
+        Assert.Equal(SecurityAndCompliance, cabOnly.Missing);
         Assert.Contains("Security", cabOnly.Warning, StringComparison.Ordinal);
         Assert.Contains("Risk Officer", cabOnly.Warning, StringComparison.Ordinal);
         Assert.Contains("Compliance Officer", cabOnly.Warning, StringComparison.Ordinal);
@@ -443,8 +448,7 @@ public class ApproverWorkflowTests
             cabOnly.Summary, StringComparison.Ordinal);
 
         // One approver per stage closes the gap and drops the warning.
-        var complete = StageCoverage.Of(
-            new[] { "Risk Officer", "Compliance Officer", "Business Owner" });
+        var complete = StageCoverage.Of(CompleteCoverageRoles);
         Assert.True(complete.IsComplete);
         Assert.Equal(ApprovalWorkflow.StageOrder, complete.Covered);
         Assert.Equal(string.Empty, complete.Warning);

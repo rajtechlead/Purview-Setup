@@ -9,6 +9,8 @@ namespace PurviewCopilot.Tests;
 
 public class AuthModeTests
 {
+    private static readonly string[] ExpectedBrokerFile = { "WindowsBrokerSignIn.cs" };
+
     private static AuthConfiguration Auth(
         AuthMode mode,
         string tenantId = "11111111-1111-1111-1111-111111111111",
@@ -46,7 +48,7 @@ public class AuthModeTests
             .Select(Path.GetFileName)
             .ToList();
 
-        Assert.Equal(new[] { "WindowsBrokerSignIn.cs" }, offenders);
+        Assert.Equal(ExpectedBrokerFile, offenders);
     }
 
     [Fact]
