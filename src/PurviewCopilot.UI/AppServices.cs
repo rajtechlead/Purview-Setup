@@ -26,48 +26,51 @@ namespace PurviewCopilot.UI;
 /// </summary>
 public sealed class AppServices
 {
-    private AppServices(
-        GovernanceWorkspace workspace,
-        SqliteStore store,
-        ICertificateService certificates,
-        CopilotService copilot,
-        IAiUsageStore usage,
-        ConnectionVerifier verifier,
-        AuthenticationProvisioningService authProvisioning,
-        AiProviderConnectionTester providerTester,
-        IAdministratorSignIn administratorSignIn,
-        ModuleRegistry registry,
-        PhasedDeploymentService phasedDeployment,
-        ILiveDeploymentExecutor liveExecutor,
-        ObjectBackupService objectBackups,
-        Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVaultFactory,
-        AlertNotifier alerts,
-        ITenantUserDirectory tenantUserDirectory,
-        IApprovalMailer approvalMailer,
-        IApprovalInbox approvalInbox,
-        ApproverWorkflow approvers,
-        IClock clock)
+    /// <summary>Every service the shell wires at start-up, so the constructor stays short.</summary>
+    public sealed record Dependencies(
+        GovernanceWorkspace Workspace,
+        SqliteStore Store,
+        ICertificateService Certificates,
+        CopilotService Copilot,
+        IAiUsageStore Usage,
+        ConnectionVerifier Verifier,
+        AuthenticationProvisioningService AuthProvisioning,
+        AiProviderConnectionTester ProviderTester,
+        IAdministratorSignIn AdministratorSignIn,
+        ModuleRegistry Registry,
+        PhasedDeploymentService PhasedDeployment,
+        ILiveDeploymentExecutor LiveExecutor,
+        ObjectBackupService ObjectBackups,
+        Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory,
+        AlertNotifier Alerts,
+        ITenantUserDirectory TenantUserDirectory,
+        IApprovalMailer ApprovalMailer,
+        IApprovalInbox ApprovalInbox,
+        ApproverWorkflow Approvers,
+        IClock Clock);
+
+    private AppServices(Dependencies services)
     {
-        Workspace = workspace;
-        Store = store;
-        Certificates = certificates;
-        Copilot = copilot;
-        Usage = usage;
-        Verifier = verifier;
-        AuthProvisioning = authProvisioning;
-        ProviderTester = providerTester;
-        AdministratorSignIn = administratorSignIn;
-        Registry = registry;
-        PhasedDeployment = phasedDeployment;
-        LiveExecutor = liveExecutor;
-        ObjectBackups = objectBackups;
-        KeyVaultFactory = keyVaultFactory;
-        Alerts = alerts;
-        TenantUserDirectory = tenantUserDirectory;
-        ApprovalMailer = approvalMailer;
-        ApprovalInbox = approvalInbox;
-        Approvers = approvers;
-        Clock = clock;
+        Workspace = services.Workspace;
+        Store = services.Store;
+        Certificates = services.Certificates;
+        Copilot = services.Copilot;
+        Usage = services.Usage;
+        Verifier = services.Verifier;
+        AuthProvisioning = services.AuthProvisioning;
+        ProviderTester = services.ProviderTester;
+        AdministratorSignIn = services.AdministratorSignIn;
+        Registry = services.Registry;
+        PhasedDeployment = services.PhasedDeployment;
+        LiveExecutor = services.LiveExecutor;
+        ObjectBackups = services.ObjectBackups;
+        KeyVaultFactory = services.KeyVaultFactory;
+        Alerts = services.Alerts;
+        TenantUserDirectory = services.TenantUserDirectory;
+        ApprovalMailer = services.ApprovalMailer;
+        ApprovalInbox = services.ApprovalInbox;
+        Approvers = services.Approvers;
+        Clock = services.Clock;
     }
 
     public GovernanceWorkspace Workspace { get; }
@@ -157,9 +160,10 @@ public sealed class AppServices
         var approvalInbox = new GraphApprovalInbox(tokens, http);
         var approvers = new ApproverWorkflow(store, store, clock, store);
 
-        return new AppServices(workspace, store, certificates, copilot, store, verifier, authProvisioning, providerTester,
+        return new AppServices(new Dependencies(
+            workspace, store, certificates, copilot, store, verifier, authProvisioning, providerTester,
             new EntraInteractiveSignIn(http),
             registry, phasedDeployment, liveExecutor, objectBackups, keyVault, alerts,
-            tenantUserDirectory, approvalMailer, approvalInbox, approvers, clock);
+            tenantUserDirectory, approvalMailer, approvalInbox, approvers, clock));
     }
 }

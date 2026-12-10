@@ -11,6 +11,8 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public sealed class ProvisioningWizardTests
 {
+    private static readonly string[] ExpectedOwners = { "owner@contoso.com" };
+
     [Fact]
     public void DefaultsToACertificateAndRefusesToProvisionBeforeTheGates()
     {
@@ -118,7 +120,7 @@ public sealed class ProvisioningWizardTests
         Assert.Equal(36, request.CertificateMonths);
         Assert.Equal(9, request.SecretMonths);
         Assert.Equal(ProvisioningEnvironment.Production, request.Environment);
-        Assert.Equal(new[] { "owner@contoso.com" }, request.Owners);
+        Assert.Equal(ExpectedOwners, request.Owners);
         Assert.False(request.DryRun);
         Assert.True(request.AcknowledgeLongLivedCertificate);
         Assert.Equal(CertificateAlgorithm.EccP384, request.Algorithm);
@@ -151,7 +153,7 @@ public sealed class ProvisioningWizardTests
             "  Provisioned by test  ",
             CertificateAlgorithm.EccP384,
             environment,
-            new[] { "owner@contoso.com" },
+            ExpectedOwners,
             DryRun: false,
             AcknowledgeLongLivedCertificate: true,
             BootstrapAuth: new AuthConfiguration(

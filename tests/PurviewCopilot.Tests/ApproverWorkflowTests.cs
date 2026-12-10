@@ -101,19 +101,16 @@ public class ApproverWorkflowTests
         Assert.True(ApprovalToken.DecisionTokenMatches(invited.Invitation!, plan.Id, token));
         Assert.False(ApprovalToken.DecisionTokenMatches(invited.Invitation!, otherPlan.Id, token));
 
-        var recorded = await workflow.DecideFromLinkAsync(
-            plan, ChangePlanHasher.Compute(plan), token, ApprovalDecision.Approve, "link", "looks fine", "approver");
+        var recorded = await workflow.DecideFromLinkAsync(plan, ChangePlanHasher.Compute(plan), token, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "looks fine"), "approver");
         Assert.True(recorded.Succeeded);
         Assert.Equal("link", recorded.Decision!.Source);
         Assert.Equal(ApprovalDecision.Approve, recorded.Decision.Decision);
 
-        var duplicate = await workflow.DecideFromLinkAsync(
-            plan, ChangePlanHasher.Compute(plan), token, ApprovalDecision.Reject, "link", string.Empty, "approver");
+        var duplicate = await workflow.DecideFromLinkAsync(plan, ChangePlanHasher.Compute(plan), token, ApprovalDecision.Reject, new Application.Approvals.DecisionNote("link", string.Empty), "approver");
         Assert.False(duplicate.Succeeded);
         Assert.Contains("already decided", duplicate.Message, StringComparison.OrdinalIgnoreCase);
 
-        var stranger = await workflow.DecideFromLinkAsync(
-            otherPlan, ChangePlanHasher.Compute(otherPlan), token, ApprovalDecision.Approve, "link", string.Empty, "approver");
+        var stranger = await workflow.DecideFromLinkAsync(otherPlan, ChangePlanHasher.Compute(otherPlan), token, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", string.Empty), "approver");
         Assert.False(stranger.Succeeded);
     }
 
@@ -212,8 +209,7 @@ public class ApproverWorkflowTests
             $"Denied — rollback needs review.\ntoken={token}&plan={plan.Id:N}&decision=deny");
 
         Assert.True(reply.HasDecision);
-        var result = await workflow.DecideFromLinkAsync(
-            plan, ChangePlanHasher.Compute(plan), reply.Token, reply.Decision, "reply", reply.Comment, "approver@contoso.com");
+        var result = await workflow.DecideFromLinkAsync(plan, ChangePlanHasher.Compute(plan), reply.Token, reply.Decision, new Application.Approvals.DecisionNote("reply", reply.Comment), "approver@contoso.com");
 
         Assert.True(result.Succeeded);
         Assert.Equal("reply", result.Decision!.Source);
@@ -239,9 +235,7 @@ public class ApproverWorkflowTests
 
         // The plan is on the security stage. A business owner decides CAB, so the click is refused
         // rather than recorded: they can still decide once the plan reaches CAB.
-        var owner = await workflow.RecordDecisionAsync(
-            Invitation("owner@contoso.com", "Business Owner"), plan, hash, ApprovalDecision.Approve,
-            "link", "fine", "owner@contoso.com");
+        var owner = await workflow.RecordDecisionAsync(Invitation("owner@contoso.com", "Business Owner"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "fine"), "owner@contoso.com");
         Assert.False(owner.Succeeded);
         Assert.Contains("decides the CAB stage", owner.Message, StringComparison.Ordinal);
         Assert.Contains("Security", owner.Message, StringComparison.OrdinalIgnoreCase);
@@ -251,32 +245,22 @@ public class ApproverWorkflowTests
         Assert.DoesNotContain(audit.Entries, e => e.Action == "ApprovalDecisionRecorded");
 
         // The same approver is not locked out: the refusal left no decision behind.
-        var compliance = await workflow.RecordDecisionAsync(
-            Invitation("owner@contoso.com", "Compliance Officer"), plan, hash, ApprovalDecision.Approve,
-            "link", "fine", "owner@contoso.com");
+        var compliance = await workflow.RecordDecisionAsync(Invitation("owner@contoso.com", "Compliance Officer"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "fine"), "owner@contoso.com");
         Assert.False(compliance.Succeeded);
 
-        var risk = await workflow.RecordDecisionAsync(
-            Invitation("risk@contoso.com", "Risk Officer"), plan, hash, ApprovalDecision.Approve,
-            "link", "fine", "risk@contoso.com");
+        var risk = await workflow.RecordDecisionAsync(Invitation("risk@contoso.com", "Risk Officer"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "fine"), "risk@contoso.com");
         Assert.True(risk.Succeeded, risk.Message);
         Assert.Equal(ApprovalState.PendingCompliance, (await approvals.GetByPlanAsync(plan.Id))!.State);
 
         // A CAB member is refused at compliance, and a compliance officer is refused at CAB.
-        var earlyCab = await workflow.RecordDecisionAsync(
-            Invitation("cab@contoso.com", "CAB Member"), plan, hash, ApprovalDecision.Approve,
-            "link", "fine", "cab@contoso.com");
+        var earlyCab = await workflow.RecordDecisionAsync(Invitation("cab@contoso.com", "CAB Member"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "fine"), "cab@contoso.com");
         Assert.False(earlyCab.Succeeded);
         Assert.Contains("Compliance", earlyCab.Message, StringComparison.OrdinalIgnoreCase);
 
-        var lateCompliance = await workflow.RecordDecisionAsync(
-            Invitation("later@contoso.com", "Compliance Officer"), plan, hash, ApprovalDecision.Approve,
-            "link", "fine", "later@contoso.com");
+        var lateCompliance = await workflow.RecordDecisionAsync(Invitation("later@contoso.com", "Compliance Officer"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "fine"), "later@contoso.com");
         Assert.True(lateCompliance.Succeeded, lateCompliance.Message);
 
-        var wrongAtCab = await workflow.RecordDecisionAsync(
-            Invitation("compliance@contoso.com", "Compliance Officer"), plan, hash, ApprovalDecision.Approve,
-            "link", "fine", "compliance@contoso.com");
+        var wrongAtCab = await workflow.RecordDecisionAsync(Invitation("compliance@contoso.com", "Compliance Officer"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "fine"), "compliance@contoso.com");
         Assert.False(wrongAtCab.Succeeded);
         Assert.Equal(ApprovalState.PendingCab, (await approvals.GetByPlanAsync(plan.Id))!.State);
     }
@@ -293,18 +277,15 @@ public class ApproverWorkflowTests
         await approvals.SaveAsync(ApprovalWorkflow.Submit(
             ApprovalWorkflow.Start(plan.Id, new TestClock()), "requester@contoso.com", new TestClock(), hash));
 
-        var security = await workflow.RecordDecisionAsync(
-            Invitation("first@contoso.com", "Risk Officer"), plan, hash, ApprovalDecision.Approve, "link", "fine", "first@contoso.com");
+        var security = await workflow.RecordDecisionAsync(Invitation("first@contoso.com", "Risk Officer"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "fine"), "first@contoso.com");
         Assert.True(security.Succeeded, security.Message);
         Assert.Equal(ApprovalState.PendingCompliance, (await approvals.GetByPlanAsync(plan.Id))!.State);
 
-        var compliance = await workflow.RecordDecisionAsync(
-            Invitation("second@contoso.com", "Compliance Officer"), plan, hash, ApprovalDecision.Approve, "link", "fine", "second@contoso.com");
+        var compliance = await workflow.RecordDecisionAsync(Invitation("second@contoso.com", "Compliance Officer"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "fine"), "second@contoso.com");
         Assert.True(compliance.Succeeded, compliance.Message);
         Assert.Equal(ApprovalState.PendingCab, (await approvals.GetByPlanAsync(plan.Id))!.State);
 
-        await workflow.RecordDecisionAsync(
-            Invitation("fourth@contoso.com", "CAB Member"), plan, hash, ApprovalDecision.Approve, "reply", "go", "fourth@contoso.com");
+        await workflow.RecordDecisionAsync(Invitation("fourth@contoso.com", "CAB Member"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("reply", "go"), "fourth@contoso.com");
         Assert.Equal(ApprovalState.Approved, (await approvals.GetByPlanAsync(plan.Id))!.State);
         Assert.Equal(3, audit.Entries.Count(e => e.Action == "ApprovalStageUpdated"));
 
@@ -315,12 +296,10 @@ public class ApproverWorkflowTests
             ApprovalWorkflow.Start(twoPerson.Id, new TestClock()), "requester@contoso.com", new TestClock(), twoPersonHash));
         workflow.Policy = new ApprovalPolicy(SecurityApprovals: 2);
 
-        await workflow.RecordDecisionAsync(
-            Invitation("fifth@contoso.com", "Risk Officer"), twoPerson, twoPersonHash, ApprovalDecision.Approve, "link", "ok", "fifth@contoso.com");
+        await workflow.RecordDecisionAsync(Invitation("fifth@contoso.com", "Risk Officer"), twoPerson, twoPersonHash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "ok"), "fifth@contoso.com");
         Assert.Equal(ApprovalState.PendingSecurity, (await approvals.GetByPlanAsync(twoPerson.Id))!.State);
 
-        await workflow.RecordDecisionAsync(
-            Invitation("sixth@contoso.com", "Risk Officer"), twoPerson, twoPersonHash, ApprovalDecision.Approve, "link", "ok", "sixth@contoso.com");
+        await workflow.RecordDecisionAsync(Invitation("sixth@contoso.com", "Risk Officer"), twoPerson, twoPersonHash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", "ok"), "sixth@contoso.com");
         Assert.Equal(ApprovalState.PendingCompliance, (await approvals.GetByPlanAsync(twoPerson.Id))!.State);
     }
 
@@ -335,8 +314,7 @@ public class ApproverWorkflowTests
 
         // No approval request yet: the link keeps working, so the one decision is not spent on a
         // click that could never count.
-        var noRequest = await workflow.RecordDecisionAsync(
-            Invitation("first@contoso.com"), plan, hash, ApprovalDecision.Approve, "link", string.Empty, "first@contoso.com");
+        var noRequest = await workflow.RecordDecisionAsync(Invitation("first@contoso.com"), plan, hash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", string.Empty), "first@contoso.com");
         Assert.False(noRequest.Succeeded);
         Assert.Contains("no approval request", noRequest.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Empty(await workflow.DecisionsAsync(Tenant));
@@ -344,8 +322,7 @@ public class ApproverWorkflowTests
         // Submitted against a different plan state, so the workflow refuses to count it.
         await approvals.SaveAsync(ApprovalWorkflow.Submit(
             ApprovalWorkflow.Start(plan.Id, new TestClock()), "requester@contoso.com", new TestClock(), "stale-hash"));
-        var changed = await workflow.RecordDecisionAsync(
-            Invitation("second@contoso.com", "Risk Officer"), plan, hash, ApprovalDecision.Reject, "reply", "no", "second@contoso.com");
+        var changed = await workflow.RecordDecisionAsync(Invitation("second@contoso.com", "Risk Officer"), plan, hash, ApprovalDecision.Reject, new Application.Approvals.DecisionNote("reply", "no"), "second@contoso.com");
         Assert.False(changed.Succeeded);
         Assert.Contains("changed", changed.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(ApprovalState.PendingSecurity, (await approvals.GetByPlanAsync(plan.Id))!.State);
@@ -356,16 +333,12 @@ public class ApproverWorkflowTests
         var deniedHash = ChangePlanHasher.Compute(denied);
         await approvals.SaveAsync(ApprovalWorkflow.Submit(
             ApprovalWorkflow.Start(denied.Id, new TestClock()), "requester@contoso.com", new TestClock(), deniedHash));
-        var rejected = await workflow.RecordDecisionAsync(
-            Invitation("third@contoso.com", "Risk Officer"), denied, deniedHash, ApprovalDecision.Reject,
-            "link", "too risky", "third@contoso.com");
+        var rejected = await workflow.RecordDecisionAsync(Invitation("third@contoso.com", "Risk Officer"), denied, deniedHash, ApprovalDecision.Reject, new Application.Approvals.DecisionNote("link", "too risky"), "third@contoso.com");
         Assert.True(rejected.Succeeded, rejected.Message);
         Assert.Equal(ApprovalState.Rejected, (await approvals.GetByPlanAsync(denied.Id))!.State);
 
         // A rejected plan takes no further decisions, and the late click is not stored either.
-        var late = await workflow.RecordDecisionAsync(
-            Invitation("fourth@contoso.com", "Risk Officer"), denied, deniedHash, ApprovalDecision.Approve,
-            "link", string.Empty, "fourth@contoso.com");
+        var late = await workflow.RecordDecisionAsync(Invitation("fourth@contoso.com", "Risk Officer"), denied, deniedHash, ApprovalDecision.Approve, new Application.Approvals.DecisionNote("link", string.Empty), "fourth@contoso.com");
         Assert.False(late.Succeeded);
         Assert.Contains("final", late.Message, StringComparison.OrdinalIgnoreCase);
         Assert.Single(await workflow.DecisionsAsync(Tenant));

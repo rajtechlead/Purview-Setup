@@ -830,7 +830,8 @@ public class UiSmokeTests
         {
             var viewModel = new DeploymentViewModel(
                 services.Workspace, services.Store, services.Clock, new ModuleRegistry(),
-                services.Phased, services.LiveExecutor, services.ObjectBackups, services.Verifier,
+                new DeploymentViewModel.DeploymentServices(
+                    services.Phased, services.LiveExecutor, services.ObjectBackups, services.Verifier),
                 sharedSession: null, approvers: services.Store);
             var view = new DeploymentView { DataContext = viewModel };
             Render(view);
@@ -1025,9 +1026,10 @@ public class UiSmokeTests
         WithServices(services =>
         {
             var viewModel = new SettingsViewModel(
-                services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store,
-                services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester, services.AdministratorSignIn,
-                new ThemeManager.Controller());
+                services.Workspace, services.Store,
+                new SettingsViewModel.SettingsServices(services.Certificates, services.Verifier, services.Store,
+                    services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester,
+                    services.AdministratorSignIn, new ThemeManager.Controller()));
             var view = new SettingsView { DataContext = viewModel };
             Render(view);
 
@@ -1085,8 +1087,9 @@ public class UiSmokeTests
             services.Store.SaveAsync(settings).GetAwaiter().GetResult();
 
             var viewModel = new ApproversViewModel(
-                services.Workspace, services.Store, services.Store, services.TenantDirectory,
-                services.Mailer, services.Inbox, services.Approvers, services.Clock, services.Store);
+                services.Workspace, services.Store, services.Store, services.Clock,
+                new ApproversViewModel.ApprovalCollaboration(
+                    services.TenantDirectory, services.Mailer, services.Inbox, services.Approvers, services.Store));
             viewModel.RefreshAsync().GetAwaiter().GetResult();
 
             var view = new ApproversView { DataContext = viewModel };

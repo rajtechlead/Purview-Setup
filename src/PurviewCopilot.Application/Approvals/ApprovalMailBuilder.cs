@@ -73,8 +73,10 @@ public static class ApprovalMailBuilder
             var deny = ApprovalLinks.Decide(decisionBaseUrl, token, plan.Id, ApprovalDecision.Reject);
             var changes = ApprovalLinks.Decide(decisionBaseUrl, token, plan.Id, ApprovalDecision.RequestChanges);
 
-            var text = TextBody(plan, planHash, recipient, organisation, approve, deny, changes, approval);
-            var html = HtmlBody(plan, planHash, recipient, organisation, approve, deny, changes, approval);
+            var mail = new MailParts(
+                plan, planHash, recipient, organisation, approve, deny, changes, approval);
+            var text = TextBody(mail);
+            var html = HtmlBody(mail);
 
             var attachments = attachPlan
                 ? new[]
@@ -92,10 +94,28 @@ public static class ApprovalMailBuilder
         return messages;
     }
 
-    private static string TextBody(
-        ChangePlan plan, string planHash, ApproverInvitation recipient, string organisation,
-        string approve, string deny, string changes, ApprovalRequest? approval)
+    /// <summary>The inputs both mail bodies read, so neither needs a long parameter list.</summary>
+    private sealed record MailParts(
+        ChangePlan Plan,
+        string PlanHash,
+        ApproverInvitation Recipient,
+        string Organisation,
+        string ApproveUrl,
+        string DenyUrl,
+        string ChangesUrl,
+        ApprovalRequest? Approval);
+
+    private static string TextBody(MailParts mail)
     {
+        var plan = mail.Plan;
+        var planHash = mail.PlanHash;
+        var recipient = mail.Recipient;
+        var organisation = mail.Organisation;
+        var approve = mail.ApproveUrl;
+        var deny = mail.DenyUrl;
+        var changes = mail.ChangesUrl;
+        var approval = mail.Approval;
+
         var text = new StringBuilder();
         text.AppendLine($"Hello {recipient.DisplayName},");
         text.AppendLine();
@@ -141,10 +161,17 @@ public static class ApprovalMailBuilder
         return text.ToString();
     }
 
-    private static string HtmlBody(
-        ChangePlan plan, string planHash, ApproverInvitation recipient, string organisation,
-        string approve, string deny, string changes, ApprovalRequest? approval)
+    private static string HtmlBody(MailParts mail)
     {
+        var plan = mail.Plan;
+        var planHash = mail.PlanHash;
+        var recipient = mail.Recipient;
+        var organisation = mail.Organisation;
+        var approve = mail.ApproveUrl;
+        var deny = mail.DenyUrl;
+        var changes = mail.ChangesUrl;
+        var approval = mail.Approval;
+
         var operations = new StringBuilder();
         foreach (var operation in plan.Operations.Take(15))
         {

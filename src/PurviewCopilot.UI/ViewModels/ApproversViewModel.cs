@@ -40,26 +40,30 @@ public sealed class ApproversViewModel : PageViewModel
     private bool _attachPlan = true;
     private bool _busy;
 
+    /// <summary>The collaboration services the approval page uses.</summary>
+    public sealed record ApprovalCollaboration(
+        ITenantUserDirectory Directory,
+        IApprovalMailer Mailer,
+        IApprovalInbox Inbox,
+        ApproverWorkflow Workflow,
+        IApprovalStore? Approvals = null);
+
     public ApproversViewModel(
         GovernanceWorkspace workspace,
         IChangePlanStore plans,
         ISettingsStore settingsStore,
-        ITenantUserDirectory directory,
-        IApprovalMailer mailer,
-        IApprovalInbox inbox,
-        ApproverWorkflow workflow,
         IClock clock,
-        IApprovalStore? approvals = null)
+        ApprovalCollaboration collaboration)
     {
         _workspace = workspace;
         _plans = plans;
         _settingsStore = settingsStore;
-        _directory = directory;
-        _mailer = mailer;
-        _inbox = inbox;
-        _approvals = approvals;
-        _workflow = workflow;
         _clock = clock;
+        _directory = collaboration.Directory;
+        _mailer = collaboration.Mailer;
+        _inbox = collaboration.Inbox;
+        _workflow = collaboration.Workflow;
+        _approvals = collaboration.Approvals;
 
         LoadUsersCommand = new AsyncRelayCommand(LoadUsersAsync, () => !Busy);
         InviteCommand = new AsyncRelayCommand(InviteAsync, () => !Busy && SelectedUser is not null);
@@ -480,9 +484,7 @@ public sealed class ApproversViewModel : PageViewModel
                 var plan = await _plans.GetAsync(reply.PlanId.Value).ConfigureAwait(true);
                 if (plan is null) { ignored++; continue; }
 
-                var result = await _workflow.DecideFromLinkAsync(
-                    plan, ChangePlanHasher.Compute(plan), reply.Token, reply.Decision, "reply",
-                    reply.Comment, message.FromAddress).ConfigureAwait(true);
+                var result = await _workflow.DecideFromLinkAsync(plan, ChangePlanHasher.Compute(plan), reply.Token, reply.Decision, new Application.Approvals.DecisionNote("reply", reply.Comment), message.FromAddress).ConfigureAwait(true);
 
                 if (result.Succeeded) recorded++;
                 else ignored++;
@@ -550,9 +552,7 @@ public sealed class ApproversViewModel : PageViewModel
             return $"Plan {planId} is not in this workstation's store.";
         }
 
-        var result = await _workflow.DecideFromLinkAsync(
-            plan, ChangePlanHasher.Compute(plan), request.DecisionToken, request.Decision,
-            "link", string.Empty, "approval link").ConfigureAwait(false);
+        var result = await _workflow.DecideFromLinkAsync(plan, ChangePlanHasher.Compute(plan), request.DecisionToken, request.Decision, new Application.Approvals.DecisionNote("link", string.Empty), "approval link").ConfigureAwait(false);
 
         await ReloadAsync().ConfigureAwait(false);
         return result.Message;

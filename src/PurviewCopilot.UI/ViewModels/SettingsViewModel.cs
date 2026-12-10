@@ -128,28 +128,32 @@ public sealed class SettingsViewModel : PageViewModel
     private string _newProviderApiKeyRef = string.Empty;
     private bool _newProviderIsLocal;
 
+    /// <summary>The authentication, certificate and theme services the page drives.</summary>
+    public sealed record SettingsServices(
+        ICertificateService Certificates,
+        ConnectionVerifier Verifier,
+        IAuditLog AuditLog,
+        Func<string, AuthConfiguration, IKeyVaultCertificateStore> KeyVaultFactory,
+        AuthenticationProvisioningService AuthProvisioning,
+        AiProviderConnectionTester ProviderTester,
+        IAdministratorSignIn AdministratorSignIn,
+        IThemeController ThemeController);
+
     public SettingsViewModel(
         GovernanceWorkspace workspace,
         ISettingsStore settingsStore,
-        ICertificateService certificates,
-        ConnectionVerifier verifier,
-        IAuditLog auditLog,
-        Func<string, AuthConfiguration, IKeyVaultCertificateStore> keyVaultFactory,
-        AuthenticationProvisioningService authProvisioning,
-        AiProviderConnectionTester providerTester,
-        IAdministratorSignIn administratorSignIn,
-        IThemeController themeController)
+        SettingsServices services)
     {
         _workspace = workspace;
         _settingsStore = settingsStore;
-        _certificates = certificates;
-        _verifier = verifier;
-        _auditLog = auditLog;
-        _keyVaultFactory = keyVaultFactory;
-        _authProvisioning = authProvisioning;
-        _providerTester = providerTester;
-        _administratorSignIn = administratorSignIn;
-        _themeController = themeController;
+        _certificates = services.Certificates;
+        _verifier = services.Verifier;
+        _auditLog = services.AuditLog;
+        _keyVaultFactory = services.KeyVaultFactory;
+        _authProvisioning = services.AuthProvisioning;
+        _providerTester = services.ProviderTester;
+        _administratorSignIn = services.AdministratorSignIn;
+        _themeController = services.ThemeController;
 
         ProvisionCommand = new AsyncRelayCommand(ProvisionAsync, () => !Busy);
         SaveProvisionRollbackCommand = new RelayCommand(SaveProvisionRollback);

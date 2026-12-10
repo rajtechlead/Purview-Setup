@@ -82,7 +82,8 @@ public class DeploymentPlanBuildTests
         SetWorkspaceState(workspace, snapshot, AssessmentFor(snapshot, clock.UtcNow.AddMinutes(-1)));
 
         var viewModel = new DeploymentViewModel(
-            workspace, settings, clock, null!, null!, null!, null!, null!,
+            workspace, settings, clock, null!,
+            new DeploymentViewModel.DeploymentServices(null!, null!, null!, null!),
             sharedSession: null, approvers: approvers);
         viewModel.Candidates.Add(new SelectableRecommendation(Recommendation(), selected: true));
         return (viewModel, workspace, backups, clock);

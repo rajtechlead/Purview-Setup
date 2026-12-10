@@ -9,6 +9,9 @@ public sealed record ApproverInviteResult(bool Succeeded, string Message, Approv
     public static ApproverInviteResult Failed(string message) => new(false, message);
 }
 
+/// <summary>Where a decision came from and what the approver said about it.</summary>
+public sealed record DecisionNote(string Source, string Comment);
+
 public sealed record ApproverDecisionResult(bool Succeeded, string Message, ApproverDecisionRecord? Decision = null)
 {
     public static ApproverDecisionResult Failed(string message) => new(false, message);
@@ -198,11 +201,12 @@ public sealed class ApproverWorkflow
         ChangePlan plan,
         string planHash,
         ApprovalDecision decision,
-        string source,
-        string comment,
+        DecisionNote note,
         string actor,
         CancellationToken cancellationToken = default)
     {
+        var source = note.Source;
+        var comment = note.Comment;
         ArgumentNullException.ThrowIfNull(invitation);
         ArgumentNullException.ThrowIfNull(plan);
 
@@ -356,11 +360,12 @@ public sealed class ApproverWorkflow
         string planHash,
         string? decisionToken,
         ApprovalDecision decision,
-        string source,
-        string comment,
+        DecisionNote note,
         string actor,
         CancellationToken cancellationToken = default)
     {
+        var source = note.Source;
+        var comment = note.Comment;
         ArgumentNullException.ThrowIfNull(plan);
 
         if (string.IsNullOrWhiteSpace(decisionToken))
@@ -376,7 +381,7 @@ public sealed class ApproverWorkflow
             return ApproverDecisionResult.Failed("The approval link does not match an invited approver for this plan.");
         }
 
-        return await RecordDecisionAsync(match, plan, planHash, decision, source, comment, actor, cancellationToken)
+        return await RecordDecisionAsync(match, plan, planHash, decision, note, actor, cancellationToken)
             .ConfigureAwait(false);
     }
 

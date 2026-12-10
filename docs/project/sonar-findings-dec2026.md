@@ -4,37 +4,36 @@ The owner supplied `pur.csv`, a code-analysis export of 120 rows. This page reco
 rows are closed and which are still open. Line numbers in the export come from an older
 commit, so this page groups rows by rule and file, not by line.
 
-**Closing rule:** a row is closed only when the change is in `main`, the Release build has
+**Closing rule:** a row is closed only when the change is on `main`, the Release build has
 0 errors and 0 warnings, and the desktop and service test suites pass. No row needs Windows.
 
 ## Closed
 
 | Rule | Rows | What changed |
 | --- | --- | --- |
-| S8949 | 30 BUG rows, `DeploymentViewModel.cs` | Every async call on the Deployment page now receives a token. A page-lifetime `CancellationTokenSource` is passed. |
-| S3218 | 1, `ThemeManager.cs` | `ThemeManager.Controller` implements `IThemeController.Apply` explicitly, so it no longer shadows `ThemeManager.Apply`. |
-| S6444 and SYSLIB1045 | 9, `ApprovalReplyParser.cs` | The five patterns use `[GeneratedRegex]` with a 250 ms match timeout. |
-| S8969 | 3, `ApproverWorkflow.cs`, `SettingsViewModel.cs`, `SnapshotExport.cs` | Removed null-forgiving operators the compiler does not need. |
-| S1192 | 2, `AuthenticationProvisioningService.cs`, `ApproverWorkflow.cs` | Named constants replace the repeated `"planned"` and `"ApprovalDecisionRefused"` literals. |
-| S3358 | 3, `ApproversViewModel.cs`, `SettingsViewModel.cs`, `ThemeManager.cs` | Nested ternaries replaced with clear `if`/`return` code. |
-| S6580 | 1, `GraphApproverAdapters.cs` | The inbox date parses with `CultureInfo.InvariantCulture` and `DateTimeStyles.RoundtripKind`. |
-| S4487 | 1, `ApprovalLinkListener.cs` | Removed the unread `_loop` field; the task stays alive without it. |
-| S3878 | 1, `GraphSdkTenantCollector.cs` | Header values pass directly instead of through one-element arrays. |
+| S8949 | 30 BUG rows, `DeploymentViewModel.cs` | Every async call on the Deployment page passes a token. |
+| S3218 | 1, `ThemeManager.cs` | The controller implements `IThemeController.Apply` explicitly. |
+| S6444 and SYSLIB1045 | 9, `ApprovalReplyParser.cs` | Generated patterns with a 250 ms match timeout. |
+| S8969 | 4 files | Removed null-forgiving operators the compiler does not need. |
+| S1192 | 4 literals | Named constants for `"planned"`, `"ApprovalDecisionRefused"`, `$tenant` and `$payload`. |
+| S3358 | 5, 3 files | Nested ternaries replaced with `if`/`return` code. |
+| S6580 | 1, `GraphApproverAdapters.cs` | Inbox dates parse with an invariant provider. |
+| S4487 | 1, `ApprovalLinkListener.cs` | Removed the unread `_loop` field. |
+| S3878 | 1, `GraphSdkTenantCollector.cs` | Header values pass directly, not in one-element arrays. |
+| S1075 | 3, 3 files | The loopback redirect, the mock origin and the organization read are built or taken from the cloud profile. |
+| S2325 and CA1822 | 3 members | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static; the XAML reads them with `x:Static`. |
+| S107 | 8 constructors and methods | Grouped inputs: `AppServices.Dependencies`, `SettingsViewModel.SettingsServices`, `ApproversViewModel.ApprovalCollaboration`, `DeploymentViewModel.DeploymentServices`, `ApprovalMailBuilder.MailParts` and `DecisionNote`. |
+| CA1861 | 3 test files | Named `static readonly` arrays replace repeated constant arrays. |
 
 ## Open
 
 | Rule | Rows | Note |
 | --- | --- | --- |
-| S107 | 8 constructors and methods with 8-20 parameters | Needs small option objects. Behaviour change risk; do it one type at a time. |
-| S3776 | 4 methods with cognitive complexity 18-24 | Needs a method split per type. |
-| S1075 | 3 hard-coded URIs, `WindowsBrokerSignIn.cs`, `EntraInteractiveSignIn.cs`, `GraphEndpointOverride.cs` | The cloud hosts are fixed Microsoft endpoints; a named constant per host is the likely fix. |
-| S2325 and CA1822 | `AboutViewModel.CompanyName`, `CompanyTagline`, `ApproversViewModel.Roles` | WPF binds these from XAML, so a static property would break the binding. Keep instance properties. |
-| S1192 | `$tenant` and `$payload` in `SqliteStore.cs` | SQL parameter names. The fix needs interpolated SQL text; low value. |
+| S3776 | 4 methods with cognitive complexity 18-24 | Needs a method split per type. Behaviour is covered by tests, so each split can be checked. |
 | S2365 | `ApproversViewModel.VerifiedApprovers` | A property that copies a collection. Change to a method and update its callers. |
 | S1643 | `SettingsViewModel.cs` | String concatenation in a loop; use `StringBuilder`. |
 | S3267 | `SqliteStore.cs` | Loop to `Select`; the line already carries `NOSONAR` for a related warning. |
-| CA1861, CA1822, CA1826 | Tests and one mock | Test-only style rows. |
-| S6444 (new) | None known | Re-run the analysis to confirm. |
+| CA1826, CA1861 (rest) | Tests and one mock | Style hints in test fixtures. |
 
 ## How to re-check
 

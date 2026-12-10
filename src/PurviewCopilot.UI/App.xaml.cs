@@ -53,14 +53,20 @@ public partial class App : System.Windows.Application
                 // Shared mode needs an authenticated ISharedSession. Until IDN-01 supplies interactive
                 // Entra sign-in, the desktop runs with no shared session and keeps its local store.
                 new AssessmentViewModel(services.Workspace, services.Store, services.Store, services.Clock, navigation),
-                new DeploymentViewModel(services.Workspace, services.Store, services.Clock, services.Registry, services.PhasedDeployment, services.LiveExecutor, services.ObjectBackups, services.Verifier,
+                new DeploymentViewModel(services.Workspace, services.Store, services.Clock, services.Registry,
+                    new DeploymentViewModel.DeploymentServices(services.PhasedDeployment, services.LiveExecutor, services.ObjectBackups, services.Verifier),
                     sharedSession: null, approvers: services.Store),
                 new MonitoringViewModel(services.Workspace, services.Store, services.Store, services.Alerts),
                 new AuditInsightsViewModel(new Application.Analytics.AuditInsightsWorkspace(services.Store, services.Clock)),
                 new ReportsViewModel(services.Workspace),
                 new AiAssistantViewModel(services.Copilot, services.Workspace, services.Usage, services.Store),
-                new ApproversViewModel(services.Workspace, services.Store, services.Store, services.TenantUserDirectory, services.ApprovalMailer, services.ApprovalInbox, services.Approvers, services.Clock, services.Store),
-                new SettingsViewModel(services.Workspace, services.Store, services.Certificates, services.Verifier, services.Store, services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester, services.AdministratorSignIn, new ThemeManager.Controller()),
+                new ApproversViewModel(services.Workspace, services.Store, services.Store, services.Clock,
+                    new ApproversViewModel.ApprovalCollaboration(services.TenantUserDirectory, services.ApprovalMailer,
+                        services.ApprovalInbox, services.Approvers, services.Store)),
+                new SettingsViewModel(services.Workspace, services.Store,
+                    new SettingsViewModel.SettingsServices(services.Certificates, services.Verifier, services.Store,
+                        services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester,
+                        services.AdministratorSignIn, new ThemeManager.Controller())),
                 new OnboardingViewModel(services.Workspace, services.Store),
                 new HelpViewModel(),
                 new AboutViewModel()

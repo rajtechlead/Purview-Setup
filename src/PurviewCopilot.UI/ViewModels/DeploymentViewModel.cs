@@ -83,15 +83,19 @@ public sealed class DeploymentViewModel : PageViewModel
     private string _stageCoverageWarning = string.Empty;
     private bool _hasStageGap;
 
+    /// <summary>The services one deployment run needs, grouped so the constructor stays short.</summary>
+    public sealed record DeploymentServices(
+        PhasedDeploymentService Phased,
+        ILiveDeploymentExecutor LiveExecutor,
+        ObjectBackupService ObjectBackups,
+        ConnectionVerifier Verifier);
+
     public DeploymentViewModel(
         GovernanceWorkspace workspace,
         ISettingsStore settings,
         IClock clock,
         ModuleRegistry modules,
-        PhasedDeploymentService phased,
-        ILiveDeploymentExecutor liveExecutor,
-        ObjectBackupService objectBackups,
-        ConnectionVerifier verifier,
+        DeploymentServices services,
         ISharedSession? sharedSession = null,
         IApproverStore? approvers = null)
     {
@@ -99,10 +103,10 @@ public sealed class DeploymentViewModel : PageViewModel
         _settings = settings;
         _clock = clock;
         _modules = modules;
-        _phased = phased;
-        _liveExecutor = liveExecutor;
-        _objectBackups = objectBackups;
-        _verifier = verifier;
+        _phased = services.Phased;
+        _liveExecutor = services.LiveExecutor;
+        _objectBackups = services.ObjectBackups;
+        _verifier = services.Verifier;
         _sharedSession = sharedSession;
         _approvers = approvers;
         BackupObjectsCommand = new AsyncRelayCommand(BackupObjectsAsync, () => !Busy && Plan is not null);
