@@ -77,7 +77,7 @@ public class AssessmentDataSourceTests
         var collector = new TestTenantCollector();
         var assessments = new TestAssessmentStore();
         var audit = new NullAuditLog();
-        var workspace = new GovernanceWorkspace(
+        var workspace = new GovernanceWorkspace(new WorkspaceServices(
             collector,
             new AssessmentService(collector, new ModuleRegistry(), assessments, audit, clock),
             new ChangePlanBuilder(clock),
@@ -89,7 +89,7 @@ public class AssessmentDataSourceTests
             settings,
             null!,
             audit,
-            clock);
+            clock));
 
         var viewModel = new AssessmentViewModel(workspace, settings, new EmptyActionStore(), clock);
 

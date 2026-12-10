@@ -75,10 +75,10 @@ public class DeploymentPlanBuildTests
         var settings = new TestSettingsStore();
         var collector = new TestTenantCollector();
         var backups = new TestBackupStore { BlockSave = true };
-        var workspace = new GovernanceWorkspace(
+        var workspace = new GovernanceWorkspace(new WorkspaceServices(
             collector, null!, new ChangePlanBuilder(clock), new BackupService(backups, clock),
             null!, new TestPlanStore(), null!, Array.Empty<IReportExporter>(),
-            settings, null!, new NullAuditLog(), clock);
+            settings, null!, new NullAuditLog(), clock));
 
         var snapshot = DemoTenant.Create();
         SetWorkspaceState(workspace, snapshot, AssessmentFor(snapshot, clock.UtcNow.AddMinutes(-1)));

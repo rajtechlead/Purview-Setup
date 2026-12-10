@@ -102,9 +102,9 @@ public sealed class AppServices
 
         var copilot = new CopilotService(orchestrator, store, store, clock);
 
-        var workspace = new GovernanceWorkspace(
+        var workspace = new GovernanceWorkspace(new WorkspaceServices(
             collector, assessment, planBuilder, backups, store, store, store,
-            exporters, store, executor, store, clock);
+            exporters, store, executor, store, clock));
 
         var verifier = new ConnectionVerifier(tokens, http);
         var provisioner = new GraphAuthenticationProvisioner(tokens, verifier, http);

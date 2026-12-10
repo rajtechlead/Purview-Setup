@@ -385,7 +385,7 @@ internal static class Program
         var registry = new ModuleRegistry(PluginModuleLoader.Load(pluginDirectory).Modules);
         var assessment = new AssessmentService(collector, registry, store, store, clock);
 
-        var workspace = new GovernanceWorkspace(
+        var workspace = new GovernanceWorkspace(new WorkspaceServices(
             collector,
             assessment,
             new ChangePlanBuilder(clock),
@@ -397,7 +397,7 @@ internal static class Program
             store,
             new ChangeExecutor(allowLiveExecution: false),
             store,
-            clock);
+            clock));
 
         return (workspace, store);
     }

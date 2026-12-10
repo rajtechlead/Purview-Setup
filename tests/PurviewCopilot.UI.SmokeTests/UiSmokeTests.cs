@@ -55,7 +55,7 @@ public class UiSmokeTests
         var collector = new NeverCollects();
         var assessment = new AssessmentService(collector, new ModuleRegistry(), store, store, clock);
 
-        return new GovernanceWorkspace(
+        return new GovernanceWorkspace(new WorkspaceServices(
             collector,
             assessment,
             new ChangePlanBuilder(clock),
@@ -67,7 +67,7 @@ public class UiSmokeTests
             store,
             new ChangeExecutor(allowLiveExecution: false),
             store,
-            clock);
+            clock));
     }
 
     private static string NewDataDirectory() =>

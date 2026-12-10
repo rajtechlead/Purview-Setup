@@ -15,6 +15,22 @@ namespace PurviewCopilot.Application.Workspace;
 /// Use-case facade for the UI. Holds session state only in memory; all durable state is written
 /// through ports so the same logic works in tests and in a headless CLI.
 /// </summary>
+/// <summary>The ports and services the workspace drives, so the constructor stays short.</summary>
+public sealed record WorkspaceServices(
+    ITenantCollector Collector,
+    AssessmentService Assessment,
+    ChangePlanBuilder PlanBuilder,
+    BackupService Backups,
+    IAssessmentStore AssessmentStore,
+    IChangePlanStore PlanStore,
+    IApprovalStore ApprovalStore,
+    IEnumerable<IReportExporter> Exporters,
+    ISettingsStore Settings,
+    IChangeExecutor Executor,
+    IAuditLog Audit,
+    IClock Clock,
+    OfflineSetupService? OfflineSetup = null);
+
 public sealed class GovernanceWorkspace
 {
     private readonly ITenantCollector _collector;
@@ -36,34 +52,22 @@ public sealed class GovernanceWorkspace
     private TenantSnapshot? _lastCollected;
     private TenantSnapshot? _baseline;
 
-    public GovernanceWorkspace(
-        ITenantCollector collector,
-        AssessmentService assessmentService,
-        ChangePlanBuilder planBuilder,
-        BackupService backups,
-        IAssessmentStore assessmentStore,
-        IChangePlanStore planStore,
-        IApprovalStore approvalStore,
-        IEnumerable<IReportExporter> exporters,
-        ISettingsStore settings,
-        IChangeExecutor executor,
-        IAuditLog audit,
-        IClock clock,
-        OfflineSetupService? offlineSetup = null)
+    public GovernanceWorkspace(WorkspaceServices services)
     {
-        _collector = collector;
-        _assessmentService = assessmentService;
-        _planBuilder = planBuilder;
-        _backups = backups;
-        _assessmentStore = assessmentStore;
-        _planStore = planStore;
-        _approvalStore = approvalStore;
-        _exporters = exporters.ToArray();
-        _settings = settings;
-        _executor = executor;
-        _audit = audit;
-        _clock = clock;
-        _offlineSetup = offlineSetup ?? new OfflineSetupService(assessmentService, planBuilder, clock);
+        _collector = services.Collector;
+        _assessmentService = services.Assessment;
+        _planBuilder = services.PlanBuilder;
+        _backups = services.Backups;
+        _assessmentStore = services.AssessmentStore;
+        _planStore = services.PlanStore;
+        _approvalStore = services.ApprovalStore;
+        _exporters = services.Exporters.ToArray();
+        _settings = services.Settings;
+        _executor = services.Executor;
+        _audit = services.Audit;
+        _clock = services.Clock;
+        _offlineSetup = services.OfflineSetup ??
+            new OfflineSetupService(services.Assessment, services.PlanBuilder, services.Clock);
     }
 
     public TenantSnapshot? Tenant => _lastCollected;
