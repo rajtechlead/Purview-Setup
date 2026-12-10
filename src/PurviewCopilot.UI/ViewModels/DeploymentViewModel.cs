@@ -112,22 +112,37 @@ public sealed class DeploymentViewModel : PageViewModel
         _verifier = services.Verifier;
         _sharedSession = sharedSession;
         _approvers = approvers;
-        WireCommands();
+
+        WirePhaseCommands();
+        WirePlanCommands();
+        WireApprovalCommands();
+        WireSharedCommands();
     }
 
-    /// <summary>Command wiring kept out of the constructor so each list reads on its own.</summary>
+    /// <summary>A guard that also waits while the page is busy. The condition is read on each call.</summary>
+    private Func<bool> ReadyWhen(Func<bool> condition) => () => !Busy && condition();
+
     [MemberNotNull(
+        nameof(BackupObjectsCommand),
         nameof(PreparePhaseCommand),
         nameof(ApprovePhaseCommand),
         nameof(ExecutePhaseCommand),
-        nameof(RollbackPhaseCommand),
-        nameof(BackupObjectsCommand),
+        nameof(RollbackPhaseCommand))]
+    private void WirePhaseCommands()
+    {
+        BackupObjectsCommand = new AsyncRelayCommand(BackupObjectsAsync, ReadyWhen(() => Plan is not null));
+        PreparePhaseCommand = new AsyncRelayCommand(PreparePhaseAsync, ReadyWhen(() => Plan is not null));
+        ApprovePhaseCommand = new AsyncRelayCommand(
+            ApprovePhaseAsync, ReadyWhen(() => _phaseExecution?.Status == PhaseStatus.Simulated));
+        ExecutePhaseCommand = new AsyncRelayCommand(
+            ExecutePhaseAsync, ReadyWhen(() => Plan is not null && _phaseExecution?.Status == PhaseStatus.Approved));
+        RollbackPhaseCommand = new AsyncRelayCommand(RollbackPhaseAsync, ReadyWhen(() => _phaseExecution is not null));
+    }
+
+    [MemberNotNull(
         nameof(BuildPlanCommand),
         nameof(SimulateCommand),
         nameof(SubmitCommand),
-        nameof(ApproveCommand),
-        nameof(RejectCommand),
-        nameof(RequestChangesCommand),
         nameof(ExportPackageCommand),
         nameof(ExportScriptCommand),
         nameof(ExportRollbackCommand),
@@ -135,53 +150,63 @@ public sealed class DeploymentViewModel : PageViewModel
         nameof(ExportObjectsCommand),
         nameof(SaveIaCTemplatesCommand),
         nameof(ApplyCommand),
-        nameof(ExportDecisionPackCommand),
+        nameof(ExportDecisionPackCommand))]
+    private void WirePlanCommands()
+    {
+        BuildPlanCommand = new AsyncRelayCommand(
+            BuildPlanAsync, ReadyWhen(() => DeploymentModePolicy.AllowsPlan(Mode)));
+        SimulateCommand = new AsyncRelayCommand(SimulateAsync, ReadyWhen(() => Plan is not null));
+        SubmitCommand = new AsyncRelayCommand(SubmitAsync, ReadyWhen(() => Plan is not null));
+        ExportPackageCommand = new AsyncRelayCommand(ExportPackageAsync, ReadyWhen(() => Plan is not null));
+        ExportScriptCommand = new AsyncRelayCommand(
+            () => ExportTextAsync(ScriptFilter, ".ps1", _workspace.GeneratePlanScript),
+            ReadyWhen(() => Plan is not null));
+        ExportRollbackCommand = new AsyncRelayCommand(
+            () => ExportTextAsync(ScriptFilter, ".ps1", _workspace.GenerateRollbackScript),
+            ReadyWhen(() => Plan is not null));
+        ImportPackageCommand = new AsyncRelayCommand(ImportPackageAsync, ReadyWhen(() => true));
+        ExportObjectsCommand = new AsyncRelayCommand(ExportObjectsAsync);
+        SaveIaCTemplatesCommand = new AsyncRelayCommand(SaveInfrastructureTemplatesAsync);
+        ApplyCommand = new AsyncRelayCommand(ApplyAsync, ReadyWhen(() => Plan is not null));
+        ExportDecisionPackCommand = new AsyncRelayCommand(ExportDecisionPackAsync, ReadyWhen(() => Plan is not null));
+    }
+
+    [MemberNotNull(
+        nameof(ApproveCommand),
+        nameof(RejectCommand),
+        nameof(RequestChangesCommand))]
+    private void WireApprovalCommands()
+    {
+        ApproveCommand = new AsyncRelayCommand(
+            () => DecideAsync(ApprovalDecision.Approve), ReadyWhen(() => Approval is not null));
+        RejectCommand = new AsyncRelayCommand(
+            () => DecideAsync(ApprovalDecision.Reject), ReadyWhen(() => Approval is not null));
+        RequestChangesCommand = new AsyncRelayCommand(
+            () => DecideAsync(ApprovalDecision.RequestChanges), ReadyWhen(() => Approval is not null));
+    }
+
+    [MemberNotNull(
         nameof(PublishSharedPlanCommand),
         nameof(StartSharedApprovalCommand),
         nameof(LoadSharedApprovalCommand),
         nameof(ApproveSharedCommand),
         nameof(RejectSharedCommand),
         nameof(RequestSharedChangesCommand))]
-    private void WireCommands()
+    private void WireSharedCommands()
     {
-        BackupObjectsCommand = new AsyncRelayCommand(BackupObjectsAsync, () => !Busy && Plan is not null);
-
-        PreparePhaseCommand = new AsyncRelayCommand(PreparePhaseAsync, () => !Busy && Plan is not null);
-        ApprovePhaseCommand = new AsyncRelayCommand(ApprovePhaseAsync, () => !Busy && _phaseExecution?.Status == PhaseStatus.Simulated);
-        ExecutePhaseCommand = new AsyncRelayCommand(ExecutePhaseAsync, () => !Busy && Plan is not null && _phaseExecution?.Status == PhaseStatus.Approved);
-        RollbackPhaseCommand = new AsyncRelayCommand(RollbackPhaseAsync, () => !Busy && _phaseExecution is not null);
-
-        BuildPlanCommand = new AsyncRelayCommand(BuildPlanAsync, () => !Busy && DeploymentModePolicy.AllowsPlan(Mode));
-        SimulateCommand = new AsyncRelayCommand(SimulateAsync, () => !Busy && Plan is not null);
-        SubmitCommand = new AsyncRelayCommand(SubmitAsync, () => !Busy && Plan is not null);
-        ApproveCommand = new AsyncRelayCommand(() => DecideAsync(ApprovalDecision.Approve), () => !Busy && Approval is not null);
-        RejectCommand = new AsyncRelayCommand(() => DecideAsync(ApprovalDecision.Reject), () => !Busy && Approval is not null);
-        RequestChangesCommand = new AsyncRelayCommand(() => DecideAsync(ApprovalDecision.RequestChanges), () => !Busy && Approval is not null);
-        ExportPackageCommand = new AsyncRelayCommand(ExportPackageAsync, () => !Busy && Plan is not null);
-        ExportScriptCommand = new AsyncRelayCommand(
-            () => ExportTextAsync(ScriptFilter, ".ps1", _workspace.GeneratePlanScript),
-            () => !Busy && Plan is not null);
-        ExportRollbackCommand = new AsyncRelayCommand(
-            () => ExportTextAsync(ScriptFilter, ".ps1", _workspace.GenerateRollbackScript),
-            () => !Busy && Plan is not null);
-        ImportPackageCommand = new AsyncRelayCommand(ImportPackageAsync, () => !Busy);
-        ExportObjectsCommand = new AsyncRelayCommand(ExportObjectsAsync);
-        SaveIaCTemplatesCommand = new AsyncRelayCommand(SaveInfrastructureTemplatesAsync);
-        ApplyCommand = new AsyncRelayCommand(ApplyAsync, () => !Busy && Plan is not null);
-        ExportDecisionPackCommand = new AsyncRelayCommand(ExportDecisionPackAsync, () => !Busy && Plan is not null);
-        PublishSharedPlanCommand = new AsyncRelayCommand(PublishSharedPlanAsync,
-            () => !Busy && SharedEnabled && Plan is not null);
-        StartSharedApprovalCommand = new AsyncRelayCommand(StartSharedApprovalAsync,
-            () => !Busy && SharedEnabled && SharedPlan is not null);
-        LoadSharedApprovalCommand = new AsyncRelayCommand(LoadSharedApprovalAsync,
-            () => !Busy && SharedEnabled && SharedPlan is not null);
-        ApproveSharedCommand = new AsyncRelayCommand(() => DecideSharedAsync(ApprovalDecision.Approve),
-            () => !Busy && SharedEnabled && SharedApproval is not null);
-        RejectSharedCommand = new AsyncRelayCommand(() => DecideSharedAsync(ApprovalDecision.Reject),
-            () => !Busy && SharedEnabled && SharedApproval is not null);
-        RequestSharedChangesCommand = new AsyncRelayCommand(() => DecideSharedAsync(ApprovalDecision.RequestChanges),
-            () => !Busy && SharedEnabled && SharedApproval is not null);
-    
+        PublishSharedPlanCommand = new AsyncRelayCommand(
+            PublishSharedPlanAsync, ReadyWhen(() => SharedEnabled && Plan is not null));
+        StartSharedApprovalCommand = new AsyncRelayCommand(
+            StartSharedApprovalAsync, ReadyWhen(() => SharedEnabled && SharedPlan is not null));
+        LoadSharedApprovalCommand = new AsyncRelayCommand(
+            LoadSharedApprovalAsync, ReadyWhen(() => SharedEnabled && SharedPlan is not null));
+        ApproveSharedCommand = new AsyncRelayCommand(
+            () => DecideSharedAsync(ApprovalDecision.Approve), ReadyWhen(() => SharedEnabled && SharedApproval is not null));
+        RejectSharedCommand = new AsyncRelayCommand(
+            () => DecideSharedAsync(ApprovalDecision.Reject), ReadyWhen(() => SharedEnabled && SharedApproval is not null));
+        RequestSharedChangesCommand = new AsyncRelayCommand(
+            () => DecideSharedAsync(ApprovalDecision.RequestChanges),
+            ReadyWhen(() => SharedEnabled && SharedApproval is not null));
     }
 
     public override string Title => "Deployment";
