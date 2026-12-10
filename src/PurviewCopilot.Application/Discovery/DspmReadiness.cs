@@ -44,62 +44,82 @@ public static class DspmReadiness
 
         var evidence = new List<string>();
         var licensed = snapshot.IsE5Class;
-        evidence.Add(licensed
-            ? "E5/A5/G5-class licence present."
-            : "No E5/A5/G5-class licence found.");
-        evidence.Add(snapshot.UnifiedAuditEnabled
-            ? "Unified audit log is enabled."
-            : "Unified audit log is not enabled.");
+        AddPrerequisiteEvidence(evidence, snapshot, licensed);
 
-        var hasAttestation = snapshot.DspmEvidenceUtc is not null &&
-                             (!string.IsNullOrWhiteSpace(snapshot.DspmAttestedBy) ||
-                              !string.IsNullOrWhiteSpace(snapshot.DspmEvidenceSource));
+        var hasAttestation = HasAttestation(snapshot);
         if (hasAttestation)
         {
             evidence.Add($"Evidence from {DescribeSource(snapshot)} recorded {snapshot.DspmEvidenceUtc:u}.");
         }
 
-        DspmReadinessState Unavailable()
-        {
-            if (unsupportedInCloud) return DspmReadinessState.UnsupportedInCloud;
-            if (permissionDenied) return DspmReadinessState.InsufficientPermission;
-            if (!licensed || !snapshot.UnifiedAuditEnabled) return DspmReadinessState.PrerequisitesMissing;
-            if (hasAttestation && at - snapshot.DspmEvidenceUtc!.Value > MaximumEvidenceAge)
-                return DspmReadinessState.StaleEvidence;
-            return DspmReadinessState.EnabledAndVerified;
-        }
-
-        var unavailable = Unavailable();
+        var unavailable = UnavailableState(snapshot, at, hasAttestation, unsupportedInCloud, permissionDenied, licensed);
         if (unavailable is not DspmReadinessState.EnabledAndVerified)
         {
             return Build(unavailable, unavailable,
                 $"DSPM readiness is {Humanize(unavailable)}.", evidence);
         }
 
-        var hasSignals = snapshot.DspmSignalsCollected || hasAttestation;
-        if (!hasSignals)
+        if (!snapshot.DspmSignalsCollected && !hasAttestation)
         {
             evidence.Add("No supported DSPM signal was collected; enablement is not verified.");
             return Build(DspmReadinessState.Unknown, DspmReadinessState.Unknown,
                 "DSPM enablement is unknown: no supported tenant signal or attestation is available.", evidence);
         }
 
-        if (hasAttestation)
-        {
-            evidence.Add($"Attested by {snapshot.DspmAttestedBy} via {DescribeSource(snapshot)}.");
-            evidence.Add(snapshot.DspmAttestationNote);
-        }
+        AddAttestationEvidence(evidence, snapshot, hasAttestation);
 
-        DspmReadinessState Resolve(bool enabled) => enabled
-            ? hasAttestation ? DspmReadinessState.ConfiguredButNotVerified : DspmReadinessState.EnabledAndVerified
-            : DspmReadinessState.NotDetected;
-
-        var state = Resolve(snapshot.DspmEnabled);
-        var aiState = Resolve(snapshot.DspmForAiEnabled);
+        var state = ResolveState(snapshot.DspmEnabled, hasAttestation);
+        var aiState = ResolveState(snapshot.DspmForAiEnabled, hasAttestation);
 
         return Build(state, aiState,
             $"DSPM is {Humanize(state)}; DSPM for AI is {Humanize(aiState)}.", evidence);
     }
+
+    private static void AddPrerequisiteEvidence(List<string> evidence, TenantSnapshot snapshot, bool licensed)
+    {
+        evidence.Add(licensed
+            ? "E5/A5/G5-class licence present."
+            : "No E5/A5/G5-class licence found.");
+        evidence.Add(snapshot.UnifiedAuditEnabled
+            ? "Unified audit log is enabled."
+            : "Unified audit log is not enabled.");
+    }
+
+    private static bool HasAttestation(TenantSnapshot snapshot) =>
+        snapshot.DspmEvidenceUtc is not null &&
+        (!string.IsNullOrWhiteSpace(snapshot.DspmAttestedBy) ||
+         !string.IsNullOrWhiteSpace(snapshot.DspmEvidenceSource));
+
+    private static void AddAttestationEvidence(List<string> evidence, TenantSnapshot snapshot, bool hasAttestation)
+    {
+        if (!hasAttestation) return;
+
+        evidence.Add($"Attested by {snapshot.DspmAttestedBy} via {DescribeSource(snapshot)}.");
+        evidence.Add(snapshot.DspmAttestationNote);
+    }
+
+    private static DspmReadinessState UnavailableState(
+        TenantSnapshot snapshot,
+        DateTimeOffset at,
+        bool hasAttestation,
+        bool unsupportedInCloud,
+        bool permissionDenied,
+        bool licensed)
+    {
+        if (unsupportedInCloud) return DspmReadinessState.UnsupportedInCloud;
+        if (permissionDenied) return DspmReadinessState.InsufficientPermission;
+        if (!licensed || !snapshot.UnifiedAuditEnabled) return DspmReadinessState.PrerequisitesMissing;
+        if (hasAttestation && at - snapshot.DspmEvidenceUtc!.Value > MaximumEvidenceAge)
+        {
+            return DspmReadinessState.StaleEvidence;
+        }
+
+        return DspmReadinessState.EnabledAndVerified;
+    }
+
+    private static DspmReadinessState ResolveState(bool enabled, bool hasAttestation) => enabled
+        ? hasAttestation ? DspmReadinessState.ConfiguredButNotVerified : DspmReadinessState.EnabledAndVerified
+        : DspmReadinessState.NotDetected;
 
     private static DspmReadinessReport Build(
         DspmReadinessState state,

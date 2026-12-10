@@ -147,67 +147,91 @@ public static class LearnReferenceCatalog
 
         foreach (var reference in All)
         {
-            if (!Uri.TryCreate(reference.Url, UriKind.Absolute, out var uri)
-                || uri.Scheme != Uri.UriSchemeHttps
-                || uri.Host != "learn.microsoft.com"
-                || string.IsNullOrWhiteSpace(uri.AbsolutePath.Trim('/'))
-                || uri.Query.Length > 0
-                || uri.Fragment.Length > 0)
-            {
-                problems.Add($"'{reference.Title}' is not a bare HTTPS Microsoft Learn documentation URL: {reference.Url}");
-            }
-
-            if (string.IsNullOrWhiteSpace(reference.Title) || string.IsNullOrWhiteSpace(reference.Summary))
-            {
-                problems.Add($"An entry at {reference.Url} is missing its title or summary.");
-            }
-
-            if (!Categories.Contains(reference.Category, StringComparer.Ordinal))
-            {
-                problems.Add($"'{reference.Title}' uses an unknown category: {reference.Category}");
-            }
-
-            if (!Modules.Contains(reference.Module, StringComparer.Ordinal))
-            {
-                problems.Add($"'{reference.Title}' uses an unknown module: {reference.Module}");
-            }
-
-            if (!Types.Contains(reference.Type, StringComparer.Ordinal))
-            {
-                problems.Add($"'{reference.Title}' uses an unknown type: {reference.Type}");
-            }
-
-            if (!Statuses.Contains(reference.Status, StringComparer.Ordinal))
-            {
-                problems.Add($"'{reference.Title}' uses an unknown status: {reference.Status}");
-            }
-
-            if (reference.LastVerified == default
-                || reference.LastVerified > LastReviewed
-                || reference.LastVerified < LastReviewed.AddDays(-MaximumVerificationAgeDays))
-            {
-                problems.Add($"'{reference.Title}' has an unusable verification date: {reference.VerifiedText}");
-            }
+            ValidateReference(reference, problems);
         }
 
-        foreach (var duplicate in All.GroupBy(r => r.Url, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        AddDuplicateProblems(problems);
+        AddCoverageProblems(problems);
+        return problems;
+    }
+
+    private static void ValidateReference(LearnReference reference, List<string> problems)
+    {
+        if (!IsBareLearnUrl(reference.Url))
         {
-            problems.Add($"Duplicate URL: {duplicate.Key}");
+            problems.Add($"'{reference.Title}' is not a bare HTTPS Microsoft Learn documentation URL: {reference.Url}");
         }
 
-        foreach (var duplicate in All.GroupBy(r => r.Title, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1))
+        if (string.IsNullOrWhiteSpace(reference.Title) || string.IsNullOrWhiteSpace(reference.Summary))
         {
-            problems.Add($"Duplicate title: {duplicate.Key}");
+            problems.Add($"An entry at {reference.Url} is missing its title or summary.");
         }
 
+        if (!Categories.Contains(reference.Category, StringComparer.Ordinal))
+        {
+            problems.Add($"'{reference.Title}' uses an unknown category: {reference.Category}");
+        }
+
+        if (!Modules.Contains(reference.Module, StringComparer.Ordinal))
+        {
+            problems.Add($"'{reference.Title}' uses an unknown module: {reference.Module}");
+        }
+
+        if (!Types.Contains(reference.Type, StringComparer.Ordinal))
+        {
+            problems.Add($"'{reference.Title}' uses an unknown type: {reference.Type}");
+        }
+
+        if (!Statuses.Contains(reference.Status, StringComparer.Ordinal))
+        {
+            problems.Add($"'{reference.Title}' uses an unknown status: {reference.Status}");
+        }
+
+        if (HasUnusableDate(reference))
+        {
+            problems.Add($"'{reference.Title}' has an unusable verification date: {reference.VerifiedText}");
+        }
+    }
+
+    private static bool IsBareLearnUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
+        uri.Scheme == Uri.UriSchemeHttps &&
+        uri.Host == "learn.microsoft.com" &&
+        !string.IsNullOrWhiteSpace(uri.AbsolutePath.Trim('/')) &&
+        uri.Query.Length == 0 &&
+        uri.Fragment.Length == 0;
+
+    private static bool HasUnusableDate(LearnReference reference) =>
+        reference.LastVerified == default
+        || reference.LastVerified > LastReviewed
+        || reference.LastVerified < LastReviewed.AddDays(-MaximumVerificationAgeDays);
+
+    private static void AddDuplicateProblems(List<string> problems)
+    {
+        foreach (var duplicate in Duplicates(reference => reference.Url))
+        {
+            problems.Add($"Duplicate URL: {duplicate}");
+        }
+
+        foreach (var duplicate in Duplicates(reference => reference.Title))
+        {
+            problems.Add($"Duplicate title: {duplicate}");
+        }
+    }
+
+    private static IEnumerable<string> Duplicates(Func<LearnReference, string> key) =>
+        All.GroupBy(key, StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key);
+
+    private static void AddCoverageProblems(List<string> problems)
+    {
         if (All.Count == 0) problems.Add("The catalogue is empty.");
 
         foreach (var category in Categories.Where(category => All.All(r => r.Category != category)))
         {
             problems.Add($"Category '{category}' has no reference.");
         }
-
-        return problems;
     }
 
     private static bool Contains(string value, string search) =>

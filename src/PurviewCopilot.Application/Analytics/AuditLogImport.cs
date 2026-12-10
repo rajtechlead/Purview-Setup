@@ -249,11 +249,8 @@ public static class AuditLogImporter
             AllowTrailingCommas = true,
             CommentHandling = JsonCommentHandling.Skip
         });
-
+        var scan = new ArrayScan();
         var leftover = 0;
-        var arrayDepth = -1;
-        var targetObjectDepth = -1;
-        string? lastProperty = null;
         long bytesRead = 0;
 
         await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read,
@@ -269,39 +266,7 @@ public static class AuditLogImporter
             var reader = new Utf8JsonReader(span, isFinal, state);
             var lastReported = events.Count;
 
-            while (reader.Read())
-            {
-                if (reader.TokenType == JsonTokenType.PropertyName)
-                {
-                    lastProperty = reader.GetString();
-                    continue;
-                }
-
-                if (reader.TokenType == JsonTokenType.StartArray &&
-                    (reader.CurrentDepth == 0 ||
-                     (reader.CurrentDepth == 1 && string.Equals(lastProperty, "value", StringComparison.OrdinalIgnoreCase))))
-                {
-                    arrayDepth = reader.CurrentDepth;
-                    targetObjectDepth = arrayDepth + 1;
-                    continue;
-                }
-
-                if (reader.TokenType == JsonTokenType.StartObject && targetObjectDepth >= 0 &&
-                    reader.CurrentDepth == targetObjectDepth)
-                {
-                    using var document = JsonDocument.ParseValue(ref reader);
-                    var item = AuditLogReader.ParseJsonRow(document.RootElement);
-                    if (item is not null) events.Add(item);
-                    if (maxEvents > 0 && events.Count >= maxEvents) return events;
-                    continue;
-                }
-
-                if (reader.TokenType == JsonTokenType.EndArray && reader.CurrentDepth == arrayDepth)
-                {
-                    arrayDepth = -1;
-                    targetObjectDepth = -1;
-                }
-            }
+            if (scan.ReadEvents(ref reader, events, maxEvents)) return events;
 
             state = reader.CurrentState;
             var consumed = (int)reader.BytesConsumed;
@@ -318,6 +283,61 @@ public static class AuditLogImporter
 
         progress?.Report(new AuditImportProgress(bytesRead, stream.Length, events.Count));
         return events;
+    }
+
+    /// <summary>Walks the array of events across buffer boundaries; only one object is materialised.</summary>
+    private sealed class ArrayScan
+    {
+        private int _arrayDepth = -1;
+        private int _targetObjectDepth = -1;
+        private string? _lastProperty;
+
+        /// <summary>Reads one buffer. Returns true when the event limit is reached.</summary>
+        public bool ReadEvents(ref Utf8JsonReader reader, List<AuditEvent> events, int maxEvents)
+        {
+            while (reader.Read())
+            {
+                if (reader.TokenType == JsonTokenType.PropertyName)
+                {
+                    _lastProperty = reader.GetString();
+                    continue;
+                }
+
+                if (IsArrayStart(ref reader))
+                {
+                    _arrayDepth = reader.CurrentDepth;
+                    _targetObjectDepth = _arrayDepth + 1;
+                    continue;
+                }
+
+                if (IsEventStart(ref reader))
+                {
+                    using var document = JsonDocument.ParseValue(ref reader);
+                    var item = AuditLogReader.ParseJsonRow(document.RootElement);
+                    if (item is not null) events.Add(item);
+                    if (maxEvents > 0 && events.Count >= maxEvents) return true;
+                    continue;
+                }
+
+                if (reader.TokenType == JsonTokenType.EndArray && reader.CurrentDepth == _arrayDepth)
+                {
+                    _arrayDepth = -1;
+                    _targetObjectDepth = -1;
+                }
+            }
+
+            return false;
+        }
+
+        private bool IsArrayStart(ref Utf8JsonReader reader) =>
+            reader.TokenType == JsonTokenType.StartArray &&
+            (reader.CurrentDepth == 0 ||
+             (reader.CurrentDepth == 1 && string.Equals(_lastProperty, "value", StringComparison.OrdinalIgnoreCase)));
+
+        private bool IsEventStart(ref Utf8JsonReader reader) =>
+            reader.TokenType == JsonTokenType.StartObject &&
+            _targetObjectDepth >= 0 &&
+            reader.CurrentDepth == _targetObjectDepth;
     }
 }
 
