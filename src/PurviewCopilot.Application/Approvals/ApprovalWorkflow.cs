@@ -93,6 +93,26 @@ public static class ApprovalWorkflow
         string? currentPlanHash = null,
         ApprovalPolicy? policy = null)
     {
+        EnsureDecidable(request, clock);
+
+        var actorName = string.IsNullOrWhiteSpace(actor) ? "unknown" : actor.Trim();
+        EnsurePlanUnchanged(request, currentPlanHash);
+        EnsureNotSelfApproval(request, decision, actorName);
+
+        var stage = CurrentStage(request);
+        var quorum = policy ?? ApprovalPolicy.Default;
+        quorum.Validate();
+
+        var earlierApprovals = ApprovalsInCurrentRound(request, stage);
+        EnsureDistinctApprover(decision, stage, earlierApprovals, actorName);
+
+        var history = HistoryWithEvent(request, decision, actorName, comment, clock, stage);
+        return Apply(request, decision, history, clock, stage, earlierApprovals.Count, quorum.For(stage));
+    }
+
+    /// <summary>The request must be live: not final, not a draft, and not past its expiry.</summary>
+    private static void EnsureDecidable(ApprovalRequest request, IClock clock)
+    {
         if (request.State is ApprovalState.Approved or ApprovalState.Rejected or ApprovalState.RolledBack)
         {
             throw new InvalidOperationException($"Request is already final ({request.State}).");
@@ -108,46 +128,70 @@ public static class ApprovalWorkflow
             throw new InvalidOperationException(
                 $"The approval request expired at {expires:u}. Submit the plan again for a fresh approval.");
         }
+    }
 
-        var actorName = string.IsNullOrWhiteSpace(actor) ? "unknown" : actor.Trim();
+    private static void EnsurePlanUnchanged(ApprovalRequest request, string? currentPlanHash)
+    {
+        if (string.IsNullOrEmpty(currentPlanHash) || string.IsNullOrEmpty(request.PlanHash)) return;
 
-        if (!string.IsNullOrEmpty(currentPlanHash) &&
-            !string.IsNullOrEmpty(request.PlanHash) &&
-            !string.Equals(request.PlanHash, currentPlanHash, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(request.PlanHash, currentPlanHash, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
                 "The change plan changed after approval started, so the earlier decisions were invalidated. Submit the plan again.");
         }
+    }
 
-        if (decision == ApprovalDecision.Approve &&
-            !string.IsNullOrEmpty(request.RequestedBy) &&
-            string.Equals(actorName, request.RequestedBy, StringComparison.OrdinalIgnoreCase))
+    private static void EnsureNotSelfApproval(ApprovalRequest request, ApprovalDecision decision, string actorName)
+    {
+        if (decision != ApprovalDecision.Approve || string.IsNullOrEmpty(request.RequestedBy)) return;
+
+        if (string.Equals(actorName, request.RequestedBy, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException(
                 "Self-approval is not allowed: the person who requested the change cannot approve it.");
         }
+    }
 
-        var stage = Stages[Math.Clamp(request.CurrentStageIndex, 0, Stages.Length - 1)];
-        var quorum = policy ?? ApprovalPolicy.Default;
-        quorum.Validate();
+    private static void EnsureDistinctApprover(
+        ApprovalDecision decision,
+        ApprovalStage stage,
+        IReadOnlyList<ApprovalEvent> earlierApprovals,
+        string actorName)
+    {
+        if (decision != ApprovalDecision.Approve) return;
 
-        var earlierApprovals = ApprovalsInCurrentRound(request, stage);
-
-        if (decision == ApprovalDecision.Approve &&
-            earlierApprovals.Any(a => string.Equals(a.Actor, actorName, StringComparison.OrdinalIgnoreCase)))
+        if (earlierApprovals.Any(a => string.Equals(a.Actor, actorName, StringComparison.OrdinalIgnoreCase)))
         {
             throw new InvalidOperationException(
                 $"{actorName} already approved the {stage} stage; quorum requires distinct approvers.");
         }
+    }
 
+    private static List<ApprovalEvent> HistoryWithEvent(
+        ApprovalRequest request,
+        ApprovalDecision decision,
+        string actorName,
+        string comment,
+        IClock clock,
+        ApprovalStage stage)
+    {
         var approvalEvent = new ApprovalEvent(
             Guid.NewGuid(), request.PlanId, stage, decision,
             actorName,
             comment ?? string.Empty, clock.UtcNow, request.PlanHash);
 
-        var history = request.History.Concat(new[] { approvalEvent }).ToList();
+        return request.History.Concat(new[] { approvalEvent }).ToList();
+    }
 
-        return decision switch
+    private static ApprovalRequest Apply(
+        ApprovalRequest request,
+        ApprovalDecision decision,
+        List<ApprovalEvent> history,
+        IClock clock,
+        ApprovalStage stage,
+        int earlierApprovalCount,
+        int quorumForStage) =>
+        decision switch
         {
             ApprovalDecision.Reject => request with
             {
@@ -164,9 +208,8 @@ public static class ApprovalWorkflow
                 UpdatedUtc = clock.UtcNow
             },
 
-            _ => AdvanceOrHold(request, history, clock, stage, earlierApprovals.Count, quorum.For(stage))
+            _ => AdvanceOrHold(request, history, clock, stage, earlierApprovalCount, quorumForStage)
         };
-    }
 
     /// <summary>
     /// Approvals counted from the tail of the history for the current stage, stopping at the previous
