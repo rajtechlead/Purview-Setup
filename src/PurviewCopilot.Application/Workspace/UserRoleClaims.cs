@@ -47,15 +47,6 @@ public static class UserRoleClaims
         }
     }
 
-    /// <summary>
-    /// The tenant access a signed-in identity carries from its token. A missing identity yields no
-    /// access, and an unknown claim throws through <see cref="Map"/>.
-    /// </summary>
-    public static IReadOnlyList<TenantAccess> ToAccess(string? identity, IEnumerable<string?>? appRoles) =>
-        string.IsNullOrWhiteSpace(identity)
-            ? Array.Empty<TenantAccess>()
-            : Map(appRoles).Select(role => new TenantAccess(identity.Trim(), role)).ToList();
-
     private static bool TryParseClaim(string value, out UserRole role)
     {
         if (string.Equals(value, "Administrator", StringComparison.OrdinalIgnoreCase))

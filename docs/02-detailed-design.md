@@ -14,7 +14,6 @@ Pragmas: `journal_mode=WAL`, `foreign_keys=ON`. Schema is created idempotently o
 | `audit_log` | Local audit trail | `id` PK, `at_utc`, `actor`, `action`, `target`, `detail`, `correlation_id` |
 | `ai_usage` | Provider attempts, tokens and cost | `id` PK, `provider_id`, `model`, `prompt_tokens`, `completion_tokens`, `cost`, `succeeded`, `error_code`, `at_utc` |
 | `settings` | Single JSON document | `key` PK (`'app'`), `value` |
-| `tenant_profiles` | MSP customer tenants and per-customer access | `tenant_id` PK, `updated_utc`, `payload` |
 | `finding_actions` | Action-centre owner, due date, status and encrypted notes | `tenant_id`, `finding_id`, `updated_utc`, `payload` |
 | `baselines` | Reserved for persisted drift baselines | `tenant_id` PK, `updated_utc`, `payload` |
 

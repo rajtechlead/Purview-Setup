@@ -13,7 +13,7 @@ Windows assistive-technology pass.
 | Security | [Security architecture](03-security-architecture.md): objectives, authentication, AI privacy, cryptography, STRIDE threat model, OWASP/ASVS/CIS review; [security assurance](10-security-assurance.md) covers SDL/SSDF |
 | API | [Collaboration service](11-collaboration-service.md): host configuration, endpoints, status codes and client contract |
 | Permissions | [Collaboration service](11-collaboration-service.md) role matrix plus [Entra permissions tracker](project/trackers/03-entra-permissions.csv) |
-| Operations | [Admin guide](05-admin-guide.md) §6 runbook, phased rollout, MSP roles and unattended CLI |
+| Operations | [Admin guide](05-admin-guide.md) §6 runbook, phased rollout and unattended CLI |
 | Troubleshooting | [Admin guide](05-admin-guide.md) §7–§8 and [installer guide](12-windows-installer-guide.md) §9 |
 | Build and install | [Admin guide](05-admin-guide.md) §2/§4 and [Windows build and EXE installer guide](12-windows-installer-guide.md) |
 

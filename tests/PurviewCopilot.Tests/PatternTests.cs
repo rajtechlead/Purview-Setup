@@ -24,7 +24,6 @@ public class PatternTests
             typeof(IAssessmentStore), typeof(IChangePlanStore), typeof(IApprovalStore),
             typeof(IBackupStore), typeof(IAuditLog), typeof(IFindingActionStore),
             typeof(IAiUsageStore), typeof(ISettingsStore), typeof(IAuditImportStore),
-            typeof(ITenantProfileStore)
         };
 
         foreach (var port in ports)

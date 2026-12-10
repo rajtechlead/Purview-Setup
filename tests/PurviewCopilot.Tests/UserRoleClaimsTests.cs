@@ -52,14 +52,4 @@ public class UserRoleClaimsTests
         Assert.False(UserRoleClaims.TryMap(new[] { "3" }, out _));
     }
 
-    [Fact]
-    public void ToAccessUsesTheIdentityAndItsMappedRoles()
-    {
-        var access = UserRoleClaims.ToAccess("alex", new[] { "Approver", "Administrator" });
-
-        Assert.Equal(new[] { UserRole.Approver, UserRole.ApplicationAdministrator },
-            access.Select(a => a.Role));
-        Assert.All(access, a => Assert.Equal("alex", a.Identity));
-        Assert.Empty(UserRoleClaims.ToAccess(null, new[] { "Viewer" }));
-    }
 }

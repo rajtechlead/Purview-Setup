@@ -25,13 +25,12 @@ Complete except automated tenant restore.
 
 Complete (unverified live). The Authentication Provisioning Center creates the app registration, service principal, certificate or lab secret, owners, least-privilege Graph roles and admin consent, validates the credential, produces a rollback script and saves the resulting settings. Dry run and separation of duties are mandatory. No tenant was available to exercise the Graph calls.
 
-### Phase 1.3 — Reporting, MSP and monitoring
+### Phase 1.3 — Reporting and monitoring
 
 Complete.
 
 - **Reporting** — six audience profiles (Full, Executive, Governance, Security, Compliance, Remediation); HTML, PDF, Markdown and JSON reflect the profile; CSV/XLSX remain raw data tables.
-- **Persona dashboards** — Executive, Security, Governance and Compliance tabs with risk heatmap, trend series, maturity trail and portfolio.
-- **MSP mode** — per-customer profiles with DPAPI-protected credentials and Viewer/Operator/Approver/Administrator access; portfolio and CSV export.
+- **Persona dashboards** — Executive, Security, Governance and Compliance tabs with risk heatmap, trend series and maturity trail.
 - **Approvals by mail** — the Approvers page invites tenant users as approvers (validated against
   the tenant directory), mails the change summary, implementation detail, risks and rollback with
   per-approver Approve/Deny links, and records the decision from either a link or a reply in the

@@ -1,8 +1,8 @@
 # Completion ledger — requirements that still owe an owner-run step
 
-Status counts on 8 December 2026: 108 Tested, 1 Tested-Local, 2 Tested-Contract, 24 Simulated,
+Status counts on 10 December 2026: 104 Tested, 1 Tested-Local, 2 Tested-Contract, 24 Simulated,
 12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual and
-5 Not-in-scope-by-owner-decision (160 total). Owner decisions D-06 to D-16 still record the
+6 Not-in-scope-by-owner-decision (157 total). Owner decisions D-06 to D-16 still record the
 .NET 10 supersession, the gate-only change-safety design, waived code signing, the Windows/Bottles
 route, the admin-consent model and the live-tenant test authorisations.
 

@@ -11,7 +11,7 @@ public sealed record ProvisioningAuthorization(
     ProductionConfirmation? ProductionConfirmed);
 
 /// <summary>
-/// Guided, one-click and MSP onboarding: creates the Entra application, service principal,
+/// Guided onboarding: creates the Entra application, service principal,
 /// certificate or lab secret, owners and Graph consent, then validates the resulting credential.
 /// Dry run performs every check and returns the plan and rollback script without changing the tenant.
 /// A live run fails closed unless the disclaimer and production-use gate allows the tenant.

@@ -95,9 +95,9 @@ for that approved run.
   hooks are being removed; Windows runs on the owner's host via Bottles/Wine (this sandbox has no
   KVM or privilege escalation); the commercial tenant consents once through `/adminconsent`; the
   Graph SDK, WAM SSO, live apply, desktop/service wiring, one manual `ci` run and independent review
-  are scheduled. Current counts (8 December 2026): 108 Tested, 1 Tested-Local, 2 Tested-Contract,
+  are scheduled. Current counts (10 December 2026): 104 Tested, 1 Tested-Local, 2 Tested-Contract,
   24 Simulated, 12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual and
-  5 Not-in-scope-by-owner-decision.
+  6 Not-in-scope-by-owner-decision.
 
 ## Completed
 
@@ -116,9 +116,9 @@ for that approved run.
   `DeploymentGate` evaluates the acceptance evidence itself, and authentication provisioning applies the same gate before its first tenant write. Thirteen disclaimer tests plus five live-executor and four provisioning safety cases.
 - **Installer definition tests (4)** cover identity, scope, shortcuts, uninstall, data separation and
   optional signing.
-- **Trackers reconciled:** 160 requirements (108 Tested, 1 Tested-Local, 2 Tested-Contract,
+- **Trackers reconciled:** 157 requirements (104 Tested, 1 Tested-Local, 2 Tested-Contract,
   24 Simulated, 12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual,
-  5 Not-in-scope-by-owner-decision); 689 tests / 685 pass / 4 Windows-only skipped; SEC-11, SEC-16,
+  6 Not-in-scope-by-owner-decision); 663 tests / 660 pass / 3 Windows-only skipped; SEC-11, SEC-16,
   ARC-01, ARC-02 and INS-02 are excluded by owner decision; INS-07 waits on an owner install run.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -643,8 +643,8 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   without a supported API": portal steps, roles, expected state and the evidence to file for the
   Compliance Manager score and Defender for Cloud Apps connectors, the Data Map on existing accounts,
   the four missing workloads and Security Copilot.
-- **Counts:** 108 Tested, 1 Tested-Local, 2 Tested-Contract, 24 Simulated, 12 Implemented,
-  4 Implemented-Pending-Owner-Validation, 4 Guided-Manual, 5 Not-in-scope-by-owner-decision.
+- **Counts:** 104 Tested, 1 Tested-Local, 2 Tested-Contract, 24 Simulated, 12 Implemented,
+  4 Implemented-Pending-Owner-Validation, 4 Guided-Manual, 6 Not-in-scope-by-owner-decision.
   676 total / 672 pass / 4 skipped; no test was added or removed.
 
 ## 8 December 2026 — the approval mail shows the plan's stage, and an unsubmitted plan is a warning

@@ -41,16 +41,6 @@ public class AssessmentDataSourceTests
         public DateTimeOffset UtcNow { get; set; } = new(2026, 12, 10, 12, 0, 0, TimeSpan.Zero);
     }
 
-    private sealed class EmptyProfileStore : ITenantProfileStore
-    {
-        public Task SaveAsync(TenantProfile profile, CancellationToken cancellationToken = default) => Task.CompletedTask;
-
-        public Task<IReadOnlyList<TenantProfile>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<TenantProfile>>(Array.Empty<TenantProfile>());
-
-        public Task DeleteAsync(string tenantId, CancellationToken cancellationToken = default) => Task.CompletedTask;
-    }
-
     private sealed class NullAuditLog : IAuditLog
     {
         public Task WriteAsync(AuditEntry entry, CancellationToken cancellationToken = default) => Task.CompletedTask;
@@ -93,7 +83,6 @@ public class AssessmentDataSourceTests
             new ChangePlanBuilder(clock),
             new BackupService(new TestBackupStore(), clock),
             assessments,
-            new EmptyProfileStore(),
             new TestPlanStore(),
             null!,
             Array.Empty<IReportExporter>(),

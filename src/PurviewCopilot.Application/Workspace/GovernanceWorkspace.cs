@@ -22,7 +22,6 @@ public sealed class GovernanceWorkspace
     private readonly ChangePlanBuilder _planBuilder;
     private readonly BackupService _backups;
     private readonly IAssessmentStore _assessmentStore;
-    private readonly ITenantProfileStore _tenantProfileStore;
     private readonly IChangePlanStore _planStore;
     private readonly IApprovalStore _approvalStore;
     private readonly IReportExporter[] _exporters;
@@ -44,7 +43,6 @@ public sealed class GovernanceWorkspace
         ChangePlanBuilder planBuilder,
         BackupService backups,
         IAssessmentStore assessmentStore,
-        ITenantProfileStore tenantProfileStore,
         IChangePlanStore planStore,
         IApprovalStore approvalStore,
         IEnumerable<IReportExporter> exporters,
@@ -59,7 +57,6 @@ public sealed class GovernanceWorkspace
         _planBuilder = planBuilder;
         _backups = backups;
         _assessmentStore = assessmentStore;
-        _tenantProfileStore = tenantProfileStore;
         _planStore = planStore;
         _approvalStore = approvalStore;
         _exporters = exporters.ToArray();
@@ -73,7 +70,7 @@ public sealed class GovernanceWorkspace
     public TenantSnapshot? Tenant => _lastCollected;
 
     public Task<ConfigurationBackup?> GetLatestBackupAsync(CancellationToken cancellationToken = default) =>
-        _backups.LatestAsync(_lastCollected?.TenantId ?? ActiveProfile?.TenantId ?? string.Empty, cancellationToken);
+        _backups.LatestAsync(_lastCollected?.TenantId ?? string.Empty, cancellationToken);
     public AssessmentResult? Assessment { get; private set; }
     public IReadOnlyList<FrameworkCoverage> Frameworks =>
         Assessment is null ? Array.Empty<FrameworkCoverage>() : FrameworkMapper.Map(Assessment.Findings);
@@ -91,116 +88,6 @@ public sealed class GovernanceWorkspace
 
     /// <summary>Most recent stored assessments for the current tenant, newest first.</summary>
     public IReadOnlyList<AssessmentResult> History { get; private set; } = Array.Empty<AssessmentResult>();
-
-    /// <summary>Customer tenants managed from this workstation, ordered by display name.</summary>
-    public IReadOnlyList<TenantProfile> TenantProfiles { get; private set; } = Array.Empty<TenantProfile>();
-
-    public TenantProfile? ActiveProfile { get; private set; }
-
-    public async Task<IReadOnlyList<TenantProfile>> LoadTenantProfilesAsync(CancellationToken cancellationToken = default)
-    {
-        var profiles = await _tenantProfileStore.ListAsync(cancellationToken).ConfigureAwait(false);
-        TenantProfiles = profiles
-            .Where(p => TenantAccessPolicy.CanAccess(p, Environment.UserName))
-            .ToList();
-        return TenantProfiles;
-    }
-
-    /// <summary>Saves the current connection as a customer tenant; credentials stay tenant-scoped.</summary>
-    public Task<TenantProfile> SaveTenantAsync(
-        string displayName,
-        AuthConfiguration auth,
-        string actor,
-        CancellationToken cancellationToken = default) =>
-        SaveTenantAsync(displayName, auth, actor, null, cancellationToken);
-
-    public async Task<TenantProfile> SaveTenantAsync(
-        string displayName,
-        AuthConfiguration auth,
-        string actor,
-        IReadOnlyList<TenantAccess>? access,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(auth.TenantId))
-            throw new InvalidOperationException("A tenant id is required before saving a customer tenant.");
-
-        if (string.IsNullOrWhiteSpace(auth.ClientId))
-            throw new InvalidOperationException("An application (client) id is required before saving a customer tenant.");
-
-        var existing = TenantProfiles.FirstOrDefault(p => p.TenantId == auth.TenantId.Trim()) ??
-                       (await _tenantProfileStore.ListAsync(cancellationToken).ConfigureAwait(false))
-                       .FirstOrDefault(p => p.TenantId == auth.TenantId.Trim());
-
-        if (existing is not null && !TenantAccessPolicy.CanManage(existing, actor))
-            throw new InvalidOperationException("Only an Application Administrator of this customer tenant can change it.");
-
-        var profile = new TenantProfile(
-            auth.TenantId.Trim(),
-            string.IsNullOrWhiteSpace(displayName) ? auth.TenantId.Trim() : displayName.Trim(),
-            auth,
-            _clock.UtcNow,
-            existing?.Owner ?? actor,
-            TenantAccessPolicy.Normalize(access ?? existing?.Access, actor));
-
-        await _tenantProfileStore.SaveAsync(profile, cancellationToken).ConfigureAwait(false);
-
-        await _audit.WriteAsync(new AuditEntry(
-            Guid.NewGuid(), _clock.UtcNow, actor, "TenantProfileSaved", profile.TenantId,
-            $"DisplayName={profile.DisplayName}; Mode={profile.Auth.Mode}", null), cancellationToken).ConfigureAwait(false);
-
-        await LoadTenantProfilesAsync(cancellationToken).ConfigureAwait(false);
-        return profile;
-    }
-
-    /// <summary>
-    /// Makes a customer tenant active by writing its credentials into settings, then clears the
-    /// in-memory assessment so one tenant's evidence can never be shown under another.
-    /// </summary>
-    public async Task ActivateTenantAsync(
-        TenantProfile profile,
-        string actor,
-        CancellationToken cancellationToken = default)
-    {
-        if (!TenantAccessPolicy.CanOperate(profile, actor))
-            throw new InvalidOperationException("This role cannot activate a customer tenant; Operator or higher is required.");
-
-        await _assessmentGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        try
-        {
-            var settings = await _settings.LoadAsync(cancellationToken).ConfigureAwait(false);
-            settings.Auth = profile.Auth;
-            await _settings.SaveAsync(settings, cancellationToken).ConfigureAwait(false);
-
-            ActiveProfile = profile;
-            _lastCollected = null;
-            _baseline = null;
-            Assessment = null;
-            History = Array.Empty<AssessmentResult>();
-            _assessmentVersion++;
-
-            await _audit.WriteAsync(new AuditEntry(
-                Guid.NewGuid(), _clock.UtcNow, actor, "TenantActivated", profile.TenantId,
-                $"DisplayName={profile.DisplayName}", null), cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            // Invalidate both work already running and work queued behind this activation. The
-            // bump is before the release, so nothing can observe the old tenant after the switch.
-            _tenantGeneration++;
-            _assessmentGate.Release();
-        }
-    }
-
-    public async Task<IReadOnlyList<PortfolioRow>> BuildPortfolioAsync(CancellationToken cancellationToken = default)
-    {
-        if (TenantProfiles.Count == 0)
-        {
-            await LoadTenantProfilesAsync(cancellationToken).ConfigureAwait(false);
-        }
-
-        return await TenantPortfolio.BuildAsync(TenantProfiles, _assessmentStore, cancellationToken)
-            .ConfigureAwait(false);
-    }
 
     public async Task<IReadOnlyList<AssessmentResult>> RefreshHistoryAsync(
         string tenantId,

@@ -132,7 +132,7 @@ public class TrackerIntegrityTests
     public void RequirementIdsAreUniqueAndStatusesAreKnown()
     {
         var rows = Requirements();
-        Assert.Equal(160, rows.Count);
+        Assert.Equal(157, rows.Count);
         Assert.Equal(rows.Count, rows.Select(r => r["id"]).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 
         foreach (var row in rows)

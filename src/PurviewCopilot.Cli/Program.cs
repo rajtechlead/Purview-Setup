@@ -393,7 +393,6 @@ internal static class Program
             store,
             store,
             store,
-            store,
             Exporters(),
             store,
             new ChangeExecutor(allowLiveExecution: false),

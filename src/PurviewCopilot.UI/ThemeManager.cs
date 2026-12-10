@@ -15,7 +15,8 @@ public static class ThemeManager
     /// <summary>Adapts <see cref="ThemeManager"/> to the view model's palette seam.</summary>
     public sealed class Controller : IThemeController
     {
-        public ThemeSwitchResult Apply(AppTheme theme)
+        // Explicit implementation: a plain Apply() here would shadow ThemeManager.Apply (S3218).
+        ThemeSwitchResult IThemeController.Apply(AppTheme theme)
         {
             var result = ThemeManager.Apply(theme);
             return new ThemeSwitchResult(result.Applied, result.Problem, result.Detail);

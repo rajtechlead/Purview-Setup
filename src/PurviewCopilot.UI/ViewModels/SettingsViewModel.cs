@@ -92,13 +92,10 @@ public sealed class SettingsViewModel : PageViewModel
     private string _pfxPassword = string.Empty;
     private string _status = "Settings loaded.";
     private string _auditStatus = "Audit chain not verified in this session.";
-    private string _tenantDisplayName = string.Empty;
-    private string _tenantAccessText = $"{Environment.UserName}=ApplicationAdministrator";
     private string _licensePricesText = string.Empty;
     private string _keyVaultUri = string.Empty;
     private string _keyVaultSecretName = "purview-copilot-cert";
     private string _keyVaultStatus = "Key Vault is optional; the Windows store remains the default.";
-    private TenantProfile? _selectedTenant;
     private bool _busy;
     private string _provisionDisplayName = "Purview Deployment & Governance Assistant";
     private string _provisionOwners = string.Empty;
@@ -165,8 +162,6 @@ public sealed class SettingsViewModel : PageViewModel
         TestConnectionCommand = new AsyncRelayCommand(TestConnectionAsync, () => !Busy);
         RefreshCertificatesCommand = new RelayCommand(LoadCertificates);
         VerifyAuditCommand = new AsyncRelayCommand(VerifyAuditAsync, () => !Busy);
-        SaveTenantCommand = new AsyncRelayCommand(SaveTenantAsync, () => !Busy);
-        ActivateTenantCommand = new AsyncRelayCommand(ActivateTenantAsync, () => !Busy && SelectedTenant is not null);
         MoveProviderUpCommand = new RelayCommand(p => MoveProvider(p as AiProviderRow, -1));
         MoveProviderDownCommand = new RelayCommand(p => MoveProvider(p as AiProviderRow, 1));
         UploadKeyVaultCommand = new AsyncRelayCommand(UploadKeyVaultAsync, () => !Busy);
@@ -193,7 +188,6 @@ public sealed class SettingsViewModel : PageViewModel
 
     public ObservableCollection<CertificateInfo> Certificates { get; } = new();
     public ObservableCollection<AiProviderRow> Providers { get; } = new();
-    public ObservableCollection<TenantProfile> TenantProfiles { get; } = new();
 
     public string TenantId { get => _tenantId; set => SetProperty(ref _tenantId, value); }
     public string ClientId { get => _clientId; set => SetProperty(ref _clientId, value); }
@@ -223,8 +217,6 @@ public sealed class SettingsViewModel : PageViewModel
     public string PfxPassword { get => _pfxPassword; set => SetProperty(ref _pfxPassword, value); }
     public string Status { get => _status; private set => SetProperty(ref _status, value); }
     public string AuditStatus { get => _auditStatus; private set => SetProperty(ref _auditStatus, value); }
-    public string TenantDisplayName { get => _tenantDisplayName; set => SetProperty(ref _tenantDisplayName, value); }
-    public string TenantAccessText { get => _tenantAccessText; set => SetProperty(ref _tenantAccessText, value); }
     public string LicensePricesText { get => _licensePricesText; set => SetProperty(ref _licensePricesText, value); }
     public string KeyVaultUri { get => _keyVaultUri; set => SetProperty(ref _keyVaultUri, value); }
     public string KeyVaultSecretName { get => _keyVaultSecretName; set => SetProperty(ref _keyVaultSecretName, value); }
@@ -393,24 +385,7 @@ public sealed class SettingsViewModel : PageViewModel
 
     public string WizardSummary => _wizard.Summary;
 
-    public TenantProfile? SelectedTenant
-    {
-        get => _selectedTenant;
-        set
-        {
-            if (SetProperty(ref _selectedTenant, value))
-            {
-                if (value is not null)
-                {
-                    TenantAccessText = TenantAccessPolicy.Format(value.Access);
-                }
-
-                (ActivateTenantCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
-            }
-        }
-    }
-
-    public string CertificateWarning
+        public string CertificateWarning
     {
         get
         {
@@ -430,8 +405,6 @@ public sealed class SettingsViewModel : PageViewModel
     public ICommand TestConnectionCommand { get; }
     public ICommand RefreshCertificatesCommand { get; }
     public ICommand VerifyAuditCommand { get; }
-    public ICommand SaveTenantCommand { get; }
-    public ICommand ActivateTenantCommand { get; }
     public ICommand MoveProviderUpCommand { get; }
     public ICommand MoveProviderDownCommand { get; }
     public ICommand UploadKeyVaultCommand { get; }
@@ -474,14 +447,6 @@ public sealed class SettingsViewModel : PageViewModel
 
         LoadCertificates();
 
-        var profiles = await _workspace.LoadTenantProfilesAsync().ConfigureAwait(true);
-        TenantProfiles.Clear();
-        foreach (var profile in profiles)
-        {
-            TenantProfiles.Add(profile);
-        }
-
-        SelectedTenant ??= TenantProfiles.FirstOrDefault();
     }
 
     private void LoadCertificates()
@@ -640,16 +605,6 @@ public sealed class SettingsViewModel : PageViewModel
 
         _settings.Auth = result.Auth;
         await _settingsStore.SaveAsync(_settings).ConfigureAwait(true);
-
-        try
-        {
-            await _workspace.SaveTenantAsync(ProvisionDisplayName, result.Auth, System.Environment.UserName).ConfigureAwait(true);
-            ProvisionStatus += " Settings saved and the tenant registered.";
-        }
-        catch (Exception ex)
-        {
-            ProvisionStatus += $" Settings saved, but the tenant profile was not: {ex.Message}";
-        }
 
         LoadCertificates();
     }
@@ -1099,65 +1054,7 @@ public sealed class SettingsViewModel : PageViewModel
         null,
         Cloud);
 
-    private async Task SaveTenantAsync()
-    {
-        Busy = true;
-        try
-        {
-            var access = TenantAccessPolicy.ParseAssignments(TenantAccessText, Environment.UserName);
-            var profile = await _workspace.SaveTenantAsync(TenantDisplayName, BuildAuth(), Environment.UserName, access)
-                .ConfigureAwait(true);
-
-            TenantDisplayName = profile.DisplayName;
-            TenantAccessText = TenantAccessPolicy.Format(profile.Access);
-            TenantProfiles.Clear();
-            foreach (var item in await _workspace.LoadTenantProfilesAsync().ConfigureAwait(true))
-            {
-                TenantProfiles.Add(item);
-            }
-
-            SelectedTenant = TenantProfiles.FirstOrDefault(p => p.TenantId == profile.TenantId) ?? profile;
-            Status = $"Customer tenant {profile.DisplayName} saved. Activate it to target it in the next assessment.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Tenant save failed: {ex.Message}";
-        }
-        finally
-        {
-            Busy = false;
-        }
-    }
-
-    private async Task ActivateTenantAsync()
-    {
-        if (SelectedTenant is null) return;
-
-        Busy = true;
-        try
-        {
-            await _workspace.ActivateTenantAsync(SelectedTenant, Environment.UserName).ConfigureAwait(true);
-
-            TenantId = SelectedTenant.Auth.TenantId;
-            ClientId = SelectedTenant.Auth.ClientId;
-            Thumbprint = SelectedTenant.Auth.CertificateThumbprint ?? string.Empty;
-            AuthMode = SelectedTenant.Auth.Mode;
-            Cloud = SelectedTenant.Auth.Cloud;
-            ClientSecret = SelectedTenant.Auth.ClientSecret ?? string.Empty;
-
-            Status = $"Activated {SelectedTenant.DisplayName}. The next assessment targets this tenant.";
-        }
-        catch (Exception ex)
-        {
-            Status = $"Activation failed: {ex.Message}";
-        }
-        finally
-        {
-            Busy = false;
-        }
-    }
-
-    private async Task VerifyAuditAsync()
+            private async Task VerifyAuditAsync()
     {
         Busy = true;
         try

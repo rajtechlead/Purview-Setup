@@ -99,7 +99,7 @@ public class ArchitectureTests
         {
             typeof(IAssessmentStore), typeof(IChangePlanStore), typeof(IApprovalStore), typeof(IBackupStore),
             typeof(IFindingActionStore), typeof(IAiUsageStore), typeof(ISettingsStore),
-            typeof(IAuditImportStore), typeof(ITenantProfileStore), typeof(IApproverStore)
+            typeof(IAuditImportStore), typeof(IApproverStore)
         };
 
         foreach (var port in ports)

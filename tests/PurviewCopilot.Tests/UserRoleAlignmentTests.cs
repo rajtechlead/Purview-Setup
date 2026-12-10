@@ -35,54 +35,11 @@ public class UserRoleAlignmentTests
         Assert.Equal(2, (int)UserRole.Approver);
         Assert.Equal(3, (int)UserRole.ApplicationAdministrator);
 
-        var access = TenantAccessPolicy.ParseAssignments("dave=Administrator", "dave");
-        Assert.Equal(UserRole.ApplicationAdministrator, access.Single(a => a.Identity == "dave").Role);
-
-        Assert.True(TenantAccessPolicy.TryParseRole("administrator", out var legacy));
-        Assert.Equal(UserRole.ApplicationAdministrator, legacy);
-        Assert.False(TenantAccessPolicy.TryParseRole("root", out _));
+        Assert.Equal(
+            new[] { UserRole.ApplicationAdministrator },
+            UserRoleClaims.Map(new[] { "Administrator" }));
+        Assert.False(UserRoleClaims.TryMap(new[] { "root" }, out var unknown));
+        Assert.Empty(unknown);
     }
 
-    [Fact]
-    public void NewRolesCanReadButNotOperateApproveOrManage()
-    {
-        foreach (var role in new[] { UserRole.Analyst, UserRole.Designer, UserRole.Auditor })
-        {
-            var profile = Profile(new TenantAccess("user", role));
-
-            Assert.True(TenantAccessPolicy.CanAccess(profile, "user"));
-            Assert.False(TenantAccessPolicy.CanOperate(profile, "user"));
-            Assert.False(TenantAccessPolicy.CanApprove(profile, "user"));
-            Assert.False(TenantAccessPolicy.CanManage(profile, "user"));
-        }
-    }
-
-    [Fact]
-    public void ExistingGatesKeepTheirMeaningForTheOriginalRoles()
-    {
-        var viewer = Profile(new TenantAccess("v", UserRole.Viewer));
-        Assert.True(TenantAccessPolicy.CanAccess(viewer, "v"));
-        Assert.False(TenantAccessPolicy.CanOperate(viewer, "v"));
-        Assert.False(TenantAccessPolicy.CanApprove(viewer, "v"));
-        Assert.False(TenantAccessPolicy.CanManage(viewer, "v"));
-
-        var op = Profile(new TenantAccess("o", UserRole.Operator));
-        Assert.True(TenantAccessPolicy.CanOperate(op, "o"));
-        Assert.False(TenantAccessPolicy.CanApprove(op, "o"));
-        Assert.False(TenantAccessPolicy.CanManage(op, "o"));
-
-        var approver = Profile(new TenantAccess("a", UserRole.Approver));
-        Assert.True(TenantAccessPolicy.CanOperate(approver, "a"));
-        Assert.True(TenantAccessPolicy.CanApprove(approver, "a"));
-        Assert.False(TenantAccessPolicy.CanManage(approver, "a"));
-
-        var admin = Profile(new TenantAccess("d", UserRole.ApplicationAdministrator));
-        Assert.True(TenantAccessPolicy.CanOperate(admin, "d"));
-        Assert.True(TenantAccessPolicy.CanApprove(admin, "d"));
-        Assert.True(TenantAccessPolicy.CanManage(admin, "d"));
-    }
-
-    private static TenantProfile Profile(TenantAccess access) =>
-        new("t", "Tenant", new AuthConfiguration(AuthMode.Certificate, "tenant", "client", "thumb", null, null),
-            DateTimeOffset.UtcNow, "dave", new[] { access });
 }

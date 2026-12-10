@@ -145,7 +145,7 @@ public sealed class AppServices
         var copilot = new CopilotService(orchestrator, store, store, clock);
 
         var workspace = new GovernanceWorkspace(
-            collector, assessment, planBuilder, backups, store, store, store, store,
+            collector, assessment, planBuilder, backups, store, store, store,
             exporters, store, executor, store, clock);
 
         var verifier = new ConnectionVerifier(tokens, http);

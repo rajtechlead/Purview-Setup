@@ -76,6 +76,7 @@ public sealed class DeploymentViewModel : PageViewModel
     private bool _busy;
     private bool _refreshing;
     private CancellationTokenSource? _planBuild;
+    private readonly CancellationTokenSource _pageLifetime = new();
     private bool _brownfieldVisible;
     private string _brownfieldSummary = string.Empty;
     private string _stageCoverageSummary = "Approver coverage is not available on this page.";
@@ -288,8 +289,7 @@ public sealed class DeploymentViewModel : PageViewModel
         {
             // Load before touching the candidate list, so a failed read leaves the previous state
             // intact instead of a half-rebuilt page.
-            var settings = await _settings.LoadAsync().ConfigureAwait(true);
-            await _workspace.LoadTenantProfilesAsync().ConfigureAwait(true);
+            var settings = await _settings.LoadAsync(_pageLifetime.Token).ConfigureAwait(true);
             await RefreshStageCoverageAsync(settings).ConfigureAwait(true);
 
             var assessment = _workspace.Assessment;
@@ -338,7 +338,7 @@ public sealed class DeploymentViewModel : PageViewModel
         {
             var invitations = string.IsNullOrWhiteSpace(tenantId)
                 ? Array.Empty<ApproverInvitation>()
-                : await _approvers.ListInvitationsAsync(tenantId).ConfigureAwait(true);
+                : await _approvers.ListInvitationsAsync(tenantId, _pageLifetime.Token).ConfigureAwait(true);
 
             var coverage = StageCoverage.Of(invitations
                 .Where(i => i.Status is ApproverStatus.Accepted or ApproverStatus.Verified)
@@ -420,7 +420,7 @@ public sealed class DeploymentViewModel : PageViewModel
 
         try
         {
-            await _workspace.ExportDecisionPackAsync(Plan, dialog.FileName, Actor).ConfigureAwait(true);
+            await _workspace.ExportDecisionPackAsync(Plan, dialog.FileName, Actor, cancellationToken: _pageLifetime.Token).ConfigureAwait(true);
             Status = $"Decision pack exported to {dialog.FileName}. It records options, owners, acceptance and rollback limits.";
         }
         catch (Exception ex)
@@ -442,8 +442,8 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            var settings = await _settings.LoadAsync().ConfigureAwait(true);
-            var backup = await _objectBackups.CaptureAsync(tenant, Plan, settings.Auth, Actor).ConfigureAwait(true);
+            var settings = await _settings.LoadAsync(_pageLifetime.Token).ConfigureAwait(true);
+            var backup = await _objectBackups.CaptureAsync(tenant, Plan, settings.Auth, Actor, _pageLifetime.Token).ConfigureAwait(true);
             PhaseStatusText = $"Object backup {backup.Id} captured: labels, label policies, auto-label rules, DLP, retention and compliance tags.";
         }
         catch (Exception ex)
@@ -457,6 +457,14 @@ public sealed class DeploymentViewModel : PageViewModel
         }
     }
 
+    private void RefreshPhaseCommands()
+    {
+        foreach (var command in new[] { PreparePhaseCommand, ApprovePhaseCommand, ExecutePhaseCommand, RollbackPhaseCommand, BackupObjectsCommand })
+        {
+            (command as AsyncRelayCommand)?.RaiseCanExecuteChanged();
+        }
+    }
+
     private async Task PreparePhaseAsync()
     {
         if (Plan is null) return;
@@ -467,18 +475,12 @@ public sealed class DeploymentViewModel : PageViewModel
             return;
         }
 
-        var profile = ActiveTenantProfile();
-        if (profile is not null && !TenantAccessPolicy.CanOperate(profile, Actor))
-        {
-            PhaseStatusText = "This user's customer role does not permit deployment operations.";
-            return;
-        }
 
         Busy = true;
         try
         {
             var execution = _phased.Prepare(Plan, SelectedPhase.Phase, Actor);
-            var (updated, result) = await _phased.SimulateAndBackupAsync(Plan, execution, tenant, Actor).ConfigureAwait(true);
+            var (updated, result) = await _phased.SimulateAndBackupAsync(Plan, execution, tenant, Actor, _pageLifetime.Token).ConfigureAwait(true);
 
             PhaseExecution = updated;
             _phaseSimulated = result.Succeeded;
@@ -500,18 +502,10 @@ public sealed class DeploymentViewModel : PageViewModel
     {
         if (_phaseExecution is null) return;
 
-        var profile = ActiveTenantProfile();
-        if (profile is not null && (!TenantAccessPolicy.CanOperate(profile, Actor) ||
-                                    !TenantAccessPolicy.CanApprove(profile, PhaseApprover)))
-        {
-            PhaseStatusText = "The operator needs Operator and the approver needs Approver access to this customer tenant.";
-            return;
-        }
-
         Busy = true;
         try
         {
-            PhaseExecution = await _phased.ApproveAsync(_phaseExecution, Actor, PhaseApprover, PhaseApproverRole).ConfigureAwait(true);
+            PhaseExecution = await _phased.ApproveAsync(_phaseExecution, Actor, PhaseApprover, PhaseApproverRole, _pageLifetime.Token).ConfigureAwait(true);
             PhaseLog = string.Join(Environment.NewLine, PhaseExecution.Log);
             PhaseStatusText = $"Phase approved by {PhaseApprover} ({PhaseApproverRole}).";
         }
@@ -537,17 +531,11 @@ public sealed class DeploymentViewModel : PageViewModel
             return;
         }
 
-        var profile = ActiveTenantProfile();
-        if (profile is not null && !TenantAccessPolicy.CanOperate(profile, Actor))
-        {
-            PhaseStatusText = "This user's customer role does not permit deployment execution.";
-            return;
-        }
 
         Busy = true;
         try
         {
-            var settings = await _settings.LoadAsync().ConfigureAwait(true);
+            var settings = await _settings.LoadAsync(_pageLifetime.Token).ConfigureAwait(true);
 
             var use = DisclaimerPolicy.Evaluate(
                 settings.Disclaimer, settings.Environment, _productionConfirmation.IsConfirmed, Actor,
@@ -558,11 +546,11 @@ public sealed class DeploymentViewModel : PageViewModel
                 return;
             }
 
-            var (verified, message) = await _verifier.VerifyAsync(settings.Auth).ConfigureAwait(true);
+            var (verified, message) = await _verifier.VerifyAsync(settings.Auth, _pageLifetime.Token).ConfigureAwait(true);
 
             // Re-read the tenant immediately before execution. A change since simulation makes the
             // approval stale, so the operator must simulate, back up and approve again.
-            var fresh = await _workspace.CollectAsync(settings.Auth).ConfigureAwait(true);
+            var fresh = await _workspace.CollectAsync(settings.Auth, _pageLifetime.Token).ConfigureAwait(true);
             var drift = DeploymentDriftRecheck.Evaluate(tenant, fresh);
 
             if (!drift.Cleared)
@@ -588,17 +576,17 @@ public sealed class DeploymentViewModel : PageViewModel
                 Environment: settings.Environment,
                 ProductionConfirmed: _productionConfirmation);
 
-            var result = await _liveExecutor.ExecuteAsync(Plan, _phaseExecution, settings.Auth, tenant, authorization)
+            var result = await _liveExecutor.ExecuteAsync(Plan, _phaseExecution, settings.Auth, tenant, authorization, _pageLifetime.Token)
                 .ConfigureAwait(true);
 
-            PhaseExecution = await _phased.RecordExecutionAsync(_phaseExecution, result, Actor).ConfigureAwait(true);
+            PhaseExecution = await _phased.RecordExecutionAsync(_phaseExecution, result, Actor, _pageLifetime.Token).ConfigureAwait(true);
 
             if (result.Succeeded)
             {
                 var before = tenant;
-                await _workspace.AssessAsync(settings.Auth, settings.DefaultMode).ConfigureAwait(true);
+                await _workspace.AssessAsync(settings.Auth, settings.DefaultMode, _pageLifetime.Token).ConfigureAwait(true);
                 var report = DeploymentValidation.Validate(Plan, before, _workspace.Tenant!, _modules.Modules);
-                PhaseExecution = await _phased.RecordValidationAsync(PhaseExecution, report, Actor).ConfigureAwait(true);
+                PhaseExecution = await _phased.RecordValidationAsync(PhaseExecution, report, Actor, _pageLifetime.Token).ConfigureAwait(true);
                 PhaseStatusText = $"{result.Summary} {report.Summary}";
             }
             else
@@ -627,7 +615,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            var backup = await _workspace.GetLatestBackupAsync().ConfigureAwait(true);
+            var backup = await _workspace.GetLatestBackupAsync(_pageLifetime.Token).ConfigureAwait(true);
             if (backup is null)
             {
                 PhaseStatusText = "No backup is available; rollback is blocked.";
@@ -656,17 +644,6 @@ public sealed class DeploymentViewModel : PageViewModel
         {
             Busy = false;
             RefreshPhaseCommands();
-        }
-    }
-
-    private TenantProfile? ActiveTenantProfile() =>
-        _workspace.TenantProfiles.FirstOrDefault(p => p.TenantId == _workspace.Tenant?.TenantId);
-
-    private void RefreshPhaseCommands()
-    {
-        foreach (var command in new[] { PreparePhaseCommand, ApprovePhaseCommand, ExecutePhaseCommand, RollbackPhaseCommand, BackupObjectsCommand })
-        {
-            (command as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         }
     }
 
@@ -941,7 +918,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            var result = await _workspace.ApplyAsync(Plan).ConfigureAwait(true);
+            var result = await _workspace.ApplyAsync(Plan, _pageLifetime.Token).ConfigureAwait(true);
             SimulationLog = string.Join(Environment.NewLine, result.Log);
             Status = result.Summary;
         }
@@ -958,7 +935,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            var result = await _workspace.SimulateAsync(Plan).ConfigureAwait(true);
+            var result = await _workspace.SimulateAsync(Plan, _pageLifetime.Token).ConfigureAwait(true);
             SimulationLog = string.Join(Environment.NewLine, result.Log);
             Status = result.Summary;
         }
@@ -975,7 +952,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            SharedPlan = await _sharedSession.PublishPlanAsync(Plan).ConfigureAwait(true);
+            SharedPlan = await _sharedSession.PublishPlanAsync(Plan, _pageLifetime.Token).ConfigureAwait(true);
             SharedApproval = null;
             SharedStatus =
                 $"Published plan {SharedPlan.Id:N} to {SharedPlan.TenantId} · {SharedPlan.OperationCount} operation(s), state {SharedPlan.State}.";
@@ -998,7 +975,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            SharedApproval = await _sharedSession.StartApprovalAsync(Plan.Id, ApproverComment).ConfigureAwait(true);
+            SharedApproval = await _sharedSession.StartApprovalAsync(Plan.Id, ApproverComment, _pageLifetime.Token).ConfigureAwait(true);
             SharedStatus = $"Shared approval started for plan {Plan.Id:N} · state {SharedApproval.State}.";
             ApproverComment = string.Empty;
         }
@@ -1020,7 +997,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            SharedApproval = await _sharedSession.GetApprovalAsync(Plan.Id).ConfigureAwait(true);
+            SharedApproval = await _sharedSession.GetApprovalAsync(Plan.Id, _pageLifetime.Token).ConfigureAwait(true);
             SharedStatus = SharedApproval is null
                 ? $"No shared approval exists for plan {Plan.Id:N}."
                 : $"Shared approval loaded · state {SharedApproval.State}, {SharedApproval.HistoryCount} decision(s).";
@@ -1044,7 +1021,7 @@ public sealed class DeploymentViewModel : PageViewModel
         try
         {
             SharedApproval = await _sharedSession.DecideAsync(
-                Plan.Id, decision, ApproverComment, SharedApproval.ConcurrencyStamp).ConfigureAwait(true);
+                Plan.Id, decision, ApproverComment, SharedApproval.ConcurrencyStamp, _pageLifetime.Token).ConfigureAwait(true);
             SharedStatus = decision == ApprovalDecision.Approve
                 ? $"Shared approval recorded · state {SharedApproval.State}."
                 : $"Shared decision {decision} recorded · state {SharedApproval.State}.";
@@ -1068,7 +1045,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            Approval = await _workspace.StartApprovalAsync(Plan, Actor).ConfigureAwait(true);
+            Approval = await _workspace.StartApprovalAsync(Plan, Actor, _pageLifetime.Token).ConfigureAwait(true);
             ApprovalState = $"Submitted · stage {ApprovalWorkflow.CurrentStage(Approval)} (state {Approval.State}).";
             Status = "Approval request submitted to the Security stage.";
         }
@@ -1089,7 +1066,7 @@ public sealed class DeploymentViewModel : PageViewModel
         Busy = true;
         try
         {
-            Approval = await _workspace.DecideAsync(Approval, decision, Actor, ApproverComment).ConfigureAwait(true);
+            Approval = await _workspace.DecideAsync(Approval, decision, Actor, ApproverComment, _pageLifetime.Token).ConfigureAwait(true);
             ApprovalState = decision == ApprovalDecision.Approve
                 ? $"State {Approval.State} · next stage {ApprovalWorkflow.CurrentStage(Approval)}."
                 : $"State {Approval.State}.";

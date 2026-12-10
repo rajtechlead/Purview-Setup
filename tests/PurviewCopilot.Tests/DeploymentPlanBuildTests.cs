@@ -75,7 +75,7 @@ public class DeploymentPlanBuildTests
         var backups = new TestBackupStore { BlockSave = true };
         var workspace = new GovernanceWorkspace(
             collector, null!, new ChangePlanBuilder(clock), new BackupService(backups, clock),
-            null!, null!, new TestPlanStore(), null!, Array.Empty<IReportExporter>(),
+            null!, new TestPlanStore(), null!, Array.Empty<IReportExporter>(),
             settings, null!, new NullAuditLog(), clock);
 
         var snapshot = DemoTenant.Create();
