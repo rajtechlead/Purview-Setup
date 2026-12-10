@@ -73,37 +73,76 @@ public static class DisclaimerPolicy
     {
         var reasons = new List<string>();
 
+        AddAcceptanceReasons(reasons, acceptance, currentUser, now);
+        AddEnvironmentReasons(reasons, environment, productionConfirmed, acceptance);
+
+        return new ProductionUseDecision(reasons.Count == 0, reasons);
+    }
+
+    private static void AddAcceptanceReasons(
+        List<string> reasons,
+        DisclaimerAcceptance? acceptance,
+        string currentUser,
+        DateTimeOffset now)
+    {
         if (acceptance is null)
         {
             reasons.Add("The disclaimer has not been acknowledged.");
-        }
-        else
-        {
-            if (!string.Equals(acceptance.Version, Version, StringComparison.Ordinal))
-                reasons.Add($"The acknowledgement is for version {acceptance.Version}; version {Version} must be accepted.");
-            if (string.IsNullOrWhiteSpace(acceptance.AcceptedBy))
-                reasons.Add("The acknowledgement has no recorded user.");
-            else if (string.IsNullOrWhiteSpace(currentUser))
-                reasons.Add("The executing user is not recorded.");
-            else if (!string.Equals(acceptance.AcceptedBy, currentUser, StringComparison.OrdinalIgnoreCase))
-                reasons.Add("The acknowledgement belongs to a different user.");
-            if (acceptance.AcceptedUtc > now)
-                reasons.Add("The acknowledgement timestamp is in the future.");
+            return;
         }
 
+        if (!string.Equals(acceptance.Version, Version, StringComparison.Ordinal))
+        {
+            reasons.Add($"The acknowledgement is for version {acceptance.Version}; version {Version} must be accepted.");
+        }
+
+        AddUserReasons(reasons, acceptance.AcceptedBy, currentUser);
+
+        if (acceptance.AcceptedUtc > now)
+        {
+            reasons.Add("The acknowledgement timestamp is in the future.");
+        }
+    }
+
+    private static void AddUserReasons(List<string> reasons, string acceptedBy, string currentUser)
+    {
+        if (string.IsNullOrWhiteSpace(acceptedBy))
+        {
+            reasons.Add("The acknowledgement has no recorded user.");
+        }
+        else if (string.IsNullOrWhiteSpace(currentUser))
+        {
+            reasons.Add("The executing user is not recorded.");
+        }
+        else if (!string.Equals(acceptedBy, currentUser, StringComparison.OrdinalIgnoreCase))
+        {
+            reasons.Add("The acknowledgement belongs to a different user.");
+        }
+    }
+
+    private static void AddEnvironmentReasons(
+        List<string> reasons,
+        TenantEnvironment environment,
+        bool productionConfirmed,
+        DisclaimerAcceptance? acceptance)
+    {
         // Treat any value outside the two reviewed classifications as unclassified. This also
         // blocks a corrupt or future enum value instead of silently treating it as a sandbox.
         if (environment is not (TenantEnvironment.Sandbox or TenantEnvironment.Production))
-            reasons.Add("Classify the tenant as sandbox or production before enabling changes.");
-
-        if (environment == TenantEnvironment.Production)
         {
-            if (!productionConfirmed)
-                reasons.Add("Production execution requires an explicit production confirmation.");
-            if (acceptance is not null && !acceptance.SandboxValidated && !acceptance.ExceptionDocumented)
-                reasons.Add("Record sandbox validation or a documented exception before production changes.");
+            reasons.Add("Classify the tenant as sandbox or production before enabling changes.");
         }
 
-        return new ProductionUseDecision(reasons.Count == 0, reasons);
+        if (environment != TenantEnvironment.Production) return;
+
+        if (!productionConfirmed)
+        {
+            reasons.Add("Production execution requires an explicit production confirmation.");
+        }
+
+        if (acceptance is not null && !acceptance.SandboxValidated && !acceptance.ExceptionDocumented)
+        {
+            reasons.Add("Record sandbox validation or a documented exception before production changes.");
+        }
     }
 }
