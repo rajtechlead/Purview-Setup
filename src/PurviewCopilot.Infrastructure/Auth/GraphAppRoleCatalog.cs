@@ -13,26 +13,61 @@ public static class GraphAppRoleCatalog
 {
     public static (IReadOnlyList<GraphAppRole> Resolved, IReadOnlyList<string> Missing) Resolve(
         JsonElement servicePrincipal,
-        IEnumerable<string> permissionNames)
+        IEnumerable<string> permissionNames) =>
+        Split(permissionNames, CollectRoles(servicePrincipal));
+
+    private static Dictionary<string, GraphAppRole> CollectRoles(JsonElement servicePrincipal)
     {
         var available = new Dictionary<string, GraphAppRole>(StringComparer.OrdinalIgnoreCase);
-
-        if (servicePrincipal.ValueKind == JsonValueKind.Object &&
-            servicePrincipal.TryGetProperty("appRoles", out var appRoles) &&
-            appRoles.ValueKind == JsonValueKind.Array)
+        if (!TryGetAppRoles(servicePrincipal, out var appRoles))
         {
-            foreach (var role in appRoles.EnumerateArray())
+            return available;
+        }
+
+        foreach (var role in appRoles.EnumerateArray())
+        {
+            if (ReadRole(role) is { } parsed)
             {
-                if (role.ValueKind != JsonValueKind.Object) continue;
-
-                var value = role.TryGetProperty("value", out var v) ? v.GetString() : null;
-                var id = role.TryGetProperty("id", out var i) ? i.GetString() : null;
-                if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(id)) continue;
-
-                available[value] = new GraphAppRole(value, id);
+                available[parsed.Name] = parsed;
             }
         }
 
+        return available;
+    }
+
+    private static bool TryGetAppRoles(JsonElement servicePrincipal, out JsonElement appRoles)
+    {
+        appRoles = default;
+        if (servicePrincipal.ValueKind != JsonValueKind.Object ||
+            !servicePrincipal.TryGetProperty("appRoles", out appRoles))
+        {
+            return false;
+        }
+
+        return appRoles.ValueKind == JsonValueKind.Array;
+    }
+
+    private static GraphAppRole? ReadRole(JsonElement role)
+    {
+        if (role.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        var value = role.TryGetProperty("value", out var v) ? v.GetString() : null;
+        var id = role.TryGetProperty("id", out var i) ? i.GetString() : null;
+        if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(id))
+        {
+            return null;
+        }
+
+        return new GraphAppRole(value, id);
+    }
+
+    private static (IReadOnlyList<GraphAppRole> Resolved, IReadOnlyList<string> Missing) Split(
+        IEnumerable<string> permissionNames,
+        Dictionary<string, GraphAppRole> available)
+    {
         var resolved = new List<GraphAppRole>();
         var missing = new List<string>();
 
