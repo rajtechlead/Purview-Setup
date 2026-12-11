@@ -9,6 +9,7 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class MvvmTests
 {
+    private static readonly string[] ObservableFile = { "ObservableObject.cs" };
     private static readonly string Root = FindRepositoryRoot();
     private static readonly string Ui = Path.Combine("src", "PurviewCopilot.UI");
     private static readonly string Views = Path.Combine(Ui, "Views");
@@ -80,7 +81,7 @@ public class MvvmTests
             .Select(file => Path.GetFileName(file))
             .ToList();
 
-        Assert.Equal(new[] { "ObservableObject.cs" }, implementations.Distinct().OrderBy(n => n));
+        Assert.Equal(ObservableFile, implementations.Distinct().OrderBy(n => n));
     }
 
     [Fact]

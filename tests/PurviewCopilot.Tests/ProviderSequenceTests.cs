@@ -6,6 +6,11 @@ namespace PurviewCopilot.Tests;
 
 public class ProviderSequenceTests
 {
+    private static readonly string[] BacOrder = { "b", "a", "c" };
+    private static readonly string[] AcbOrder = { "a", "c", "b" };
+    private static readonly string[] AbOrder = { "a", "b" };
+    private static readonly string[] AlphaZetaMidOrder = { "alpha", "zeta", "mid" };
+    private static readonly int[] PrioritiesInOrder = { 1, 2, 3 };
     private static AiProviderDescriptor Provider(string id, int priority, string? displayName = null) =>
         new(id, displayName ?? id.ToUpperInvariant(), AiProviderKind.OpenAi,
             "https://api.openai.com/v1", "gpt", "OPENAI_API_KEY", false, true, priority, 0.01, 0.03, 128_000);
@@ -20,8 +25,8 @@ public class ProviderSequenceTests
 
         var moved = AiProviderSequence.Move(providers, "a", 1);
 
-        Assert.Equal(new[] { "b", "a", "c" }, Order(moved));
-        Assert.Equal(new[] { 1, 2, 3 }, moved.Select(p => p.Priority));
+        Assert.Equal(BacOrder, Order(moved));
+        Assert.Equal(PrioritiesInOrder, moved.Select(p => p.Priority));
     }
 
     [Fact]
@@ -31,8 +36,8 @@ public class ProviderSequenceTests
 
         var moved = AiProviderSequence.Move(providers, "c", -1);
 
-        Assert.Equal(new[] { "a", "c", "b" }, Order(moved));
-        Assert.Equal(new[] { 1, 2, 3 }, moved.Select(p => p.Priority));
+        Assert.Equal(AcbOrder, Order(moved));
+        Assert.Equal(PrioritiesInOrder, moved.Select(p => p.Priority));
     }
 
     [Fact]
@@ -40,8 +45,8 @@ public class ProviderSequenceTests
     {
         var providers = new[] { Provider("a", 1), Provider("b", 2) };
 
-        Assert.Equal(new[] { "a", "b" }, Order(AiProviderSequence.Move(providers, "a", -1)));
-        Assert.Equal(new[] { "a", "b" }, Order(AiProviderSequence.Move(providers, "b", 1)));
+        Assert.Equal(AbOrder, Order(AiProviderSequence.Move(providers, "a", -1)));
+        Assert.Equal(AbOrder, Order(AiProviderSequence.Move(providers, "b", 1)));
     }
 
     [Fact]
@@ -56,8 +61,8 @@ public class ProviderSequenceTests
 
         var normalized = AiProviderSequence.Normalize(providers);
 
-        Assert.Equal(new[] { "alpha", "zeta", "mid" }, Order(normalized));
-        Assert.Equal(new[] { 1, 2, 3 }, normalized.Select(p => p.Priority));
+        Assert.Equal(AlphaZetaMidOrder, Order(normalized));
+        Assert.Equal(PrioritiesInOrder, normalized.Select(p => p.Priority));
     }
 
     [Fact]
@@ -67,6 +72,6 @@ public class ProviderSequenceTests
 
         var moved = AiProviderSequence.Move(providers, "missing", 1);
 
-        Assert.Equal(new[] { "a", "b" }, Order(moved));
+        Assert.Equal(AbOrder, Order(moved));
     }
 }

@@ -9,6 +9,7 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 internal static class RepositoryFacts
 {
+
     public static string Root { get; } = FindRoot();
 
     public static string Read(string relativePath) => File.ReadAllText(Path.Combine(Root, relativePath));
@@ -53,6 +54,10 @@ internal static class RepositoryFacts
 /// </summary>
 public class SecurityAssuranceDocsTests
 {
+    private static readonly string[] FileExtensions =
+        { ".md", ".cs", ".yml", ".json", ".props", ".csv" };
+
+    private static readonly string[] SeverityOrder = { "Critical", "High", "Medium", "Low" };
     private static readonly string Root = RepositoryFacts.Root;
 
     private static readonly string[] SdlPhases =
@@ -156,7 +161,7 @@ public class SecurityAssuranceDocsTests
         var cited = new[] { SdlSection(), SsdfSection() }
             .SelectMany(section => Regex.Matches(section, @"`([^`]+)`").Select(match => match.Groups[1].Value))
             .Select(token => token.Split(" §")[0].Split(" — ")[0].Trim())
-            .Where(token => new[] { ".md", ".cs", ".yml", ".json", ".props", ".csv" }
+            .Where(token => FileExtensions
                                 .Any(extension => token.EndsWith(extension, StringComparison.OrdinalIgnoreCase)))
             .Distinct(StringComparer.Ordinal)
             .ToList();
@@ -193,7 +198,7 @@ public class SecurityAssuranceDocsTests
             .Select(line => line.Trim().Trim('|').Split('|').Select(cell => cell.Trim()).ToArray())
             .ToList();
 
-        Assert.Equal(new[] { "Critical", "High", "Medium", "Low" }, rows.Select(row => row[0]));
+        Assert.Equal(SeverityOrder, rows.Select(row => row[0]));
         Assert.All(rows, row =>
         {
             Assert.Equal(3, row.Length);

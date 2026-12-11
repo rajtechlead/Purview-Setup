@@ -6,6 +6,8 @@ namespace PurviewCopilot.Tests;
 
 public class BrownfieldAssessmentTests
 {
+    private static readonly string[] ExpectedDebtIds =
+        { "BRD-02", "BRD-04", "BRD-05", "BRD-06", "BRD-07", "BRD-08", "BRD-09" };
     [Fact]
     public void EmptyTenantIsNotBrownfield()
     {
@@ -85,7 +87,7 @@ public class BrownfieldAssessmentTests
 
         var result = BrownfieldAssessmentBuilder.Build(snapshot);
 
-        Assert.Equal(new[] { "BRD-02", "BRD-04", "BRD-05", "BRD-06", "BRD-07", "BRD-08", "BRD-09" },
+        Assert.Equal(ExpectedDebtIds,
             result.Debt.Select(d => d.Id));
         Assert.Equal(3, result.Waves.Count);
         Assert.All(result.Waves[0].Items, d => Assert.Equal(Severity.Critical, d.Severity));

@@ -7,6 +7,11 @@ namespace PurviewCopilot.Tests;
 
 public class GraphPermissionManifestTests
 {
+    private static readonly string[] LowercaseRequest = { "user.read.all", "Policy.Read.All" };
+    private static readonly string[] TwoRoleRequest = { "User.Read.All", "Directory.ReadWrite.All" };
+    private static readonly string[] DirectoryWriteRequest = { "Directory.ReadWrite.All" };
+    private static readonly string[] UserAndTeamRequest = { "User.Read.All", "Team.ReadBasic.All" };
+    private static readonly string[] UserReadRequest = { "User.Read.All" };
     [Fact]
     public void ManifestCoversEveryCollectorApi()
     {
@@ -54,7 +59,7 @@ public class GraphPermissionManifestTests
             }
             """);
 
-        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, new[] { "user.read.all", "Policy.Read.All" });
+        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, LowercaseRequest);
 
         Assert.Empty(missing);
         Assert.Equal(2, resolved.Count);
@@ -66,10 +71,10 @@ public class GraphPermissionManifestTests
     {
         using var document = JsonDocument.Parse("""{ "appRoles": [ { "id": "x", "value": "User.Read.All" } ] }""");
 
-        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, new[] { "User.Read.All", "Directory.ReadWrite.All" });
+        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, TwoRoleRequest);
 
         Assert.Single(resolved);
-        Assert.Equal(new[] { "Directory.ReadWrite.All" }, missing);
+        Assert.Equal(DirectoryWriteRequest, missing);
     }
 
     [Fact]
@@ -79,7 +84,7 @@ public class GraphPermissionManifestTests
             { "appRoles": [ null, { "value": "User.Read.All" }, { "id": "abc" }, { "id": "id", "value": "Team.ReadBasic.All" } ] }
             """);
 
-        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, new[] { "User.Read.All", "Team.ReadBasic.All" });
+        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, UserAndTeamRequest);
 
         Assert.Single(resolved);
         Assert.Equal("Team.ReadBasic.All", resolved[0].Name);
@@ -91,7 +96,7 @@ public class GraphPermissionManifestTests
     {
         using var document = JsonDocument.Parse("""{ "id": "sp" }""");
 
-        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, new[] { "User.Read.All" });
+        var (resolved, missing) = GraphAppRoleCatalog.Resolve(document.RootElement, UserReadRequest);
 
         Assert.Empty(resolved);
         Assert.Single(missing);

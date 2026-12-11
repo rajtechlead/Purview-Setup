@@ -17,7 +17,7 @@ public sealed class HelpViewModel : PageViewModel
 
     public HelpViewModel()
     {
-        _selected = HelpCatalog.Topics.FirstOrDefault();
+        _selected = HelpCatalog.Topics.Count > 0 ? HelpCatalog.Topics[0] : null;
         OpenReferenceCommand = new RelayCommand(OpenReference);
         Modules.Add(AllModules);
         foreach (var module in LearnReferenceCatalog.ModulesWithReferences) Modules.Add(module);

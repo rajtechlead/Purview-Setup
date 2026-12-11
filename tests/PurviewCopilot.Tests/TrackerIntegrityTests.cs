@@ -10,6 +10,7 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class TrackerIntegrityTests
 {
+    private static readonly char[] ListSeparators = { ';', ',' };
     private static readonly string Root = FindRepositoryRoot();
 
     /// <summary>
@@ -252,7 +253,7 @@ public class TrackerIntegrityTests
     /// <summary>One evidence row may cover "AIA-06..AIA-10; SEC-12".</summary>
     private static IEnumerable<string> ExpandRequirements(string value)
     {
-        foreach (var part in value.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in value.Split(ListSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var range = part.Split("..", StringSplitOptions.TrimEntries);
             if (range.Length != 2)

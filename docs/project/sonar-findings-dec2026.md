@@ -31,7 +31,7 @@ text describes the closed rows only.
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
-| CA1861 | 5 closed across 4 test files; the rest open | Named `static readonly` arrays replace repeated constant arrays. The bulk of the CA1861 rows, mostly in `ModuleCatalog` and `StandardModule`, are still open. |
+| CA1861 | Every test row closed; the product rows stay open | Named `static readonly` arrays replace every constant array passed in test code: 45 sites in 23 desktop test files and 11 sites in 3 service test files. On `main` the test projects have no CA1861 row. The product rows, mostly `ModuleCatalog` and `StandardModule`, are still open. |
 | S3267 | 2: 1 closed, 1 open | The closed row in `SqliteStore` uses `Cast<IDataRecord>().Select(...)`. The open row is the `Where` loop in `UserRoleClaims` at line 58. |
 
 ## Open
@@ -61,8 +61,8 @@ These rows were open in the export and are closed in code on `main`:
 | S1172 | 1 | `RefuseInvalidInvitationAsync` no longer takes the unused `actor`. |
 | S1481 | 2 | Removed the unused `source` and `comment` locals in `ApproverWorkflow`. |
 | S3358 | 1 | `scripts/Compare-AnalysisRows.py` uses `if`/`elif` instead of a nested conditional. |
-| CA1861 | 5 | The four test files pass named `static readonly` arrays: `E3Licence`, `ApplicationMemberTypes`, `UserMemberType` and the two role claim lists. |
-| CA1826 | 1 | `ApproversViewModel` reads the first plan with the list indexer. |
+| CA1861 | 5, plus every test site on `main` | All test code passes named `static readonly` arrays: 45 sites in the desktop tests and 11 in the service tests. The first five were `E3Licence`, `ApplicationMemberTypes`, `UserMemberType` and the two role claim lists. |
+| CA1826 | 1 | `ApproversViewModel` reads the first plan with the list indexer, and `HelpViewModel` takes `Topics[0]` after a count check instead of `FirstOrDefault()`. |
 
 None of these has a fresh export yet. A new run on `main` is the proof.
 
@@ -167,6 +167,8 @@ Two limits:
 | S1172 | `ApproverWorkflow.cs` | 259 | The unused `actor` parameter is gone. |
 | S1481 | `ApproverWorkflow.cs` | 392, 393 | The unused `source` and `comment` locals are gone. |
 | CA1826 | `ApproversViewModel.cs` | 280 | The page reads the first plan with the list indexer. |
+| CA1826 | `HelpViewModel.cs` | 20 | The constructor checks the count, then reads `Topics[0]`. |
+| CA1861 | 23 desktop and 3 service test files | see the export | Every constant array passed in test code is now a `static readonly` field. 56 sites in all. |
 | CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | Named arrays replace the two literals. |
 | CA1861 | `ApproverWorkflowTests.cs` | 484, 500, 501, 502 | Named arrays replace the literals. |
 | CA1861 | `ApplicationRoleManifestTests.cs` | 62 | Named array `UserMemberType`. |
@@ -237,7 +239,6 @@ Two limits:
 | S2325 and CA1822 | `CollaborationStore.cs` | 598 | `LoadPlanEntityAsync`. |
 | S2325 and CA1822 | `WindowsCertificateService.cs` | 180 | `LoadForAuthentication`. |
 | S2325 | `App.xaml.cs` | 92 | `OnUnhandledException`. |
-| CA1826 | `HelpViewModel.cs` | 20 | A collection helper still runs on a list. |
 | S8969 | `SqliteStore.cs` | 994 | Still there. |
 | S8969 | `PowerShellDeploymentExecutor.cs` | 83 | Still there. |
 | S8969 | `AssessmentViewModel.cs` | 26 | 26. `Action!.Owner`. |
@@ -269,7 +270,6 @@ Two limits:
 | CA1861 | `Cli/Program.cs` | 134, 295 | Literal arrays stay. |
 | CA1861 | `20261127225012_InitialCreate.cs` | 138, 143, 149, 155 | Literal arrays stay. |
 | CA1861 | `SettingsViewModel.cs` | 570, 1034 | Literal arrays stay. |
-| CA1861 | Tests: `SettingsEditorTests`, `AiAndPersistenceTests`, `AiProviderCatalogTests`, `ApplicationRoleManifestTests`… | see the export | Most test rows are still open; only the five closed rows above are fixed. |
 | CA1859 | Many files: `ApplicationRoleManifest`, `OfflineScenarios`, `ModuleCatalog`, `Program`, `DecisionPack`, `ApprovalWorkflow`, `Roles`, `OnboardingGuide`, `BrownfieldAssessment`, `AuditLogInsights`, `OfficeReportExporters`, `RestoreRehearsal`, `CisMappingTests`, `DesignGuidanceTests`, `AuditImportStoreTests` | 20 rows | Return types can be narrower. |
 | DUPLICATION | `20261127225012_InitialCreate.cs`; `HelpCatalog.cs`; `OfflineScenarios.cs` | 46 to 59; 13 to 33; 145 to 166 | The duplicated blocks stay. |
 

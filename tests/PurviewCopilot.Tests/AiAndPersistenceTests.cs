@@ -10,6 +10,7 @@ namespace PurviewCopilot.Tests;
 
 public class AiAndPersistenceTests
 {
+    private static readonly string[] PciDssFrameworks = { "PCI-DSS 3.4" };
     private sealed class InMemoryUsage : IAiUsageStore
     {
         public List<AiUsageRecord> Records { get; } = new();
@@ -369,7 +370,7 @@ public class AiAndPersistenceTests
         var findings = new[]
         {
             new Finding("DLP-01", ModuleKey.DataLossPrevention, "DLP exists", FindingStatus.Fail, Severity.Critical,
-                "No policies", "Create baseline policy", new[] { "PCI-DSS 3.4" })
+                "No policies", "Create baseline policy", PciDssFrameworks)
         };
         var assessment = new AssessmentResult(Guid.NewGuid(), snapshot.TenantId, DateTimeOffset.UtcNow,
             "AssessmentOnly", ScoringEngine.Compute(findings), findings, Array.Empty<Recommendation>(), 48);

@@ -8,6 +8,7 @@ namespace PurviewCopilot.Tests;
 
 public class WhatIfAnalysisTests
 {
+    private static readonly string[] ManualSteps = { "Verify the audit log is enabled" };
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
@@ -56,7 +57,7 @@ public class WhatIfAnalysisTests
     private static ChangePlan Plan(params ChangeOperation[] operations) =>
         new(Guid.NewGuid(), "tenant", DeploymentMode.GuidedDeployment, "Plan", Array.Empty<string>(), operations,
             new ChangeImpact("", "", "", "", "", "", "", Array.Empty<string>(),
-                new[] { "Verify the audit log is enabled" }, Array.Empty<string>()),
+                ManualSteps, Array.Empty<string>()),
             Now, "alice", true);
 
     private static PhaseExecution Execution() =>

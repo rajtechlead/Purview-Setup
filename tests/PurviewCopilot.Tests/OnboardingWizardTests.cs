@@ -5,6 +5,8 @@ namespace PurviewCopilot.Tests;
 
 public class OnboardingWizardTests
 {
+    private static readonly string[] StepKeys =
+        { "what", "why", "prerequisites", "role", "licence", "impact", "risk", "evidence", "recovery" };
     private static GuidedRecommendation Guide() => new(
         "DLP-01",
         "Enforce the DLP policy",
@@ -23,7 +25,7 @@ public class OnboardingWizardTests
         var wizard = new OnboardingWizardSession(Guide());
 
         Assert.Equal(11, wizard.Steps.Count);
-        Assert.Equal(new[] { "what", "why", "prerequisites", "role", "licence", "impact", "risk", "evidence", "recovery" },
+        Assert.Equal(StepKeys,
             wizard.Steps.Take(9).Select(s => s.Key));
         Assert.Equal(OnboardingWizardStepKind.SandboxChecklist, wizard.Steps[9].Kind);
         Assert.Equal(OnboardingWizardStepKind.Finish, wizard.Steps[10].Kind);

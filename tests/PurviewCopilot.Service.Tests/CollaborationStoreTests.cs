@@ -8,6 +8,10 @@ namespace PurviewCopilot.Service.Tests;
 
 public class CollaborationStoreTests : IDisposable
 {
+    private static readonly string[] Risks = { "risk" };
+    private static readonly string[] ValidationSteps = { "validate" };
+    private static readonly string[] RollbackSteps = { "rollback" };
+    private static readonly string[] RecommendationIds = { "REC-1" };
     private readonly string _databasePath;
     private readonly DbContextOptions<CollaborationDbContext> _options;
     private readonly TestFactory _factory;
@@ -287,11 +291,11 @@ public class CollaborationStoreTests : IDisposable
 
         var impact = new ChangeImpact(
             "exec", "tech", "business", "users", "security", "compliance", "licensing",
-            new[] { "risk" }, new[] { "validate" }, new[] { "rollback" });
+            Risks, ValidationSteps, RollbackSteps);
 
         return new ChangePlan(
             Guid.NewGuid(), TenantA, DeploymentMode.GuidedDeployment, "DLP baseline",
-            new[] { "REC-1" }, new[] { operation }, impact,
+            RecommendationIds, new[] { operation }, impact,
             new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero), "designer", true);
     }
 

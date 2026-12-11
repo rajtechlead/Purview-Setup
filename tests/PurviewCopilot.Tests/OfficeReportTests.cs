@@ -10,6 +10,9 @@ namespace PurviewCopilot.Tests;
 
 public class OfficeReportTests
 {
+    private static readonly string[] IsoFrameworks = { "ISO 27001 A.8.15" };
+    private static readonly string[] AuditChecklist = { "AUD-01 Unified audit log ingestion is enabled" };
+    private static readonly string[] ExportExtensions = { ".pdf", ".docx", ".xlsx" };
     private static ReportContext Context()
     {
         var finding = new Finding(
@@ -17,7 +20,7 @@ public class OfficeReportTests
             FindingStatus.Fail, Severity.Critical,
             "Unified audit log ingestion is disabled.",
             "Enable audit in the Purview portal.",
-            new[] { "ISO 27001 A.8.15" });
+            IsoFrameworks);
 
         var scores = new ScoreSet(
             Security: 70, Governance: 65, Compliance: 60, Maturity: 58,
@@ -31,7 +34,7 @@ public class OfficeReportTests
 
         var frameworks = new[]
         {
-            new FrameworkCoverage("ISO 27001", 50, 2, 1, new[] { "AUD-01 Unified audit log ingestion is enabled" })
+            new FrameworkCoverage("ISO 27001", 50, 2, 1, AuditChecklist)
         };
 
         return new ReportContext(
@@ -120,6 +123,6 @@ public class OfficeReportTests
         };
 
         Assert.Equal(exporters.Length, exporters.Select(e => e.Format).Distinct().Count());
-        Assert.Equal(new[] { ".pdf", ".docx", ".xlsx" }, exporters.Select(e => e.FileExtension));
+        Assert.Equal(ExportExtensions, exporters.Select(e => e.FileExtension));
     }
 }

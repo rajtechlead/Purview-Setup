@@ -12,6 +12,9 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class SettingsEditorTests
 {
+    private static readonly string[] AllProviderIds =
+        { "openai", "anthropic", "azure-openai", "gemini", "ollama-local" };
+    private static readonly string[] EnabledProviderIds = { "ollama-local", "openai" };
     private sealed class InMemorySettingsStore : ISettingsStore
     {
         public AppSettings Settings { get; private set; } = AppSettings.CreateDefault();
@@ -102,7 +105,7 @@ public class SettingsEditorTests
 
         Assert.Equal(Enumerable.Range(1, loaded.Count), loaded.Select(p => p.Priority));
         Assert.Equal("openai", loaded[0].Id);
-        Assert.Equal(new[] { "openai", "anthropic", "azure-openai", "gemini", "ollama-local" },
+        Assert.Equal(AllProviderIds,
             loaded.Select(p => p.Id));
         var ollama = loaded.Single(p => p.Id == "ollama-local");
         Assert.False(ollama.Enabled);
@@ -126,7 +129,7 @@ public class SettingsEditorTests
         var persisted = store.Settings.Providers;
         Assert.Equal(saved.Select(p => p.Id), persisted.Select(p => p.Id));
         Assert.Equal(Enumerable.Range(1, persisted.Count), persisted.Select(p => p.Priority));
-        Assert.Equal(new[] { "ollama-local", "openai" }, persisted.Where(p => p.Enabled).Select(p => p.Id));
+        Assert.Equal(EnabledProviderIds, persisted.Where(p => p.Enabled).Select(p => p.Id));
 
         var reloaded = new AiProviderListEditor().Load(store.Settings);
         Assert.Equal(persisted.Select(p => p.Id), reloaded.Select(p => p.Id));

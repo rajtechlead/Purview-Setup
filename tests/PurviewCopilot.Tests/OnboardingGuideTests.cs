@@ -6,9 +6,10 @@ namespace PurviewCopilot.Tests;
 
 public class OnboardingGuideTests
 {
+    private static readonly string[] Licences = { "E5" };
     private static Recommendation Recommendation(params ChangeOperation[] operations) =>
         new("DLP-01", ModuleKey.DataLossPrevention, "Enforce a DLP policy", "Sensitive data leaves unmonitored.",
-            Severity.Critical, "Medium", "Medium", new[] { "E5" },
+            Severity.Critical, "Medium", "Medium", Licences,
             operations.Length == 0
                 ? new[]
                 {

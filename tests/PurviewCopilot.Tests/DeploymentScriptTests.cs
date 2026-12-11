@@ -7,12 +7,15 @@ namespace PurviewCopilot.Tests;
 
 public class DeploymentScriptTests
 {
+    private static readonly string[] Risks = { "risk" };
+    private static readonly string[] RollbackSteps = { "Re-run the assessment." };
+    private static readonly string[] RecoverySteps = { "Restore the backup." };
     private static ChangeOperation Operation(ModuleKey module, string control) =>
         new($"OP-{control}", module, OperationAction.Create, $"Purview/{module}/{control}", "{\"baseline\":\"recommended\"}", false, true);
 
     private static ChangeImpact Impact() =>
         new("exec", "tech", "biz", "user", "sec", "comp", "lic",
-            new[] { "risk" }, new[] { "Re-run the assessment." }, new[] { "Restore the backup." });
+            Risks, RollbackSteps, RecoverySteps);
 
     private static ChangePlan Plan(params ChangeOperation[] operations) =>
         new(Guid.NewGuid(), "tenant", DeploymentMode.GuidedDeployment, "Test plan", Array.Empty<string>(),

@@ -7,6 +7,7 @@ namespace PurviewCopilot.Tests;
 
 public class FrameworkMapperTests
 {
+    private static readonly string[] IsoFrameworks = { "ISO 27001 A.8.15" };
     private static readonly string[] RequiredFrameworks =
     {
         "ISO 27001", "NIST CSF", "CIS v8", "SOC 2", "HIPAA", "GDPR", "PCI-DSS"
@@ -51,5 +52,5 @@ public class FrameworkMapperTests
 
     private static Finding Finding(string id, string evidence, FindingStatus status) =>
         new(id, ModuleKey.Audit, id, status, Severity.High, evidence, "remediate",
-            new[] { "ISO 27001 A.8.15" });
+            IsoFrameworks);
 }

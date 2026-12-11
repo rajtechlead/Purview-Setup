@@ -10,6 +10,10 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class UserRoleClaimsTests
 {
+    private static readonly string[] AdministratorClaim = { "Administrator" };
+    private static readonly string[] RootClaim = { "Root" };
+    private static readonly string[] UnknownRoleClaims = { "Viewer", "Root" };
+    private static readonly string[] NumericClaim = { "3" };
     [Fact]
     public void EveryApplicationRoleClaimMapsToItsRole()
     {
@@ -29,7 +33,7 @@ public class UserRoleClaimsTests
     {
         Assert.Equal(
             new[] { UserRole.ApplicationAdministrator },
-            UserRoleClaims.Map(new[] { "Administrator" }));
+            UserRoleClaims.Map(AdministratorClaim));
     }
 
     [Fact]
@@ -44,12 +48,12 @@ public class UserRoleClaimsTests
     [Fact]
     public void UnknownClaimFailsClosed()
     {
-        Assert.Throws<ArgumentException>(() => UserRoleClaims.Map(new[] { "Root" }));
-        Assert.False(UserRoleClaims.TryMap(new[] { "Viewer", "Root" }, out var roles));
+        Assert.Throws<ArgumentException>(() => UserRoleClaims.Map(RootClaim));
+        Assert.False(UserRoleClaims.TryMap(UnknownRoleClaims, out var roles));
         Assert.Empty(roles);
 
         // Numeric enum values are not role names and must not be accepted as claims.
-        Assert.False(UserRoleClaims.TryMap(new[] { "3" }, out _));
+        Assert.False(UserRoleClaims.TryMap(NumericClaim, out _));
     }
 
 }
