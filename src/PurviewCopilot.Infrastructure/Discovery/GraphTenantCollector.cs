@@ -31,39 +31,11 @@ public sealed class GraphTenantCollector : ITenantCollector
         var token = await _tokens.GetGraphTokenAsync(auth, cancellationToken).ConfigureAwait(false);
         var profile = CloudProfiles.For(auth.Cloud);
         var graph = profile.GraphBaseUrl;
-        var graphBeta = profile.GraphBetaUrl;
         var warnings = new List<string>();
         var snapshot = new TenantSnapshot { CollectedUtc = DateTimeOffset.UtcNow };
 
-        using (var organization = await GetJsonAsync($"{graph}/organization?$select=id,displayName", token, warnings, cancellationToken).ConfigureAwait(false))
-        {
-            if (organization is not null &&
-                organization.RootElement.TryGetProperty("value", out var organizations) &&
-                organizations.ValueKind == JsonValueKind.Array)
-            {
-                var first = organizations.EnumerateArray().FirstOrDefault();
-                if (first.ValueKind == JsonValueKind.Object)
-                {
-                    snapshot.TenantId = first.TryGetProperty("id", out var id) ? id.GetString() ?? string.Empty : string.Empty;
-                    snapshot.TenantName = first.TryGetProperty("displayName", out var name) ? name.GetString() ?? string.Empty : string.Empty;
-                }
-            }
-        }
-
-        using (var domains = await GetJsonAsync($"{graph}/domains?$select=id,isInitial", token, warnings, cancellationToken).ConfigureAwait(false))
-        {
-            if (domains is not null)
-            {
-                foreach (var domain in domains.RootElement.GetProperty("value").EnumerateArray())
-                {
-                    if (domain.TryGetProperty("isInitial", out var initial) && initial.GetBoolean())
-                    {
-                        snapshot.TenantDomain = domain.GetProperty("id").GetString() ?? string.Empty;
-                        break;
-                    }
-                }
-            }
-        }
+        await ReadOrganizationAsync(snapshot, graph, token, warnings, cancellationToken).ConfigureAwait(false);
+        await ReadDomainAsync(snapshot, graph, token, warnings, cancellationToken).ConfigureAwait(false);
 
         snapshot.UsersEnabled = await CountAsync($"{graph}/users?$filter=accountEnabled eq true&$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
         snapshot.Guests = await CountAsync($"{graph}/users?$filter=userType eq 'Guest'&$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
@@ -73,17 +45,82 @@ public sealed class GraphTenantCollector : ITenantCollector
         snapshot.TeamsCount = await CountAsync($"{graph}/teams?$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
 
         snapshot.DevicesOnboarded = await CountAsync($"{graph}/deviceManagement/managedDevices?$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
+        await ReadDirectoryPostureAsync(snapshot, token, graph, profile.GraphBetaUrl, warnings, cancellationToken).ConfigureAwait(false);
+        await ReadMfaRegistrationAsync(snapshot, graph, token, warnings, cancellationToken).ConfigureAwait(false);
+        await ReadWorkloadSignalsAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
+
+        snapshot.Warnings = warnings;
+        return snapshot;
+    }
+
+    /// <summary>Tenant id and display name from the organization endpoint.</summary>
+    private async Task ReadOrganizationAsync(
+        TenantSnapshot snapshot, string graph, string token, List<string> warnings, CancellationToken cancellationToken)
+    {
+        using var organization = await GetJsonAsync($"{graph}/organization?$select=id,displayName", token, warnings, cancellationToken).ConfigureAwait(false);
+        if (organization is null ||
+            !organization.RootElement.TryGetProperty("value", out var organizations) ||
+            organizations.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        var first = organizations.EnumerateArray().FirstOrDefault();
+        if (first.ValueKind != JsonValueKind.Object)
+        {
+            return;
+        }
+
+        snapshot.TenantId = first.TryGetProperty("id", out var id) ? id.GetString() ?? string.Empty : string.Empty;
+        snapshot.TenantName = first.TryGetProperty("displayName", out var name) ? name.GetString() ?? string.Empty : string.Empty;
+    }
+
+    /// <summary>The initial domain, which is the tenant's onmicrosoft name.</summary>
+    private async Task ReadDomainAsync(
+        TenantSnapshot snapshot, string graph, string token, List<string> warnings, CancellationToken cancellationToken)
+    {
+        using var domains = await GetJsonAsync($"{graph}/domains?$select=id,isInitial", token, warnings, cancellationToken).ConfigureAwait(false);
+        if (domains is null)
+        {
+            return;
+        }
+
+        foreach (var domain in domains.RootElement.GetProperty("value").EnumerateArray())
+        {
+            if (domain.TryGetProperty("isInitial", out var initial) && initial.GetBoolean())
+            {
+                snapshot.TenantDomain = domain.GetProperty("id").GetString() ?? string.Empty;
+                break;
+            }
+        }
+    }
+
+    /// <summary>Conditional access, directory roles and PIM state.</summary>
+    private async Task ReadDirectoryPostureAsync(
+        TenantSnapshot snapshot, string token, string graph, string graphBeta,
+        List<string> warnings, CancellationToken cancellationToken)
+    {
         await ReadConditionalAccessAsync(snapshot, token, graphBeta, warnings, cancellationToken).ConfigureAwait(false);
         snapshot.DirectoryRoles = await CountAsync($"{graph}/directoryRoles?$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
         snapshot.DirectoryRoleAssignments = await CountAsync($"{graph}/roleManagement/directory/roleAssignments?$filter=assignmentType eq 'Assigned'&$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
         snapshot.PimEnabled = await CountAsync($"{graph}/roleManagement/directory/roleEligibilitySchedules?$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false) > 0;
+    }
 
+    /// <summary>MFA registration as a share of the enabled users.</summary>
+    private async Task ReadMfaRegistrationAsync(
+        TenantSnapshot snapshot, string graph, string token, List<string> warnings, CancellationToken cancellationToken)
+    {
         var mfaRegistered = await CountAsync($"{graph}/reports/authenticationMethods/userRegistrationDetails?$filter=isMfaRegistered eq true&$top=1&$count=true", token, warnings, cancellationToken).ConfigureAwait(false);
         if (mfaRegistered > 0 && snapshot.UsersEnabled > 0)
         {
             snapshot.MfaRegistrationPercent = Math.Round(mfaRegistered * 100.0 / snapshot.UsersEnabled, 1);
         }
+    }
 
+    /// <summary>One reader per workload. A missing permission degrades to zero with a warning.</summary>
+    private async Task ReadWorkloadSignalsAsync(
+        TenantSnapshot snapshot, string token, string graph, List<string> warnings, CancellationToken cancellationToken)
+    {
         await ReadLicensesAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
         await ReadSecureScoreAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
         await ReadDefenderSignalsAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
@@ -93,9 +130,6 @@ public sealed class GraphTenantCollector : ITenantCollector
 
         // Usage reports give real workload counts; a missing Reports.Read.All degrades to zero with a warning.
         await ReadWorkloadReportsAsync(snapshot, token, graph, warnings, cancellationToken).ConfigureAwait(false);
-
-        snapshot.Warnings = warnings;
-        return snapshot;
     }
 
     private async Task ReadLicensesAsync(TenantSnapshot snapshot, string token, string graph, List<string> warnings, CancellationToken cancellationToken)
