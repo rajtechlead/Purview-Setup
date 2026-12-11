@@ -174,8 +174,8 @@ Two limits:
 | CA1861 | `GraphAuthenticationProvisionerWireTests.cs` | 173 | Named array `ApplicationMemberTypes`. |
 | CA1861 | `MockGraph.cs` | 78, 115 | Named arrays replace the literals. |
 | S3776 | `DspmReadiness.cs` | `N/A` | Already closed in the export; the method calls named steps. |
-| S3776 | `DisclaimerPolicy.cs` | 67 (score 18) | `Evaluate` now calls two named steps and has no branch of its own, so it scores about 0. |
-| S3776 | `ApprovalWorkflow.cs` (Decide) | not in the export | `Decide` calls five named checks and `Apply`; one ternary and one `??` remain, so it scores about 2. |
+| S3776 | `DisclaimerPolicy.cs` | 67 (score 18) | `Evaluate` calls `CollectReasons` and `AllowOrRefuse` and has no branch of its own, so it scores about 0. |
+| S3776 | `ApprovalWorkflow.cs` (Decide) | not in the export | `Decide` calls `ResolveActorName`, `EnsureDecisionAllowed` (three checks), `ResolveQuorum`, `EnsureDistinctApprover` and `Apply`, so it has no branch of its own and scores about 0. |
 | S3776 | `DeploymentGate.cs` | `N/A` | Already closed in the export. |
 | S3776 | `BrownfieldAssessment.cs` | `N/A` | Already closed in the export. |
 | S3776 | `LearnReferenceCatalog.cs` | `N/A` | Already closed in the export. |
