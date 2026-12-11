@@ -19,7 +19,7 @@ text describes the closed rows only.
 | S8949 | 31: 24 closed, 7 open | Every async call on the Deployment page passes a token. The 7 open rows at 871 to 966 are closed in code too. |
 | S3218 | 3: 1 closed, 2 open | `ThemeManager` implements `IThemeController.Apply` explicitly. The two `LearnReferenceCatalog` rows are still open. |
 | S6444 and SYSLIB1045 | 9 closed, 27 open | The `ApprovalReplyParser` patterns are generated and carry a 250 ms match timeout. The 27 test-file regex rows are still open. |
-| S8969 | 8: 5 closed, 3 open | The closed rows lost their null-forgiving operators, including the four in `ApproversViewModel`. Three remain, in three files. |
+| S8969 | 8: all closed | Every null-forgiving operator in the export is gone: four in `ApproversViewModel`, one in `SqliteStore`, one in `PowerShellDeploymentExecutor` and one in `AssessmentViewModel`, plus the row already closed in the export. |
 | S1192 | 17: 4 closed, 13 open | Named constants for `"planned"`, `"ApprovalDecisionRefused"`, `$tenant` and `$payload`. Thirteen repeated literals remain. |
 | S3358 | 18: 5 closed, 13 open | Three ternaries in `ApproversViewModel` (3), `SettingsViewModel` and `ThemeManager` became `if`/`return` code. Thirteen nested ternaries remain, one of them in `scripts/Compare-AnalysisRows.py`. |
 | S6580 | 1: closed | Inbox dates parse with an invariant provider. |
@@ -180,6 +180,9 @@ Two limits:
 | CA1861 | `GraphSdkTenantCollector.cs` | 45, 52, 103, 166, 219, 232 | The six `Select` assignments take a collection expression. |
 | S2325 and CA1822 | `GraphSdkTenantCollector.cs` | 162, 178, 188, 214, 227, 240, 257 | The seven read methods are static; none touched instance data. |
 | S8969 | `ApproversViewModel.cs` | 364, 449, 481, 546 | The three sends and the link accept read a checked local value, so the `!` is gone. |
+| S8969 | `SqliteStore.cs` | 994 | The save path copies the secret into a local and checks it before protecting it. |
+| S8969 | `PowerShellDeploymentExecutor.cs` | 83 | The thumbprint falls back to an empty string instead of a null-forgiving operator. |
+| S8969 | `AssessmentViewModel.cs` | 26 | `OwnerText` matches the owner with a pattern and checks it for blank text. |
 | CA1861 | `SettingsViewModel.cs` | 565, 672, 1028 | The three `Split` calls take a collection expression. |
 | CA1861 | `ApplicationRegistrationPayload.cs` | 29 | The payload uses the `UserMemberType` field. |
 | CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | The two calls pass a collection expression. |
@@ -246,9 +249,6 @@ Two limits:
 | S2325 and CA1822 | `CollaborationStore.cs` | 598 | `LoadPlanEntityAsync`. |
 | S2325 and CA1822 | `WindowsCertificateService.cs` | 180 | `LoadForAuthentication`. |
 | S2325 | `App.xaml.cs` | 92 | `OnUnhandledException`. |
-| S8969 | `SqliteStore.cs` | 994 | Still there. |
-| S8969 | `PowerShellDeploymentExecutor.cs` | 83 | Still there. |
-| S8969 | `AssessmentViewModel.cs` | 26 | 26. `Action!.Owner`. |
 | S3400 | `PurviewScriptLibrary.cs` | 93, 105, 120, 131, 145, 159, 169, 180, 191, 201 | Ten one-line methods return a constant string. |
 | S6618 | `OfficeReportExporters.cs` | 40, 135, 159, 160, 163, 173, 176, 194, 295, 520, 533, 536, 539 | Thirteen `FormattableString` sites. |
 | S1643 | `OfficeReportExporters.cs` | 557 | The loop builds a string. |

@@ -80,7 +80,7 @@ public sealed class PowerShellDeploymentExecutor : ILiveDeploymentExecutor
         var environment = new Dictionary<string, string>
         {
             ["PGC_APP_ID"] = auth.ClientId,
-            ["PGC_THUMBPRINT"] = auth.CertificateThumbprint!,
+            ["PGC_THUMBPRINT"] = auth.CertificateThumbprint ?? string.Empty,
             ["PGC_ORG"] = tenant.TenantDomain
         };
 

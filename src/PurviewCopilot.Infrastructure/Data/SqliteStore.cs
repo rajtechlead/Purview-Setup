@@ -1000,12 +1000,12 @@ public sealed class SqliteStore :
     {
         // The lab client secret never reaches the settings JSON in clear text. Provider keys are
         // not persisted at all; they resolve from environment variables at call time.
-        var persisted = _protector.IsProtected(settings.Auth.ClientSecret) ||
-                        string.IsNullOrEmpty(settings.Auth.ClientSecret)
+        var secret = settings.Auth.ClientSecret;
+        var persisted = _protector.IsProtected(secret) || string.IsNullOrEmpty(secret)
             ? settings
             : settings with
             {
-                Auth = settings.Auth with { ClientSecret = _protector.Protect(settings.Auth.ClientSecret!) }
+                Auth = settings.Auth with { ClientSecret = _protector.Protect(secret) }
             };
 
         Execute(

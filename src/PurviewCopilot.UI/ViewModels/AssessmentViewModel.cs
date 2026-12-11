@@ -23,7 +23,7 @@ public sealed class ActionRow
     public string Title => Finding.Title;
     public string Module => Finding.Module.ToString();
     public string Severity => Finding.Severity.ToString();
-    public string OwnerText => string.IsNullOrWhiteSpace(Action?.Owner) ? "Unassigned" : Action!.Owner;
+    public string OwnerText => Action?.Owner is { } owner && !string.IsNullOrWhiteSpace(owner) ? owner : "Unassigned";
     public string StatusText => Action?.Status.ToString() ?? nameof(ActionStatus.Open);
     public string DueText => Action?.DueUtc is { } due ? due.ToString("yyyy-MM-dd") : "—";
 }
