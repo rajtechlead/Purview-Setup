@@ -7,7 +7,7 @@ public static class WorkloadReportCsv
     {
         if (string.IsNullOrWhiteSpace(csv)) return 0;
 
-        var lines = csv.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+        var lines = csv.Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries)
             .Count(line => !string.IsNullOrWhiteSpace(line));
 
         return Math.Max(0, lines - 1);

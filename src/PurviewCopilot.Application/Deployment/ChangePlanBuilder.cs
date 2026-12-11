@@ -9,6 +9,22 @@ namespace PurviewCopilot.Application.Deployment;
 /// </summary>
 public sealed class ChangePlanBuilder
 {
+    private static readonly string[] ValidationSteps =
+    [
+        "Re-run the assessment and confirm the targeted findings move to Pass or Warning.",
+        "Verify policy state in the Purview portal and with Get-DlpCompliancePolicy / Get-LabelPolicy.",
+        "Confirm audit events for the change are retrievable with Search-UnifiedAuditLog.",
+        "Spot-check user experience with a pilot account for each affected workload."
+    ];
+
+    private static readonly string[] RollbackSteps =
+    [
+        "Restore the pre-change configuration backup captured automatically by the executor.",
+        "Re-import label and policy definitions from the backup and republish.",
+        "Verify each rolled-back object in the portal and re-run validation.",
+        "Record the rollback in the approval history and risk register."
+    ];
+
     private readonly IClock _clock;
 
     public ChangePlanBuilder(IClock clock) => _clock = clock;
@@ -61,20 +77,8 @@ public sealed class ChangePlanBuilder
                 "Over-blocking during enforcement may disrupt business workflows.",
                 "Configuration drift if changes bypass change control after rollout."
             },
-            ValidationSteps: new[]
-            {
-                "Re-run the assessment and confirm the targeted findings move to Pass or Warning.",
-                "Verify policy state in the Purview portal and with Get-DlpCompliancePolicy / Get-LabelPolicy.",
-                "Confirm audit events for the change are retrievable with Search-UnifiedAuditLog.",
-                "Spot-check user experience with a pilot account for each affected workload."
-            },
-            RollbackSteps: new[]
-            {
-                "Restore the pre-change configuration backup captured automatically by the executor.",
-                "Re-import label and policy definitions from the backup and republish.",
-                "Verify each rolled-back object in the portal and re-run validation.",
-                "Record the rollback in the approval history and risk register."
-            });
+            ValidationSteps: ValidationSteps,
+            RollbackSteps: RollbackSteps);
 
         return new ChangePlan(
             Guid.NewGuid(),

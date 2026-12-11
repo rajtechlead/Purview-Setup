@@ -64,7 +64,7 @@ public sealed class ChangeExecutor : IChangeExecutor
         {
             return Task.FromResult(new ExecutionResult(false,
                 "Live execution is disabled in this build. Enable it with an approved executor profile and certificate authentication.",
-                new[] { "BLOCKED Live execution disabled by configuration." }));
+                ["BLOCKED Live execution disabled by configuration."]));
         }
 
         var script = GenerateScript(plan);

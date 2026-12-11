@@ -31,7 +31,7 @@ text describes the closed rows only.
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
-| CA1861 | Every test row, ModuleCatalog (98) and StandardModule (32) are closed; 11 product rows in 6 files stay open | Test code passes a collection expression at the call. Nine named fields stay, for an array read more than once or a long list. The eight small product rows are closed too. A build with `AnalysisMode=All` on `main` today reports 141 product rows: `ModuleCatalog` 98, `StandardModule` 32, the initial migration 4, `Cli/Program` 2, `ChangePlanBuilder` 2, and one each in `WorkloadReportCsv`, `ChangeExecutor` and `PowerShellDeploymentExecutor`.
+| CA1861 | All closed | Every row is closed in code. An `AnalysisMode=All` build reports 0 CA1861 warnings. | Test code passes a collection expression at the call. Nine named fields stay, for an array read more than once or a long list. The eight small product rows are closed too. A build with `AnalysisMode=All` on `main` today reports 141 product rows: `ModuleCatalog` 98, `StandardModule` 32, the initial migration 4, `Cli/Program` 2, `ChangePlanBuilder` 2, and one each in `WorkloadReportCsv`, `ChangeExecutor` and `PowerShellDeploymentExecutor`.
 | S3267 | 2: both closed | `SqliteStore` uses `Cast<IDataRecord>().Select(...)` and `UserRoleClaims.TryParseClaim` uses `Where` and `FirstOrDefault` instead of a loop. |
 
 ## Open
@@ -196,6 +196,9 @@ Two limits:
 | CA1861 | `SettingsViewModel.cs` | 565, 672, 1028 | The three `Split` calls take a collection expression. |
 | CA1861 | `ModuleCatalog.cs` | 65 to 406, 98 rows | Each rule names its framework and licence lists as a field (`Frameworks01` to `Frameworks51`, `Licenses01` to `Licenses06`). The rule order and text are the same. |
 | CA1861 | `StandardModule.cs` | 110 to 140, 32 rows | The module descriptors name their lists as a field (`Frameworks01` to `Frameworks13`, `Licenses01` to `Licenses03`). |
+| CA1861 | `WorkloadReportCsv.cs`, `ChangePlanBuilder.cs`, `ChangeExecutor.cs`, `PowerShellDeploymentExecutor.cs` | 10; 64, 71; 67; 68 | The `Split` calls and the two blocked results take a collection expression. `ValidationSteps` and `RollbackSteps` are named fields, because an inline array in an object initializer still warns. |
+| CA1861 | `Cli/Program.cs` | 134, 295 | Both `Split` calls take `[';', ',']`. |
+| CA1861 | `20261127225012_InitialCreate.cs` | 138, 143, 149, 155 | The four index column lists are collection expressions. |
 | CA1861 | `ApplicationRegistrationPayload.cs` | 29 | The payload uses the `UserMemberType` field. |
 | CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | The two calls pass a collection expression. |
 | CA1861 | `ApproverWorkflowTests.cs` | 484, 500, 501, 502 | The calls pass a collection expression. |
@@ -284,9 +287,6 @@ Two limits:
 | CA1846 | `XamlAccessibilityTests.cs` | 257 | `Substring` stays. |
 | CA1834 | `OfficeReportExporters.cs` | 186 | `Append` takes a one-character string. |
 | CA1869 | `AuditLogImport.cs`; `Cli/Program.cs`; `ReportExporters.cs` | 385; 89, 123; 128 | New `JsonSerializerOptions` per call. |
-| CA1861 | `WorkloadReportCsv.cs`; `ChangePlanBuilder.cs`; `ChangeExecutor.cs`; `PowerShellDeploymentExecutor.cs` | 10; 64, 71; 67; 68 | Literal arrays stay. |
-| CA1861 | `Cli/Program.cs` | 134, 295 | Literal arrays stay. |
-| CA1861 | `20261127225012_InitialCreate.cs` | 138, 143, 149, 155 | Literal arrays stay. |
 | CA1859 | `ApplicationRoleManifest.cs` | 20 | `Build` returns `ApplicationRole[]` now. The other CA1859 sites stay. |
 | DUPLICATION | `20261127225012_InitialCreate.cs`; `HelpCatalog.cs`; `OfflineScenarios.cs` | 46 to 59; 13 to 33; 145 to 166 | The duplicated blocks stay. |
 

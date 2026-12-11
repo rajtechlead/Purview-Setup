@@ -65,7 +65,7 @@ public sealed class PowerShellDeploymentExecutor : ILiveDeploymentExecutor
         if (!plan.Operations.Any(o => DeploymentPhases.For(execution.Phase).Modules.Contains(o.Module)))
         {
             return new ExecutionResult(true, "No operations are mapped to this phase.",
-                new[] { "Nothing to execute." });
+                ["Nothing to execute."]);
         }
 
         var gate = DeploymentGate.Evaluate(plan, execution, authorization);

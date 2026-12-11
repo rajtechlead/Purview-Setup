@@ -135,24 +135,24 @@ namespace PurviewCopilot.Collaboration.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_Assessments_TenantId_RunUtc",
                 table: "Assessments",
-                columns: new[] { "TenantId", "RunUtc" });
+                columns: ["TenantId", "RunUtc"]);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Audit_TenantId_Sequence",
                 table: "Audit",
-                columns: new[] { "TenantId", "Sequence" },
+                columns: ["TenantId", "Sequence"],
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Memberships_TenantId_UserId",
                 table: "Memberships",
-                columns: new[] { "TenantId", "UserId" },
+                columns: ["TenantId", "UserId"],
                 unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Plans_TenantId_CreatedUtc",
                 table: "Plans",
-                columns: new[] { "TenantId", "CreatedUtc" });
+                columns: ["TenantId", "CreatedUtc"]);
         }
 
         /// <inheritdoc />

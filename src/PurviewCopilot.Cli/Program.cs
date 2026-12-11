@@ -131,7 +131,7 @@ internal static class Program
     {
         var output = options.GetValueOrDefault("output") ?? "artifacts/release-manifest.json";
         var artefacts = (options.GetValueOrDefault("files") ?? string.Empty)
-            .Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            .Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var commit = options.GetValueOrDefault("commit")
             ?? Environment.GetEnvironmentVariable("GITHUB_SHA")
             ?? string.Empty;
@@ -292,7 +292,7 @@ internal static class Program
         }
 
         var prices = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in value.Split(new[] { ';', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var entry in value.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var parts = entry.Split('=', StringSplitOptions.TrimEntries);
             if (parts.Length != 2 || !decimal.TryParse(parts[1], out var price))
