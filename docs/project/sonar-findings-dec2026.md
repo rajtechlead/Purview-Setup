@@ -26,7 +26,7 @@ text describes the closed rows only.
 | S4487 | 3: all closed | The `_loop` field in `ApprovalLinkListener` is gone. The three unread fields are also gone: `_clock` in `OfflineSetupService` and `ObjectBackupService`, and `_workspace` in `SettingsViewModel`. Each constructor lost its parameter too. |
 | S3878 | 3: 2 closed, 1 open | Header values pass directly, not in one-element arrays. One array creation remains in `AuditLogInsights`. |
 | S1075 | 3: all open | The loopback redirect and the mock origin are built or taken from the cloud profile. The three fixed URIs in `CloudProfiles` remain. |
-| S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. The seven `GraphSdkTenantCollector` read methods are static now. Twenty-one members can still be static. |
+| S2325 and CA1822 | 31 S2325 rows: 10 closed, 21 open. 30 CA1822 rows: 8 closed, 22 open, 2 of them by design | Three members were static before the export: `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles`. After the export, the seven `GraphSdkTenantCollector` read methods and `MockGraph.ServicePrincipals` became static. Twenty-one methods can still be static; they sit in the ten open rows below. |
 | S3776 | 23 export rows: 9 closed in the export, 14 open | The attachment lists 14 open rows. Six are closed in code since: `AuditLogImport` 313 and 143, `ModuleCatalog` 41, `DisclaimerPolicy` 67, `AuditInsightsViewModel` 148, `RestoreRehearsal` 234. Eight stay open: `PluginModuleLoader` 24, `GraphAppRoleCatalog` 14, `Service/Program` N/A, `PlatformSupport` 69, `OfficeReportExporters` 24 and 202, `AiFailoverOrchestrator` 60, `GraphTenantCollector` 29. The open rows below carry a measured cyclomatic score from `scripts/Measure-Complexity`, not a hand count. That measure now puts the highest product method at 15 (`Cli/Program.Main` and `CompliancePowerShellCollector.EnrichAsync`), so no product method reaches the Sonar default of 25. `AuditInsightsViewModel` 148 was already split into `FillEmptyMapping` and `Fill`. |
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
@@ -40,7 +40,7 @@ The 10 December 2026 export brought new rows. These rows are still open:
 
 | Rule | Rows | Where |
 | --- | --- | --- |
-| CA1822 | 1: 1 closed, 2 stay | `MockGraph.ServicePrincipals` is static now. The two `MicrosoftWin32Stubs.ShowDialog` members stay instance members: the dialogs are created as objects and the call is `dialog.ShowDialog()`, which a static member cannot serve. |
+| CA1822 | 30 rows: 8 closed, 22 open, 2 of them by design | `MockGraph.ServicePrincipals` and the seven `GraphSdkTenantCollector` read methods are static now. The two `MicrosoftWin32Stubs.ShowDialog` members stay instance members: the dialogs are created as objects and the call is `dialog.ShowDialog()`, which a static member cannot serve. |
 | CA1859 | 1 | `ApplicationRoleManifest.Build` can return an array. |
 | SYSLIB1054 | 1 | `WindowsBrokerSignIn.GetForegroundWindow` uses `DllImport`; move it to `LibraryImport`. |
 
