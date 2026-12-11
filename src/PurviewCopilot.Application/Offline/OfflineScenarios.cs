@@ -66,6 +66,25 @@ public static class OfflineScenarios
         [ModuleKey.CopilotGovernance] = "Copilot Governance",
     };
 
+    /// <summary>One clearer per module group. Two modules that share signals share a clearer.</summary>
+    private static readonly Dictionary<ModuleKey, Action<TenantSnapshot>> Clearers = new()
+    {
+        [ModuleKey.InformationProtection] = ClearLabels,
+        [ModuleKey.SensitivityLabels] = ClearLabels,
+        [ModuleKey.AutoLabeling] = ClearAutoLabeling,
+        [ModuleKey.DataLossPrevention] = ClearDlp,
+        [ModuleKey.EndpointDlp] = ClearDlp,
+        [ModuleKey.DataLifecycle] = ClearRetention,
+        [ModuleKey.RecordsManagement] = ClearRetention,
+        [ModuleKey.Audit] = ClearAudit,
+        [ModuleKey.InsiderRisk] = ClearInsiderRisk,
+        [ModuleKey.CommunicationCompliance] = ClearCommunicationCompliance,
+        [ModuleKey.EDIscovery] = ClearEdiscovery,
+        [ModuleKey.Dspm] = ClearDspm,
+        [ModuleKey.AiGovernance] = ClearAiGovernance,
+        [ModuleKey.CopilotGovernance] = ClearAiGovernance
+    };
+
     public static IReadOnlyList<OfflineScenario> All { get; } = Build();
 
     public static OfflineScenario? Find(string id) =>
@@ -281,58 +300,65 @@ public static class OfflineScenarios
     /// <summary>Zeroes the signals owned by one module so a module-focused plan has real gaps.</summary>
     private static void ClearModule(TenantSnapshot s, ModuleKey module)
     {
-        switch (module)
+        if (Clearers.TryGetValue(module, out var clear))
         {
-            case ModuleKey.InformationProtection:
-            case ModuleKey.SensitivityLabels:
-                s.SensitivityLabelCount = 0;
-                s.LabelPolicyCount = 0;
-                s.LabelEncryptionInUse = false;
-                break;
-            case ModuleKey.AutoLabeling:
-                s.AutoLabelingRuleCount = 0;
-                break;
-            case ModuleKey.DataLossPrevention:
-            case ModuleKey.EndpointDlp:
-                s.DlpPolicyCount = 0;
-                s.DlpEnforcedCount = 0;
-                s.EndpointDlpEnabled = false;
-                s.BrowserDlpEnabled = false;
-                break;
-            case ModuleKey.DataLifecycle:
-            case ModuleKey.RecordsManagement:
-                s.RetentionPolicyCount = 0;
-                s.RetentionLabelCount = 0;
-                s.RetentionCoversAllLocations = false;
-                s.DispositionReviewEnabled = false;
-                break;
-            case ModuleKey.Audit:
-                s.UnifiedAuditEnabled = false;
-                s.AuditRetentionDays = 0;
-                s.AuditAlertPolicyCount = 0;
-                break;
-            case ModuleKey.InsiderRisk:
-                s.InsiderRiskPolicyCount = 0;
-                break;
-            case ModuleKey.CommunicationCompliance:
-                s.CommunicationCompliancePolicyCount = 0;
-                break;
-            case ModuleKey.EDIscovery:
-                s.EdiscoveryCaseCount = 0;
-                s.EdiscoveryPremiumEnabled = false;
-                break;
-            case ModuleKey.Dspm:
-                s.DspmEnabled = false;
-                s.DspmForAiEnabled = false;
-                break;
-            case ModuleKey.AiGovernance:
-            case ModuleKey.CopilotGovernance:
-                s.AiGovernancePolicyConfigured = false;
-                s.CopilotGovernanceControls = 0;
-                break;
-            default:
-                break;
+            clear(s);
         }
+    }
+
+    private static void ClearLabels(TenantSnapshot s)
+    {
+        s.SensitivityLabelCount = 0;
+        s.LabelPolicyCount = 0;
+        s.LabelEncryptionInUse = false;
+    }
+
+    private static void ClearAutoLabeling(TenantSnapshot s) => s.AutoLabelingRuleCount = 0;
+
+    private static void ClearDlp(TenantSnapshot s)
+    {
+        s.DlpPolicyCount = 0;
+        s.DlpEnforcedCount = 0;
+        s.EndpointDlpEnabled = false;
+        s.BrowserDlpEnabled = false;
+    }
+
+    private static void ClearRetention(TenantSnapshot s)
+    {
+        s.RetentionPolicyCount = 0;
+        s.RetentionLabelCount = 0;
+        s.RetentionCoversAllLocations = false;
+        s.DispositionReviewEnabled = false;
+    }
+
+    private static void ClearAudit(TenantSnapshot s)
+    {
+        s.UnifiedAuditEnabled = false;
+        s.AuditRetentionDays = 0;
+        s.AuditAlertPolicyCount = 0;
+    }
+
+    private static void ClearInsiderRisk(TenantSnapshot s) => s.InsiderRiskPolicyCount = 0;
+
+    private static void ClearCommunicationCompliance(TenantSnapshot s) =>
+        s.CommunicationCompliancePolicyCount = 0;
+
+    private static void ClearEdiscovery(TenantSnapshot s)
+    {
+        s.EdiscoveryCaseCount = 0;
+        s.EdiscoveryPremiumEnabled = false;
+    }
+
+    private static void ClearDspm(TenantSnapshot s)
+    {
+        s.DspmEnabled = false;
+        s.DspmForAiEnabled = false;
+    }
+
+    private static void ClearAiGovernance(TenantSnapshot s)
+    {
+        s.AiGovernancePolicyConfigured = false;
+        s.CopilotGovernanceControls = 0;
     }
 
     internal static string DisplayName(ModuleKey module) =>
