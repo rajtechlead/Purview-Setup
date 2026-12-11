@@ -93,21 +93,41 @@ public static class ApprovalWorkflow
         string? currentPlanHash = null,
         ApprovalPolicy? policy = null)
     {
-        EnsureDecidable(request, clock);
-
-        var actorName = string.IsNullOrWhiteSpace(actor) ? "unknown" : actor.Trim();
-        EnsurePlanUnchanged(request, currentPlanHash);
-        EnsureNotSelfApproval(request, decision, actorName);
+        var actorName = ResolveActorName(actor);
+        EnsureDecisionAllowed(request, decision, actorName, currentPlanHash, clock);
 
         var stage = CurrentStage(request);
-        var quorum = policy ?? ApprovalPolicy.Default;
-        quorum.Validate();
-
+        var quorum = ResolveQuorum(policy);
         var earlierApprovals = ApprovalsInCurrentRound(request, stage);
         EnsureDistinctApprover(decision, stage, earlierApprovals, actorName);
 
         var history = HistoryWithEvent(request, decision, actorName, comment, clock, stage);
         return Apply(request, decision, history, clock, stage, earlierApprovals.Count, quorum.For(stage));
+    }
+
+    /// <summary>An empty actor is recorded as "unknown", so the history always names someone.</summary>
+    private static string ResolveActorName(string actor) =>
+        string.IsNullOrWhiteSpace(actor) ? "unknown" : actor.Trim();
+
+    /// <summary>The three checks that must pass before a decision is recorded, in this order.</summary>
+    private static void EnsureDecisionAllowed(
+        ApprovalRequest request,
+        ApprovalDecision decision,
+        string actorName,
+        string? currentPlanHash,
+        IClock clock)
+    {
+        EnsureDecidable(request, clock);
+        EnsurePlanUnchanged(request, currentPlanHash);
+        EnsureNotSelfApproval(request, decision, actorName);
+    }
+
+    /// <summary>The policy in force, validated before any quorum is read.</summary>
+    private static ApprovalPolicy ResolveQuorum(ApprovalPolicy? policy)
+    {
+        var quorum = policy ?? ApprovalPolicy.Default;
+        quorum.Validate();
+        return quorum;
     }
 
     /// <summary>The request must be live: not final, not a draft, and not past its expiry.</summary>
