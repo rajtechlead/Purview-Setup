@@ -27,7 +27,7 @@ text describes the closed rows only.
 | S3878 | 3: 2 closed, 1 open | Header values pass directly, not in one-element arrays. One array creation remains in `AuditLogInsights`. |
 | S1075 | 3: all open | The loopback redirect and the mock origin are built or taken from the cloud profile. The three fixed URIs in `CloudProfiles` remain. |
 | S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. The seven `GraphSdkTenantCollector` read methods are static now. Twenty-one members can still be static. |
-| S3776 | 23 export rows: 9 closed in the export, 14 open | The attachment lists 14 open rows. Six are closed in code since: `AuditLogImport` 313 and 143, `ModuleCatalog` 41, `DisclaimerPolicy` 67, `AuditInsightsViewModel` 148, `RestoreRehearsal` 234. Eight stay open: `PluginModuleLoader` 24, `GraphAppRoleCatalog` 14, `Service/Program` N/A, `PlatformSupport` 69, `OfficeReportExporters` 24 and 202, `AiFailoverOrchestrator` 60, `GraphTenantCollector` 29. The eight open rows below carry a measured cyclomatic score from `scripts/Measure-Complexity`, not a hand count. That measure now puts the highest product method at 17, so no product method reaches the Sonar default of 25. |
+| S3776 | 23 export rows: 9 closed in the export, 14 open | The attachment lists 14 open rows. Six are closed in code since: `AuditLogImport` 313 and 143, `ModuleCatalog` 41, `DisclaimerPolicy` 67, `AuditInsightsViewModel` 148, `RestoreRehearsal` 234. Eight stay open: `PluginModuleLoader` 24, `GraphAppRoleCatalog` 14, `Service/Program` N/A, `PlatformSupport` 69, `OfficeReportExporters` 24 and 202, `AiFailoverOrchestrator` 60, `GraphTenantCollector` 29. The open rows below carry a measured cyclomatic score from `scripts/Measure-Complexity`, not a hand count. That measure now puts the highest product method at 17, so no product method reaches the Sonar default of 25. `AuditInsightsViewModel` 148 was already split into `FillEmptyMapping` and `Fill`. |
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
@@ -216,7 +216,9 @@ Two limits:
 | --- | --- | --- | --- |
 | S3776 | `PlatformSupport.cs` | 69 | 69. `Evaluate` scores 11 after the split; `CheckWindows10Esu` at 131 scores 5. |
 | S3776 | `LicenseOptimizer.cs` | 19 | 19. `Analyze` scores 16. |
-| S3776 | `OfficeReportExporters.cs` | 408 | 24. `RenderBytes` scores 16. Line 408 is now `Escape` at 242 (score 11). |
+| S3776 | `OfficeReportExporters.cs` | 408 | 24. `RenderBytes` scores 1 and only calls the section methods. Line 408 is now `Escape` at 292 (score 11). |
+| S3776 | `PluginModuleLoader.cs` | 24 | 24. `Load` scores 4 after the split; `TryTrust` checks the manifest and `TryCreate` vets each type. |
+| S3776 | `GraphAppRoleCatalog.cs` | 14 | 14. `Resolve` scores 1 and calls `CollectRoles` at 19 (score 4) and `Split`. |
 | S3776 | `GraphTenantCollector.cs` | 29 | 29. `CollectAsync` scores 16. |
 | S3776 | `Cli/Program.cs` | 154 | 154. `AssessAsync` scores 9; `Main` at 31 scores 15. |
 | S3776 | `AuditLogImport.cs` | 50 | 143. `PreviewAsync` scores 13. `Matches` is gone. |
