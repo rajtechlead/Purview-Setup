@@ -8,7 +8,6 @@ namespace PurviewCopilot.Tests;
 
 public class ProvisioningTests
 {
-    private static readonly string[] Owners = { "owner@contoso.com" };
     private const string Tenant = "11111111-1111-1111-1111-111111111111";
     private const string Client = "22222222-2222-2222-2222-222222222222";
 
@@ -329,7 +328,7 @@ public class ProvisioningTests
             months,
             secretMonths,
             environment,
-            Owners,
+            ["owner@contoso.com"],
             dryRun,
             acknowledge,
             new AuthConfiguration(AuthMode.Interactive, Tenant, Client, null, null, null),

@@ -6,7 +6,6 @@ namespace PurviewCopilot.Tests;
 
 public class DecisionPackTests
 {
-    private static readonly string[] OptionKeys = { "minimum", "recommended", "enhanced" };
     private static Recommendation Recommendation(string id, Severity severity, ModuleKey module, params string[] licences) =>
         new(id, module, $"Fix {id}", "evidence", severity, "Low", "Low", licences,
             new[]
@@ -32,7 +31,7 @@ public class DecisionPackTests
     {
         var pack = DecisionPackBuilder.Build(Plan(), Recommendations);
 
-        Assert.Equal(OptionKeys, pack.Options.Select(o => o.Key));
+        Assert.Equal(["minimum", "recommended", "enhanced"], pack.Options.Select(o => o.Key));
         Assert.Single(pack.Option("minimum").Items);
         Assert.Equal(3, pack.Option("recommended").Items.Count);
         Assert.Equal(4, pack.Option("enhanced").Items.Count);

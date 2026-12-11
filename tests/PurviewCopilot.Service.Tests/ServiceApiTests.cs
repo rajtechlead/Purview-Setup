@@ -10,10 +10,6 @@ namespace PurviewCopilot.Service.Tests;
 
 public class ServiceApiTests
 {
-    private static readonly string[] Risks = { "risk" };
-    private static readonly string[] ValidationSteps = { "validate" };
-    private static readonly string[] RollbackSteps = { "rollback" };
-    private static readonly string[] RecommendationIds = { "REC-1" };
     private const string TenantA = "contoso.onmicrosoft.com";
     private const string TenantB = "fabrikam.onmicrosoft.com";
 
@@ -343,11 +339,11 @@ public class ServiceApiTests
 
         var impact = new ChangeImpact(
             "exec", "tech", "business", "users", "security", "compliance", "licensing",
-            Risks, ValidationSteps, RollbackSteps);
+            ["risk"], ["validate"], ["rollback"]);
 
         return new ChangePlan(
             Guid.NewGuid(), tenantId, DeploymentMode.GuidedDeployment, "DLP baseline",
-            RecommendationIds, new[] { operation }, impact,
+            ["REC-1"], new[] { operation }, impact,
             new DateTimeOffset(2026, 11, 27, 9, 0, 0, TimeSpan.Zero), "designer", true);
     }
 

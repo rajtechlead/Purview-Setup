@@ -8,7 +8,6 @@ namespace PurviewCopilot.Tests;
 
 public class IrreversibilityGateTests
 {
-    private static readonly string[] ExpectedOperationIds = { "drop", "purge" };
     private static ChangeOperation Operation(string id, Reversibility reversibility, bool destructive = false) =>
         new(id, ModuleKey.DataLifecycle, OperationAction.Delete, $"policy/{id}", "{}", destructive, true, reversibility);
 
@@ -38,7 +37,7 @@ public class IrreversibilityGateTests
             Operation("purge", Reversibility.Irreversible));
 
         Assert.Equal(2, plan.IrreversibleOperationCount);
-        Assert.Equal(ExpectedOperationIds, plan.IrreversibleOperationIds);
+        Assert.Equal(["drop", "purge"], plan.IrreversibleOperationIds);
     }
 
     [Fact]

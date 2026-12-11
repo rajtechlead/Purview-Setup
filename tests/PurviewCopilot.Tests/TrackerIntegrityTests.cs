@@ -10,7 +10,6 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class TrackerIntegrityTests
 {
-    private static readonly char[] ListSeparators = { ';', ',' };
     private static readonly string Root = FindRepositoryRoot();
 
     /// <summary>
@@ -39,7 +38,6 @@ public class TrackerIntegrityTests
         .OrderByDescending(s => s.Length)
         .Select(System.Text.RegularExpressions.Regex.Escape));
 
-    private static readonly string[] PassedStatuses = { "Tested", "Tested-Local", "Tested-Contract" };
 
     private static string FindRepositoryRoot()
     {
@@ -184,7 +182,7 @@ public class TrackerIntegrityTests
         var covered = evidence.SelectMany(e => ExpandRequirements(e["requirement_ids"]))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var untested = requirements
-            .Where(r => PassedStatuses.Contains(r["status"], StringComparer.Ordinal) && !covered.Contains(r["id"]))
+            .Where(r => new[] { "Tested", "Tested-Local", "Tested-Contract" }.Contains(r["status"], StringComparer.Ordinal) && !covered.Contains(r["id"]))
             .Select(r => r["id"])
             .ToArray();
 
@@ -253,7 +251,7 @@ public class TrackerIntegrityTests
     /// <summary>One evidence row may cover "AIA-06..AIA-10; SEC-12".</summary>
     private static IEnumerable<string> ExpandRequirements(string value)
     {
-        foreach (var part in value.Split(ListSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var part in value.Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var range = part.Split("..", StringSplitOptions.TrimEntries);
             if (range.Length != 2)

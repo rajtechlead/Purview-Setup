@@ -13,7 +13,6 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class KeyVaultCertificateStoreTests
 {
-    private static readonly string[] VaultScope = { "https://vault.azure.net/.default" };
     private const string VaultUri = "https://purview-test.vault.azure.net/";
 
     private sealed class StubCredential : TokenCredential
@@ -23,7 +22,7 @@ public class KeyVaultCertificateStoreTests
         public override AccessToken GetToken(TokenRequestContext requestContext, CancellationToken cancellationToken)
         {
             Calls++;
-            Assert.Equal(VaultScope, requestContext.Scopes);
+            Assert.Equal(["https://vault.azure.net/.default"], requestContext.Scopes);
             return new AccessToken("test-token", DateTimeOffset.MaxValue);
         }
 

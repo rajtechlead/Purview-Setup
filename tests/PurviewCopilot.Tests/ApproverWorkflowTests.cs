@@ -16,14 +16,8 @@ namespace PurviewCopilot.Tests;
 /// </summary>
 public class ApproverWorkflowTests
 {
-    private static readonly string[] CabRoles = { "Change Manager", "CAB Member" };
-    private static readonly string[] CompleteCoverageRoles = { "Risk Officer", "Compliance Officer", "Business Owner" };
     private static readonly ApprovalStage[] OnlyCab = { ApprovalStage.Cab };
     private static readonly ApprovalStage[] SecurityAndCompliance = { ApprovalStage.Security, ApprovalStage.Compliance };
-    private static readonly string[] PlanOperationIds = { "DLM-01", "IPT-03" };
-    private static readonly string[] PlanRisks = { "A mis-scoped policy can block legitimate sharing." };
-    private static readonly string[] PlanValidationSteps = { "Confirm the policy is enabled in both locations." };
-    private static readonly string[] PlanRollbackSteps = { "Disable the policy, then restore the previous state from the backup." };
 
     private const string Tenant = "11111111-1111-1111-1111-111111111111";
     private static readonly DateTimeOffset Now = new(2026, 12, 8, 9, 0, 0, TimeSpan.Zero);
@@ -452,7 +446,7 @@ public class ApproverWorkflowTests
         }
 
         // CAB-only approvers cover the last stage and leave the two before it open.
-        var cabOnly = StageCoverage.Of(CabRoles);
+        var cabOnly = StageCoverage.Of(["Change Manager", "CAB Member"]);
         Assert.False(cabOnly.IsComplete);
         Assert.Equal(OnlyCab, cabOnly.Covered);
         Assert.Equal(SecurityAndCompliance, cabOnly.Missing);
@@ -463,7 +457,7 @@ public class ApproverWorkflowTests
             cabOnly.Summary, StringComparison.Ordinal);
 
         // One approver per stage closes the gap and drops the warning.
-        var complete = StageCoverage.Of(CompleteCoverageRoles);
+        var complete = StageCoverage.Of(["Risk Officer", "Compliance Officer", "Business Owner"]);
         Assert.True(complete.IsComplete);
         Assert.Equal(ApprovalWorkflow.StageOrder, complete.Covered);
         Assert.Equal(string.Empty, complete.Warning);
@@ -485,7 +479,7 @@ public class ApproverWorkflowTests
         Tenant,
         DeploymentMode.GuidedDeployment,
         "Enable DLP for Exchange and SharePoint",
-        PlanOperationIds,
+        ["DLM-01", "IPT-03"],
         new[]
         {
             new ChangeOperation("op-1", ModuleKey.DataLossPrevention, OperationAction.Create,
@@ -501,9 +495,9 @@ public class ApproverWorkflowTests
             SecurityImpact: "Improves confidentiality.",
             ComplianceImpact: "Supports the data-protection control.",
             LicensingImpact: "Uses the existing E5 licence.",
-            Risks: PlanRisks,
-            ValidationSteps: PlanValidationSteps,
-            RollbackSteps: PlanRollbackSteps),
+            Risks: ["A mis-scoped policy can block legitimate sharing."],
+            ValidationSteps: ["Confirm the policy is enabled in both locations."],
+            RollbackSteps: ["Disable the policy, then restore the previous state from the backup."]),
         Now,
         "operator@contoso.com",
         SimulationRequired: true);

@@ -11,7 +11,6 @@ namespace PurviewCopilot.Tests;
 
 public class WorkflowTests
 {
-    private static readonly string[] Licences = { "E3" };
     private sealed class TestClock : IClock
     {
         public DateTimeOffset UtcNow { get; } = new(2026, 11, 25, 9, 0, 0, TimeSpan.Zero);
@@ -24,7 +23,7 @@ public class WorkflowTests
 
     private static Recommendation MakeRecommendation(string id, string moduleOps = "op-1") =>
         new(id, ModuleKey.DataLossPrevention, $"Remediate {id}", "evidence", Severity.High, "Low", "Low",
-            Licences,
+            ["E3"],
             new[]
             {
                 new ChangeOperation(moduleOps, ModuleKey.DataLossPrevention, OperationAction.Create,

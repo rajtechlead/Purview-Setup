@@ -7,7 +7,6 @@ namespace PurviewCopilot.Tests;
 
 public class ReportTypeTests
 {
-    private static readonly string[] IsoFrameworks = { "ISO" };
     private static readonly FrameworkCoverage[] IsoCoverage =
         { new FrameworkCoverage("ISO", 50, 10, 5, new[] { "A" }) };
     [Fact]
@@ -46,7 +45,7 @@ public class ReportTypeTests
     {
         var findings = new[]
         {
-            new Finding("F1", ModuleKey.Audit, "High finding", FindingStatus.Fail, Severity.High, "e", "r", IsoFrameworks),
+            new Finding("F1", ModuleKey.Audit, "High finding", FindingStatus.Fail, Severity.High, "e", "r", ["ISO"]),
             new Finding("F2", ModuleKey.Audit, "Low finding", FindingStatus.Warning, Severity.Low, "e", "r", Array.Empty<string>()),
             new Finding("F3", ModuleKey.Audit, "Passing finding", FindingStatus.Pass, Severity.Medium, "e", "r", Array.Empty<string>())
         };

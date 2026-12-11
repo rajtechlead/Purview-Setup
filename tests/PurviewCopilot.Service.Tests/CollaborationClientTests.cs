@@ -6,9 +6,6 @@ namespace PurviewCopilot.Service.Tests;
 
 public class CollaborationClientTests
 {
-    private static readonly string[] Risks = { "risk" };
-    private static readonly string[] RollbackSteps = { "Re-run the assessment." };
-    private static readonly string[] RecoverySteps = { "Restore the backup." };
     private const string Tenant = "contoso.onmicrosoft.com";
 
     private static CollaborationClient Client(ServiceFactory factory, string user)
@@ -61,7 +58,7 @@ public class CollaborationClientTests
                     "{\"enabled\":true}", false, true)
             },
             new ChangeImpact("exec", "tech", "biz", "user", "sec", "comp", "lic",
-                Risks, RollbackSteps, RecoverySteps),
+                ["risk"], ["Re-run the assessment."], ["Restore the backup."]),
             DateTimeOffset.UtcNow, "tester", true);
 
     [Fact]

@@ -11,7 +11,6 @@ namespace PurviewCopilot.Tests;
 
 public class PhasedDeploymentTests
 {
-    private static readonly string[] SimulationNotes = { "simulated" };
     [Fact]
     public void Phases_PartitionOperationsByModule()
     {
@@ -470,7 +469,7 @@ public class PhasedDeploymentTests
         {
             Simulations++;
             return Task.FromResult(new ExecutionResult(_simulationSucceeds,
-                _simulationSucceeds ? "ok" : "failed", SimulationNotes));
+                _simulationSucceeds ? "ok" : "failed", ["simulated"]));
         }
 
         public Task<ExecutionResult> ApplyAsync(ChangePlan plan, CancellationToken cancellationToken = default) =>

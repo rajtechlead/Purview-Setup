@@ -9,7 +9,6 @@ namespace PurviewCopilot.Tests;
 
 public class AiProviderCatalogTests
 {
-    private static readonly string[] SecretNames = { "PRIVATE_LLM_KEY" };
     private sealed class Secrets : ISecretResolver
     {
         public List<string> Requested { get; } = new();
@@ -87,7 +86,7 @@ public class AiProviderCatalogTests
         Assert.Equal("https://llm.internal.example/v1/chat/completions", handler.RequestUri?.ToString());
         Assert.Equal("Bearer test-key", handler.Authorization);
         Assert.Contains("\"model\":\"private-model\"", handler.Body);
-        Assert.Equal(SecretNames, secrets.Requested);
+        Assert.Equal(["PRIVATE_LLM_KEY"], secrets.Requested);
     }
 
     [Fact]
