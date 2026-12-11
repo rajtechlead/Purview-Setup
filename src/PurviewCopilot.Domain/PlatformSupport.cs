@@ -69,76 +69,105 @@ public static class PlatformSupport
     public static PlatformAssessment Evaluate(WindowsHost host)
     {
         var asOf = host.AsOf ?? DateOnly.FromDateTime(DateTime.UtcNow);
+        var isServer = IsServerEdition(host.EditionId);
 
         if (host.Build < MinimumBuild)
         {
-            return new PlatformAssessment(
-                PlatformStatus.Unsupported,
-                "Unsupported Windows build",
-                $"Windows build {host.Build} is below the minimum ({MinimumBuild}). {Describe()}");
+            return UnsupportedBuild(host);
         }
 
-        var isServer = IsServerEdition(host.EditionId);
-        var candidates = Releases
-            .Where(r => r.Build == host.Build && r.IsServer == isServer)
-            .ToList();
-
-        if (candidates.Count == 0)
+        var release = FindRelease(host, isServer);
+        if (release is null)
         {
-            return new PlatformAssessment(
-                PlatformStatus.Unsupported,
-                "Unsupported Windows release",
-                $"Windows build {host.Build} is not in the supported release matrix. {Describe()}");
+            return UnsupportedRelease(host);
         }
 
-        var release = candidates.OrderByDescending(r => r.EnterpriseEndOfUpdates).First();
         var isEnterprise = IsEnterpriseLikeEdition(host.EditionId);
-
         if (release.EnterpriseOnly && host.EditionId is not null && !isEnterprise)
         {
-            return new PlatformAssessment(
-                PlatformStatus.Unsupported,
-                "Unsupported Windows edition",
-                $"{release.Name} requires an Enterprise, Education or LTSC edition. " +
-                ".NET 10 does not support Windows 10 Home or Pro, and Windows 10 general support ended " +
-                $"{Windows10GeneralSupportEnd:yyyy-MM-dd}.");
+            return UnsupportedEdition(release);
         }
 
-        // Only Windows 10 22H2 (19045) depends on ESU. LTSC releases carry their own support dates.
         if (release.IsWindows10 && release.Build == 19045 && !isServer)
         {
-            if (!isEnterprise && host.EditionId is not null)
+            var esu = CheckWindows10Esu(host, isEnterprise, asOf);
+            if (esu is not null)
             {
-                return new PlatformAssessment(
-                    PlatformStatus.Unsupported,
-                    "Unsupported Windows 10 edition",
-                    "Windows 10 Home and Pro reached end of support on 2025-10-14 and are not supported by .NET 10.");
-            }
-
-            if (asOf > Windows10EsuEnd)
-            {
-                return new PlatformAssessment(
-                    PlatformStatus.Unsupported,
-                    "Windows 10 Extended Security Updates ended",
-                    $"Windows 10 ESU ends {Windows10EsuEnd:yyyy-MM-dd}. Upgrade the host to Windows 11 or Windows Server.");
-            }
-
-            if (!host.EsuEnrolled)
-            {
-                return new PlatformAssessment(
-                    PlatformStatus.Warning,
-                    "Windows 10 requires active Extended Security Updates",
-                    $"Windows 10 general support ended {Windows10GeneralSupportEnd:yyyy-MM-dd}. This host is only " +
-                    $"supported while ESU is active (to {Windows10EsuEnd:yyyy-MM-dd}); enrolment cannot be verified locally.");
+                return esu;
             }
         }
 
-        var end = release.Build == 19045
+        var end = EndOfUpdates(release, host, isEnterprise);
+        return JudgeEndOfSupport(release, host, end, asOf);
+    }
+
+    private static PlatformAssessment UnsupportedBuild(WindowsHost host) =>
+        new(
+            PlatformStatus.Unsupported,
+            "Unsupported Windows build",
+            $"Windows build {host.Build} is below the minimum ({MinimumBuild}). {Describe()}");
+
+    private static PlatformRelease? FindRelease(WindowsHost host, bool isServer) =>
+        Releases
+            .Where(r => r.Build == host.Build && r.IsServer == isServer)
+            .OrderByDescending(r => r.EnterpriseEndOfUpdates)
+            .FirstOrDefault();
+
+    private static PlatformAssessment UnsupportedRelease(WindowsHost host) =>
+        new(
+            PlatformStatus.Unsupported,
+            "Unsupported Windows release",
+            $"Windows build {host.Build} is not in the supported release matrix. {Describe()}");
+
+    private static PlatformAssessment UnsupportedEdition(PlatformRelease release) =>
+        new(
+            PlatformStatus.Unsupported,
+            "Unsupported Windows edition",
+            $"{release.Name} requires an Enterprise, Education or LTSC edition. " +
+            ".NET 10 does not support Windows 10 Home or Pro, and Windows 10 general support ended " +
+            $"{Windows10GeneralSupportEnd:yyyy-MM-dd}.");
+
+    /// <summary>Windows 10 22H2 (19045) depends on ESU. LTSC releases carry their own support dates.</summary>
+    private static PlatformAssessment? CheckWindows10Esu(WindowsHost host, bool isEnterprise, DateOnly asOf)
+    {
+        if (!isEnterprise && host.EditionId is not null)
+        {
+            return new PlatformAssessment(
+                PlatformStatus.Unsupported,
+                "Unsupported Windows 10 edition",
+                "Windows 10 Home and Pro reached end of support on 2025-10-14 and are not supported by .NET 10.");
+        }
+
+        if (asOf > Windows10EsuEnd)
+        {
+            return new PlatformAssessment(
+                PlatformStatus.Unsupported,
+                "Windows 10 Extended Security Updates ended",
+                $"Windows 10 ESU ends {Windows10EsuEnd:yyyy-MM-dd}. Upgrade the host to Windows 11 or Windows Server.");
+        }
+
+        if (!host.EsuEnrolled)
+        {
+            return new PlatformAssessment(
+                PlatformStatus.Warning,
+                "Windows 10 requires active Extended Security Updates",
+                $"Windows 10 general support ended {Windows10GeneralSupportEnd:yyyy-MM-dd}. This host is only " +
+                $"supported while ESU is active (to {Windows10EsuEnd:yyyy-MM-dd}); enrolment cannot be verified locally.");
+        }
+
+        return null;
+    }
+
+    private static DateOnly EndOfUpdates(PlatformRelease release, WindowsHost host, bool isEnterprise) =>
+        release.Build == 19045
             ? Windows10EsuEnd
             : isEnterprise || host.EditionId is null
                 ? release.EnterpriseEndOfUpdates
                 : release.HomeProEndOfUpdates;
 
+    private static PlatformAssessment JudgeEndOfSupport(
+        PlatformRelease release, WindowsHost host, DateOnly end, DateOnly asOf)
+    {
         if (asOf > end)
         {
             return new PlatformAssessment(
