@@ -27,7 +27,7 @@ text describes the closed rows only.
 | S3878 | 3: 2 closed, 1 open | Header values pass directly, not in one-element arrays. One array creation remains in `AuditLogInsights`. |
 | S1075 | 3: all open | The loopback redirect and the mock origin are built or taken from the cloud profile. The three fixed URIs in `CloudProfiles` remain. |
 | S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. Twenty-eight members can still be static. |
-| S3776 | 23: 6 closed, 17 open | The closed rows call named steps: `DeploymentGate.Evaluate`, `LearnReferenceCatalog.Validate`, `DspmReadiness.Assess`, `AuditLogImport.ReadJsonEventsAsync`, `BrownfieldAssessment.FindDebt`, `DeploymentViewModel` command wiring and `ApprovalWorkflow.Decide`. Seventeen methods are still over, including `ModuleCatalog.Build` at 124. |
+| S3776 | 23: 6 closed, 17 open | The closed rows call named steps: `DeploymentGate.Evaluate`, `LearnReferenceCatalog.Validate`, `DspmReadiness.Assess`, `AuditLogImport.ReadJsonEventsAsync`, `BrownfieldAssessment.FindDebt`, `DeploymentViewModel` command wiring and `ApprovalWorkflow.Decide`. Seventeen methods are still over, including `ModuleCatalog.Build` at 124. Two rows from the earlier export now score about 0 and are not open: `DisclaimerPolicy.Evaluate` calls `CollectReasons` and `AllowOrRefuse`, and `ApprovalWorkflow.Decide` calls `ResolveActorName`, `EnsureDecisionAllowed` (three checks), `ResolveQuorum`, `EnsureDistinctApprover` and `Apply`. Neither body has a branch. |
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
@@ -174,8 +174,6 @@ Two limits:
 | CA1861 | `GraphAuthenticationProvisionerWireTests.cs` | 173 | Named array `ApplicationMemberTypes`. |
 | CA1861 | `MockGraph.cs` | 78, 115 | Named arrays replace the literals. |
 | S3776 | `DspmReadiness.cs` | `N/A` | Already closed in the export; the method calls named steps. |
-| S3776 | `DisclaimerPolicy.cs` | 67 (score 18) | `Evaluate` calls `CollectReasons` and `AllowOrRefuse` and has no branch of its own, so it scores about 0. |
-| S3776 | `ApprovalWorkflow.cs` (Decide) | not in the export | `Decide` calls `ResolveActorName`, `EnsureDecisionAllowed` (three checks), `ResolveQuorum`, `EnsureDistinctApprover` and `Apply`, so it has no branch of its own and scores about 0. |
 | S3776 | `DeploymentGate.cs` | `N/A` | Already closed in the export. |
 | S3776 | `BrownfieldAssessment.cs` | `N/A` | Already closed in the export. |
 | S3776 | `LearnReferenceCatalog.cs` | `N/A` | Already closed in the export. |
