@@ -16,7 +16,7 @@ namespace PurviewCopilot.UI.ViewModels;
 /// application, and shows the approval or denial that comes back by link or by reply. The workflow,
 /// the tokens and the mail bodies live in the Application layer; this page only drives them.
 /// </summary>
-public sealed class ApproversViewModel : PageViewModel
+public sealed class ApproversViewModel : PageViewModel, IDisposable
 {
     private readonly GovernanceWorkspace _workspace;
     private readonly IChangePlanStore _plans;
@@ -585,5 +585,13 @@ public sealed class ApproversViewModel : PageViewModel
         (CheckRepliesCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         (StartListenerCommand as RelayCommand)?.RaiseCanExecuteChanged();
         (StopListenerCommand as RelayCommand)?.RaiseCanExecuteChanged();
+    }
+
+    /// <summary>Stops the local approval listener and frees its socket when the shell closes.</summary>
+    public void Dispose()
+    {
+        _listener?.Stop();
+        _listener?.Dispose();
+        _listener = null;
     }
 }

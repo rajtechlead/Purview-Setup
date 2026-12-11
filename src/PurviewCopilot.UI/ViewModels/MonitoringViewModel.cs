@@ -14,7 +14,7 @@ using PurviewCopilot.UI.Mvvm;
 
 namespace PurviewCopilot.UI.ViewModels;
 
-public sealed class MonitoringViewModel : PageViewModel
+public sealed class MonitoringViewModel : PageViewModel, IDisposable
 {
     private readonly GovernanceWorkspace _workspace;
     private readonly ISettingsStore _settings;
@@ -334,6 +334,13 @@ public sealed class MonitoringViewModel : PageViewModel
             _checking = false;
             (CheckNowCommand as AsyncRelayCommand)?.RaiseCanExecuteChanged();
         }
+    }
+
+    /// <summary>Stops the schedule timer and drops its tick handler when the shell closes.</summary>
+    public void Dispose()
+    {
+        _timer.Stop();
+        _timer.Tick -= OnTimerTick;
     }
 }
 
