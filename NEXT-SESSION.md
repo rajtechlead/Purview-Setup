@@ -118,7 +118,7 @@ for that approved run.
   optional signing.
 - **Trackers reconciled:** 157 requirements (104 Tested, 1 Tested-Local, 2 Tested-Contract,
   24 Simulated, 12 Implemented, 4 Implemented-Pending-Owner-Validation, 4 Guided-Manual,
-  6 Not-in-scope-by-owner-decision); 665 tests / 662 pass / 3 Windows-only skipped; SEC-11, SEC-16,
+  6 Not-in-scope-by-owner-decision); 666 tests / 663 pass / 3 Windows-only skipped; SEC-11, SEC-16,
   ARC-01, ARC-02 and INS-02 are excluded by owner decision; INS-07 waits on an owner install run.
 
 - **AUT-09/AUT-10 secondary authentication modes** now have direct proof: managed identity builds a
@@ -801,7 +801,7 @@ dotnet test tests/PurviewCopilot.Service.Tests/PurviewCopilot.Service.Tests.cspr
   configurable so a customer-hosted endpoint can be used instead. That hosted endpoint is not built.
 - **Unverified live.** No tenant, mailbox or mail was available here: invite, send, click and reply
   paths are proved against fakes and the real encrypted store only (TE-192, 8 tests). The page
-  itself was not rendered; it is in the Windows smoke-suite backlog. Tests: 666 total / 662 pass /
+  itself was not rendered; it is in the Windows smoke-suite backlog. Tests: 666 total / 663 pass /
   4 Windows-only skipped.
 
 ## 8 December 2026 — theme switch, readable selection and a plug-and-play connect

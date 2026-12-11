@@ -99,4 +99,34 @@ public class SettingsProviderTests
         Assert.Equal(1, viewModel.Providers[0].Descriptor.Priority);
         Assert.Equal(2, viewModel.Providers[1].Descriptor.Priority);
     }
+
+    [Fact]
+    public void AddingTheSameProviderTwiceGivesTheSecondACopyIdAndLeavesTheFirstAlone()
+    {
+        var viewModel = WithProvider();
+        var firstId = viewModel.Providers[0].Descriptor.Id;
+        var firstEndpoint = viewModel.Providers[0].Endpoint;
+        var firstModel = viewModel.Providers[0].Model;
+
+        // The form clears after an add, so the same name and endpoint are typed again.
+        viewModel.NewProviderName = "Contoso gateway";
+        viewModel.NewProviderEndpoint = "https://gateway.contoso.example/v1";
+        viewModel.NewProviderModel = "gpt-4o-mini";
+        viewModel.AddCustomProviderCommand.Execute(null);
+
+        Assert.Equal(2, viewModel.Providers.Count);
+
+        // The first row keeps its id, endpoint, model and place.
+        Assert.Equal(firstId, viewModel.Providers[0].Descriptor.Id);
+        Assert.Equal("contoso-gateway", firstId);
+        Assert.Equal(firstEndpoint, viewModel.Providers[0].Endpoint);
+        Assert.Equal(firstModel, viewModel.Providers[0].Model);
+        Assert.Equal(1, viewModel.Providers[0].Descriptor.Priority);
+
+        // The second row takes the first free copy id and the same typed values.
+        Assert.Equal("contoso-gateway-copy-2", viewModel.Providers[1].Descriptor.Id);
+        Assert.Equal("Contoso gateway", viewModel.Providers[1].DisplayName);
+        Assert.Equal("https://gateway.contoso.example/v1", viewModel.Providers[1].Endpoint);
+        Assert.Equal(2, viewModel.Providers[1].Descriptor.Priority);
+    }
 }
