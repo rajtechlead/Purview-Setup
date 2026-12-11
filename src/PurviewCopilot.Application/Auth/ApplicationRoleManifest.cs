@@ -17,7 +17,7 @@ public static class ApplicationRoleManifest
 {
     public static IReadOnlyList<ApplicationRole> Roles { get; } = Build();
 
-    private static IReadOnlyList<ApplicationRole> Build() =>
+    private static ApplicationRole[] Build() =>
         Enum.GetValues<UserRole>()
             .Select(role => new ApplicationRole(
                 role.ToString(),
