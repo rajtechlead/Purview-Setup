@@ -23,7 +23,7 @@ text describes the closed rows only.
 | S1192 | 17: 4 closed, 13 open | Named constants for `"planned"`, `"ApprovalDecisionRefused"`, `$tenant` and `$payload`. Thirteen repeated literals remain. |
 | S3358 | 18: 5 closed, 13 open | Three ternaries in `ApproversViewModel` (3), `SettingsViewModel` and `ThemeManager` became `if`/`return` code. Thirteen nested ternaries remain, one of them in `scripts/Compare-AnalysisRows.py`. |
 | S6580 | 1: closed | Inbox dates parse with an invariant provider. |
-| S4487 | 3: all open | The `_loop` field in `ApprovalLinkListener` is gone. Three unread fields remain, in `OfflineSetupService`, `ObjectBackupService` and `SettingsViewModel`. |
+| S4487 | 3: all closed | The `_loop` field in `ApprovalLinkListener` is gone. The three unread fields are also gone: `_clock` in `OfflineSetupService` and `ObjectBackupService`, and `_workspace` in `SettingsViewModel`. Each constructor lost its parameter too. |
 | S3878 | 3: 2 closed, 1 open | Header values pass directly, not in one-element arrays. One array creation remains in `AuditLogInsights`. |
 | S1075 | 3: all open | The loopback redirect and the mock origin are built or taken from the cloud profile. The three fixed URIs in `CloudProfiles` remain. |
 | S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. Twenty-eight members can still be static. |
@@ -40,7 +40,6 @@ The 10 December 2026 export brought new rows. These rows are still open:
 
 | Rule | Rows | Where |
 | --- | --- | --- |
-| S3776 | 1 | `AuditLogImport.ArrayScan.ReadEvents` scores 17; split it further. |
 | S8969 | 4 | `ApproversViewModel` null-forgiving operators at lines 364, 449, 481 and 546. |
 | S2325 and CA1822 | 14 | Seven `GraphSdkTenantCollector` read methods do not touch instance data and can be static. |
 | CA1861 | 8 | `GraphSdkTenantCollector` (six sites), `SettingsViewModel` line 677 and `ApplicationRegistrationPayload`. The test rows are closed. |
@@ -167,6 +166,12 @@ Two limits:
 | S1172 | `ApproverWorkflow.cs` | 259 | The unused `actor` parameter is gone. |
 | S1481 | `ApproverWorkflow.cs` | 392, 393 | The unused `source` and `comment` locals are gone. |
 | CA1826 | `ApproversViewModel.cs` | 280 | The page reads the first plan with the list indexer. |
+| S3776 | `ModuleCatalog.cs` | 41 (score 124) | `Build` now chains 16 group methods, one per module. Today it is at line 41, and each group is a short method. |
+| S3776 | `AuditLogImport.cs` | 143 (score 22) | `ReadEvents` reads the stream and calls `ReadToken`, which calls `AddEvent`. |
+| S3776 | `RestoreRehearsal.cs` | 234 (score 23) | `Rehearse` calls `ApplyForward`, `RevertBack` and `CompareWithOriginal`. |
+| S4487 | `OfflineSetupService.cs` | 37 | The unread `_clock` field and its parameter are gone. |
+| S4487 | `ObjectBackupService.cs` | 15 | Same. |
+| S4487 | `SettingsViewModel.cs` | 60 | The unread `_workspace` field and its parameter are gone. |
 | CA1826 | `HelpViewModel.cs` | 20 | The constructor checks the count, then reads `Topics[0]`. |
 | CA1861 | 23 desktop and 3 service test files | see the export | Every constant array passed in test code is now a `static readonly` field. 56 sites in all. |
 | CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | Named arrays replace the two literals. |
@@ -188,10 +193,7 @@ Two limits:
 
 | Rule | File | Export rows | Today |
 | --- | --- | --- | --- |
-| S3776 | `ModuleCatalog.cs` | 41 (score 124) | 41. The rule list is one long method. |
-| S3776 | `AuditLogImport.cs` | 143 (score 22) | 143. `ArrayScan` is the inner method now. |
 | S3776 | `AuditInsightsViewModel.cs` | 148 (score 19) | About 148. |
-| S3776 | `RestoreRehearsal.cs` | 234 (score 23) | 234. |
 | S3776 | `PluginModuleLoader.cs` | 24 (score 20) | 24. |
 | S3776 | `GraphAppRoleCatalog.cs` | 14 (score 21) | 14. |
 | S3776 | `Service/Program.cs` | `N/A` (score 26) | The top-level file is still one flow. |
@@ -214,9 +216,6 @@ Two limits:
 | S127 | `AuditLogInsights.cs` | 477 | Still there. |
 | S127 | `Cli/Program.cs` | 448 | About 448. `args[++i]` stays. |
 | S6608 | `ShellViewModel.cs` | 27, 28 | 27 and 28. Two `.First()` calls stay. |
-| S4487 | `OfflineSetupService.cs` | 37 | 37. `_clock` is assigned and never read. |
-| S4487 | `ObjectBackupService.cs` | 15 | 15. Same. |
-| S4487 | `SettingsViewModel.cs` | 60 | 60. Same. |
 | S1172 | `SqliteStore.cs` | 453, 462, 500, 559, 564, 705, 835, 865 | Eight `cancellationToken` parameters stay unused. |
 | S1172 | `OfflineScenarios.cs` | 126 | Still there. |
 | S1172 | `OnboardingGuide.cs` | 222 | Still there. |
