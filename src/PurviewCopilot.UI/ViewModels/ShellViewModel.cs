@@ -5,7 +5,7 @@ using PurviewCopilot.UI.Mvvm;
 
 namespace PurviewCopilot.UI.ViewModels;
 
-public sealed class ShellViewModel : ObservableObject
+public sealed class ShellViewModel : ObservableObject, IDisposable
 {
     private readonly GovernanceWorkspace _workspace;
     private PageViewModel _currentPage;
@@ -45,6 +45,18 @@ public sealed class ShellViewModel : ObservableObject
     /// picker, so a module's links are one click away from the module itself. A failed page
     /// refresh is reported on the shell instead of being dropped with this task.
     /// </summary>
+    /// <summary>
+    /// Releases the page tokens. The pages live as long as the shell, so this runs when the window
+    /// closes; a page that holds a timer or a cancellation source disposes it here.
+    /// </summary>
+    public void Dispose()
+    {
+        foreach (var page in Navigation.Select(item => item.Page).OfType<IDisposable>())
+        {
+            page.Dispose();
+        }
+    }
+
     public async Task ShowModuleHelpAsync(string? module)
     {
         try

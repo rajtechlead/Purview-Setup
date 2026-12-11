@@ -76,6 +76,9 @@ public partial class App : System.Windows.Application
             var shell = new ShellViewModel(services.Workspace, pages, settings.OnboardingCompleted, navigation);
             var window = new MainWindow { DataContext = shell };
             MainWindow = window;
+            // The pages live as long as the shell, so closing the window is the one place the page
+            // tokens can be released.
+            window.Closed += (_, _) => shell.Dispose();
             window.Show();
 
             // Awaited so a refresh failure reaches the catch below instead of vanishing into a
