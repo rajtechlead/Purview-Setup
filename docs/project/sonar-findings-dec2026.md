@@ -27,7 +27,7 @@ text describes the closed rows only.
 | S3878 | 3: 2 closed, 1 open | Header values pass directly, not in one-element arrays. One array creation remains in `AuditLogInsights`. |
 | S1075 | 3: all open | The loopback redirect and the mock origin are built or taken from the cloud profile. The three fixed URIs in `CloudProfiles` remain. |
 | S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. The seven `GraphSdkTenantCollector` read methods are static now. Twenty-one members can still be static. |
-| S3776 | 23 export rows: 9 closed in the export, 14 open | The attachment lists 14 open rows. Six are closed in code since: `AuditLogImport` 313 and 143, `ModuleCatalog` 41, `DisclaimerPolicy` 67, `AuditInsightsViewModel` 148, `RestoreRehearsal` 234. Eight stay open: `PluginModuleLoader` 24, `GraphAppRoleCatalog` 14, `Service/Program` N/A, `PlatformSupport` 69, `OfficeReportExporters` 24 and 202, `AiFailoverOrchestrator` 60, `GraphTenantCollector` 29. My branch scan also finds five methods the export does not list, at 15 or more branches: `AuditLogInsights.Parse`, `LearnReferenceCatalog.Contains`, `LicenseOptimizer.Analyze`, `AuditLogImport.Matches` and `Cli/Program.AssessAsync`. |
+| S3776 | 23 export rows: 9 closed in the export, 14 open | The attachment lists 14 open rows. Six are closed in code since: `AuditLogImport` 313 and 143, `ModuleCatalog` 41, `DisclaimerPolicy` 67, `AuditInsightsViewModel` 148, `RestoreRehearsal` 234. Eight stay open: `PluginModuleLoader` 24, `GraphAppRoleCatalog` 14, `Service/Program` N/A, `PlatformSupport` 69, `OfficeReportExporters` 24 and 202, `AiFailoverOrchestrator` 60, `GraphTenantCollector` 29. The eight open rows below carry a measured cyclomatic score from `scripts/Measure-Complexity`, not a hand count. That measure puts the highest product method at 21, so no product method reaches the Sonar default of 25. |
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
@@ -64,6 +64,16 @@ These rows were open in the export and are closed in code on `main`:
 None of these has a fresh export yet. A new run on `main` is the proof.
 
 ## How to re-check
+
+The S3776 scores come from a local measure, not from Sonar. Run it from the repo root:
+
+```
+dotnet run scripts/Measure-Complexity.cs -- src
+```
+
+It reads the source with Roslyn and counts cyclomatic complexity as 1 plus each decision point:
+`if`, `case`, switch arm, `while`, `do`, `for`, `foreach`, `catch`, `?:`, `&&`, `||`, `??` and `??=`.
+The output is the score, the file, today's line and the method name, highest first.
 
 The export lives at `docs/project/analysis/pur.csv`. Run
 `python3 scripts/Compare-AnalysisRows.py docs/project/analysis/pur.csv` to get the per-rule row
@@ -204,14 +214,14 @@ Two limits:
 
 | Rule | File | Export rows | Today |
 | --- | --- | --- | --- |
-| S3776 | `AuditLogInsights.cs` | 288 | 288. `Parse` has about 50 branches. |
-| S3776 | `LearnReferenceCatalog.cs` | 237 | 237. `Contains` has about 22 branches. |
-| S3776 | `PlatformSupport.cs` | 69 | 69. `Evaluate` has about 21 branches. |
-| S3776 | `OfficeReportExporters.cs` | 408 | 408. `Render` has about 19 branches. |
-| S3776 | `GraphTenantCollector.cs` | 29 | 29. `CollectAsync` has about 18 branches. |
-| S3776 | `LicenseOptimizer.cs` | 19 | 19. `Analyze` has about 17 branches. |
-| S3776 | `AuditLogImport.cs` | 50 | 50. `Matches` has about 17 branches. |
-| S3776 | `Cli/Program.cs` | 154 | 154. `AssessAsync` has about 15 branches. |
+| S3776 | `PlatformSupport.cs` | 69 | 69. `Evaluate` scores 21. |
+| S3776 | `LicenseOptimizer.cs` | 19 | 19. `Analyze` scores 16. |
+| S3776 | `OfficeReportExporters.cs` | 408 | 24. `RenderBytes` scores 16. Line 408 is now `Escape` at 242 (score 11). |
+| S3776 | `GraphTenantCollector.cs` | 29 | 29. `CollectAsync` scores 16. |
+| S3776 | `Cli/Program.cs` | 154 | 154. `AssessAsync` scores 9; `Main` at 31 scores 15. |
+| S3776 | `AuditLogImport.cs` | 50 | 143. `PreviewAsync` scores 13. `Matches` is gone. |
+| S3776 | `AuditLogInsights.cs` | 288 | 314. `ParseCsv` scores 8, and `ParseJson` at 373 scores 8. `Parse` is gone. |
+| S3776 | `LearnReferenceCatalog.cs` | 237 | 240. `Load` scores 12. `Contains` is gone. |
 | S2365 | `LearnReferenceCatalog.cs` | 84 | 84. `ModulesWithReferences` still copies. |
 | S2365 | `Models.cs` | 71 | 70. `IrreversibleOperationIds` still copies. |
 | S3218 | `LearnReferenceCatalog.cs` | 270, 274 | The nested record still shadows the outer names. |
