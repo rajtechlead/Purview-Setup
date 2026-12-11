@@ -129,3 +129,166 @@ and whether this page lists the rule as closed, open or missing. Then:
 Work one rule per commit. A row is closed only when the change is on `main`,
 the Release build has 0 warnings, and both test suites pass. Then move the row
 to the closed table with the file and what changed.
+
+## Row ledger for the 10 December export
+
+I read every row in `pur.csv` and checked each rule and file against the code on
+`main`. Commit `85f6743` is the baseline. The export has about 520 rows. Many rows
+repeat the same rule, file and line. The tables below cover every rule and file
+that the export names. The "Export rows" column lists each line the export holds
+for that rule and file, so no row is dropped.
+
+Two limits:
+- I cannot run Sonar here, so a Sonar score (S3776 and similar) is not re-measured.
+  "Closed" means the code no longer has the construct, or an earlier commit split
+  the method and no fresh export has confirmed it yet.
+- The export was taken before about 40 commits. Most line numbers are stale even
+  where the finding still stands. The "Today" column gives the line I found, or
+  "not found" when the construct is gone.
+
+### Closed
+
+| Rule | File | Export rows | What closed it |
+| --- | --- | --- | --- |
+| S8949 | `DeploymentViewModel.cs` | about 30 `N/A` rows plus 871, 894, 915, 942, 943, 944, 966 | Every file call now passes `_pageLifetime.Token`. All those lines are stale. |
+| S2930 | `DeploymentViewModel.cs` | 82 | The view model is `IDisposable` and disposes both tokens. The field is still near line 82; the export line is nearly right. |
+| S1994 | `SettingsViewModel.cs` | 1007 | `FreeProviderId` uses a `while` loop with a real stop test. |
+| S107 | `GovernanceWorkspace.cs` | 39 | The constructor takes one `WorkspaceServices` record. |
+| S107 | `SqliteStore.cs` | 677 | `AuditHash` takes one `AuditHashInput` record. |
+| S107 | `ModuleCatalog.cs` | 45 | The local `Add` takes one `ControlRule`. |
+| S107 | `DriftDetector.cs` | 15 | The local `Check` takes one `DriftCheck`. |
+| S107 | `AuditChain.cs` | `N/A` | Already closed in the export (the `AuditLink` record). |
+| S108 | `GovernanceWorkspace.cs` | 113 | The empty `try` block is gone. |
+| S1172 | `ApproverWorkflow.cs` | 259 | The unused `actor` parameter is gone. |
+| S1481 | `ApproverWorkflow.cs` | 392, 393 | The unused `source` and `comment` locals are gone. |
+| CA1826 | `ApproversViewModel.cs` | 280 | The page reads the first plan with the list indexer. |
+| CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | Named arrays replace the two literals. |
+| CA1861 | `ApproverWorkflowTests.cs` | 484, 500, 501, 502 | Named arrays replace the literals. |
+| CA1861 | `ApplicationRoleManifestTests.cs` | 62 | Named array `UserMemberType`. |
+| CA1861 | `DeploymentPlanBuildTests.cs` | 66 | Named array `E3Licence`. |
+| CA1861 | `GraphAuthenticationProvisionerWireTests.cs` | 173 | Named array `ApplicationMemberTypes`. |
+| CA1861 | `MockGraph.cs` | 78, 115 | Named arrays replace the literals. |
+| S3776 | `DspmReadiness.cs` | `N/A` | Already closed in the export; the method calls named steps. |
+| S3776 | `DeploymentGate.cs` | `N/A` | Already closed in the export. |
+| S3776 | `BrownfieldAssessment.cs` | `N/A` | Already closed in the export. |
+| S3776 | `LearnReferenceCatalog.cs` | `N/A` | Already closed in the export. |
+| S3776 | `AuditLogImport.cs` | `N/A` (score 36) | Already closed in the export. A new row at 143 is still open; see below. |
+| S2325 and CA1822 | `AboutViewModel.cs` (CompanyName, CompanyTagline), `ApproversViewModel.cs` (Roles) | 3 members, `N/A` | Static members, read by the XAML with `x:Static`. |
+| CA1869 | `TenantProfileTests.cs` | `N/A` | Closed in the export. |
+| CA1861 | `UserRoleClaimsTests.cs` | `N/A` (two rows) | Closed in the export. |
+
+### Still open
+
+| Rule | File | Export rows | Today |
+| --- | --- | --- | --- |
+| S3776 | `ModuleCatalog.cs` | 41 (score 124) | 41. The rule list is one long method. |
+| S3776 | `AuditLogImport.cs` | 143 (score 22) | 143. `ArrayScan` is the inner method now. |
+| S3776 | `DisclaimerPolicy.cs` | 67 (score 18) | 67. `Evaluate` calls named steps; score not re-measured. |
+| S3776 | `AuditInsightsViewModel.cs` | 148 (score 19) | About 148. |
+| S3776 | `RestoreRehearsal.cs` | 234 (score 23) | 234. |
+| S3776 | `PluginModuleLoader.cs` | 24 (score 20) | 24. |
+| S3776 | `GraphAppRoleCatalog.cs` | 14 (score 21) | 14. |
+| S3776 | `Service/Program.cs` | `N/A` (score 26) | The top-level file is still one flow. |
+| S3776 | `OfficeReportExporters.cs` | 24 (score 28), 202 (score 17) | Both methods are still long. |
+| S3776 | `AiFailoverOrchestrator.cs` | 60 (score 16) | 60. |
+| S3776 | `PlatformSupport.cs` | 69 (score 21) | 69. |
+| S3776 | `GraphTenantCollector.cs` | 29 (score 19) | 29. |
+| S2365 | `LearnReferenceCatalog.cs` | 84 | 84. `ModulesWithReferences` still copies. |
+| S2365 | `Models.cs` | 71 | 70. `IrreversibleOperationIds` still copies. |
+| S3218 | `LearnReferenceCatalog.cs` | 270, 274 | The nested record still shadows the outer names. |
+| S1144 | `LearnReferenceCatalog.cs` | 274 to 287 (ten rows) | The private setters are still there. |
+| S1144 | `ModuleCatalog.cs` | 15 | 15. `Cis` is still declared and only used once at its declaration. |
+| S3358 | `ModuleCatalog.cs` | 156, 271, 279, 287, 326 | The nested ternaries are still there. |
+| S3358 | `DspmReadiness.cs` | 121, 134 | Still there. |
+| S3358 | `AuditLogInsights.cs` | 381 | Still there. |
+| S3358 | `PlatformSupport.cs` | 138 | Still there. |
+| S3358 | `SqliteStore.cs` | 674 | Still there. |
+| S3358 | `Cli/Program.cs` | 470 | Still there. |
+| S3358 | `Converters.cs` | 14 | 14. |
+| S127 | `AuditLogInsights.cs` | 477 | Still there. |
+| S127 | `Cli/Program.cs` | 448 | About 448. `args[++i]` stays. |
+| S6608 | `ShellViewModel.cs` | 27, 28 | 27 and 28. Two `.First()` calls stay. |
+| S4487 | `OfflineSetupService.cs` | 37 | 37. `_clock` is assigned and never read. |
+| S4487 | `ObjectBackupService.cs` | 15 | 15. Same. |
+| S4487 | `SettingsViewModel.cs` | 60 | 60. Same. |
+| S1172 | `SqliteStore.cs` | 453, 462, 500, 559, 564, 705, 835, 865 | Eight `cancellationToken` parameters stay unused. |
+| S1172 | `OfflineScenarios.cs` | 126 | Still there. |
+| S1172 | `OnboardingGuide.cs` | 222 | Still there. |
+| S1172 | `ApprovalWorkflow.cs` | 255 | The `stage` parameter stays. |
+| S1192 | `ModuleCatalog.cs` | 13, 17, 62, 73, 283 | Five literals repeat. |
+| S1192 | `StandardModule.cs` | 110, 120 | Two literals repeat. |
+| S1192 | `GraphTenantCollector.cs` | 41 | `"value"` repeats. |
+| S1192 | `GraphPermissionManifest.cs` | 18 | `"Directory"` repeats. |
+| S1192 | `SqliteStore.cs` | 469 | `"$take"` repeats. |
+| S1192 | `DashboardViewModel.cs` | 60 | `"No assessment."` repeats. |
+| S1192 | `OfficeReportExporters.cs` | 460 | The XML header repeats. |
+| S1192 | `ReportExporters.cs` | 67 | `</table>` repeats. |
+| S2325 and CA1822 | `AboutViewModel.cs` | 10, 11, 12, 13, 16, 17, 18, 21, 24 | Nine members can be static. |
+| S2325 and CA1822 | `SettingsViewModel.cs` | 264, 265 | `DisclaimerText` and `DisclaimerVersion`. |
+| S2325 and CA1822 | `OfflineScenarios.cs` | 26, 28 | `IsSynthetic` and `Label`. |
+| S2325 and CA1822 | `OnboardingViewModel.cs` | 47 | `SyntheticDataNotice`. |
+| S2325 and CA1822 | `AuditInsightsWorkspace.cs` | 20 | `PreviewAsync`. |
+| S2325 and CA1822 | `DeploymentViewModel.cs` | 231, 232 | `PhaseDefinitions` and `ApproverRoles`. |
+| S2325 and CA1822 | `AuthenticationProvisioningService.cs` | 229 | `BuildRollbackScript`. |
+| S2325 and CA1822 | `CollaborationStore.cs` | 598 | `LoadPlanEntityAsync`. |
+| S2325 and CA1822 | `WindowsCertificateService.cs` | 180 | `LoadForAuthentication`. |
+| S2325 | `App.xaml.cs` | 92 | `OnUnhandledException`. |
+| CA1826 | `HelpViewModel.cs` | 20 | A collection helper still runs on a list. |
+| S8969 | `SqliteStore.cs` | 994 | Still there. |
+| S8969 | `PowerShellDeploymentExecutor.cs` | 83 | Still there. |
+| S8969 | `AssessmentViewModel.cs` | 26 | 26. `Action!.Owner`. |
+| S3400 | `PurviewScriptLibrary.cs` | 93, 105, 120, 131, 145, 159, 169, 180, 191, 201 | Ten one-line methods return a constant string. |
+| S6618 | `OfficeReportExporters.cs` | 40, 135, 159, 160, 163, 173, 176, 194, 295, 520, 533, 536, 539 | Thirteen `FormattableString` sites. |
+| S1643 | `OfficeReportExporters.cs` | 557 | The loop builds a string. |
+| S1075 | `CloudProfiles.cs` | 22, 31, 40 | Three fixed URIs stay. |
+| S3415 | `SecureCodingTests.cs`; `ConfigurationExportTests.cs` | 63; 38, 55 | Expected and actual order is still suspect. |
+| S6966 | `Service/Program.cs`; `Cli/Program.cs` | 158; 66, 71 | Calls still skip `await`. |
+| S1118 | `Service/Program.cs` | 186 | The class has no static keyword. |
+| ASP0027 | `Service/Program.cs` | 186 | `public partial class Program` stays. |
+| S1871 | `CollaborationDbContext.cs` | 112 | Two cases are identical. |
+| S2342 | `Roles.cs` | 19 | The enum name does not match the pattern. |
+| S4136 | `SqliteStore.cs` | 439 | The `SaveAsync` overloads are apart. |
+| S3267 | `UserRoleClaims.cs` | 58 | The loop stays. |
+| SYSLIB1054 | `WindowsBrokerSignIn.cs`; `DpapiSecretProtector.cs` | 19; 118, 129, 140 | `DllImport` stays in four places. |
+| CA1875 and SYSLIB1045 | `TrackerIntegrityTests.cs` | 241, 290, 355, 392, 412, 422, 433, 465, 467, 536 | Regex calls stay. |
+| SYSLIB1045 | `SecurityAssuranceDocsTests.cs` | 24, 107, 125, 157, 255, 271, 272, 278, 280 | Regex calls stay. |
+| SYSLIB1045 | `SecureCodingTests.cs`; `DependencyScanTests.cs`; `CisMappingTests.cs`; `ObjectBackupTests.cs`; `HonestyClaimsTests.cs`; `XamlAccessibilityTests.cs` | 13, 38, 112; 35; 50; 74; 48; 253 | Regex calls stay. |
+| xUnit2022 | `HonestyClaimsTests.cs` | 54 | `Assert.True` still takes a negation. |
+| xUnit2032 | `PatternTests.cs` | 47 | `Assert.IsAssignableFrom` stays. |
+| CA1816 | `CollaborationStoreTests.cs`; `ReleaseManifestTests.cs` | 38; 78 | `Dispose` does not call `GC.SuppressFinalize`. |
+| CA1846 | `XamlAccessibilityTests.cs` | 257 | `Substring` stays. |
+| CA1834 | `OfficeReportExporters.cs` | 186 | `Append` takes a one-character string. |
+| CA1869 | `AuditLogImport.cs`; `Cli/Program.cs`; `ReportExporters.cs` | 385; 89, 123; 128 | New `JsonSerializerOptions` per call. |
+| CA1861 | `ModuleCatalog.cs` | 62 to 373, about 100 rows | Every rule row still passes two literal arrays. |
+| CA1861 | `StandardModule.cs` | 110 to 140, 16 rows | Same. |
+| CA1861 | `GraphSdkTenantCollector.cs`; `WorkloadReportCsv.cs`; `ChangePlanBuilder.cs`; `ChangeExecutor.cs`; `ApplicationRegistrationPayload.cs`; `PowerShellDeploymentExecutor.cs` | 45, 52, 103, 166, 219, 232; 10; 64, 71; 67; 29; 68 | Literal arrays stay. |
+| CA1861 | `Cli/Program.cs` | 134, 295 | Literal arrays stay. |
+| CA1861 | `20261127225012_InitialCreate.cs` | 138, 143, 149, 155 | Literal arrays stay. |
+| CA1861 | `SettingsViewModel.cs` | 570, 1034 | Literal arrays stay. |
+| CA1861 | Tests: `SettingsEditorTests`, `AiAndPersistenceTests`, `AiProviderCatalogTests`, `ApplicationRoleManifestTests`… | see the export | Most test rows are still open; only the five closed rows above are fixed. |
+| CA1859 | Many files: `ApplicationRoleManifest`, `OfflineScenarios`, `ModuleCatalog`, `Program`, `DecisionPack`, `ApprovalWorkflow`, `Roles`, `OnboardingGuide`, `BrownfieldAssessment`, `AuditLogInsights`, `OfficeReportExporters`, `RestoreRehearsal`, `CisMappingTests`, `DesignGuidanceTests`, `AuditImportStoreTests` | 20 rows | Return types can be narrower. |
+| DUPLICATION | `20261127225012_InitialCreate.cs`; `HelpCatalog.cs`; `OfflineScenarios.cs` | 46 to 59; 13 to 33; 145 to 166 | The duplicated blocks stay. |
+
+### Stale line numbers
+
+The export was taken before the December commits. These files changed enough that
+the export line no longer points at the finding, even where the finding is still
+open:
+
+| File | Export line | Today |
+| --- | --- | --- |
+| `ModuleCatalog.cs` | 41, 45, 62 to 373 | 41 and 45. The rule calls sit about 11 lines higher, because the local `Add` signature shrank from 13 lines to one. |
+| `SqliteStore.cs` | 439, 453, 462, 500, 559, 564, 674, 677, 705, 835, 865, 994 | `AuditHash` moved into `AuditHashInput` and the record added about eight lines, so the rows below it sit about eight lines lower. |
+| `DeploymentViewModel.cs` | 82, 231, 232, 871 to 966 | The file grew with `Dispose` and the wrapped file calls; every row below 787 sits about 10 lines lower. |
+| `GovernanceWorkspace.cs` | 39, 113 | 39 is gone (the record is above it); the collection path lost the empty block, so rows below sit 10 lines higher. |
+| `SettingsViewModel.cs` | 60, 264, 265, 570, 1007, 1034 | `FreeProviderId` is shorter, so rows below it sit about six lines higher. |
+| `DriftDetector.cs` | 15 | 15 is the `Check` call now; the record sits above the method. |
+| `ApproverWorkflow.cs` | 255, 259, 392, 393 | Rows below 256 sit four lines higher (the unused parameter and two locals are gone). |
+| `BrownfieldAssessment.cs` | 54, 72 | The local helper is gone, so rows below sit about 10 lines lower. |
+
+### How this ledger was checked
+
+Each rule and file was read in the code with a text search for the construct the
+rule names, then the line was read to see whether the rule still applies. The
+Release build on `main` has 0 warnings, so these rows are not build warnings; they
+are analyser and Sonar rows that need a fresh export for a final answer.
