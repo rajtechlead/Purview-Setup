@@ -9,25 +9,30 @@ which rows are closed and which are still open, grouped by rule and file.
 
 ## Closed
 
-| Rule | Rows | What changed |
+The counts in this table come from the 10 December export, not from the first
+export. Each row gives the export's total for that rule and the split between
+closed rows and rows that the ledger below still marks open. The "What changed"
+text describes the closed rows only.
+
+| Rule | Rows in the export | What changed |
 | --- | --- | --- |
-| S8949 | 30 BUG rows, `DeploymentViewModel.cs` | Every async call on the Deployment page passes a token. |
-| S3218 | 1, `ThemeManager.cs` | The controller implements `IThemeController.Apply` explicitly. |
-| S6444 and SYSLIB1045 | 9, `ApprovalReplyParser.cs` | Generated patterns with a 250 ms match timeout. |
-| S8969 | 4 files | Removed null-forgiving operators the compiler does not need. |
-| S1192 | 4 literals | Named constants for `"planned"`, `"ApprovalDecisionRefused"`, `$tenant` and `$payload`. |
-| S3358 | 5, 3 files | Nested ternaries replaced with `if`/`return` code. |
-| S6580 | 1, `GraphApproverAdapters.cs` | Inbox dates parse with an invariant provider. |
-| S4487 | 1, `ApprovalLinkListener.cs` | Removed the unread `_loop` field. |
-| S3878 | 1, `GraphSdkTenantCollector.cs` | Header values pass directly, not in one-element arrays. |
-| S1075 | 3, 3 files | The loopback redirect, the mock origin and the organization read are built or taken from the cloud profile. |
-| S2325 and CA1822 | 3 members | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static; the XAML reads them with `x:Static`. |
-| S3776 | 4 rows, 9 methods | Each method now calls named steps: `DeploymentGate.Evaluate` calls `AddEvidenceReasons`, `AddOperationRiskReasons`, `AddDisclaimerReasons`, `AddDriftReasons` and `AddStatusReasons`; `LearnReferenceCatalog.Validate` calls `ValidateReference` plus the duplicate and coverage checks; `DspmReadiness.Assess` calls `AddPrerequisiteEvidence`, `AddAttestationEvidence`, `UnavailableState` and `ResolveState`; `AuditLogImport.ReadJsonEventsAsync` hands the token walk to the private `ArrayScan`. Two more methods in the same rows: `BrownfieldAssessmentBuilder.FindDebt` calls one method per debt theme, the `DeploymentViewModel` command wiring runs in four groups behind one `ReadyWhen` guard, `AuditEventFilter.Matches` and `Describe` call small helpers, so no array is built for each event, `ApprovalWorkflow.Decide` calls `EnsureDecidable`, `EnsurePlanUnchanged`, `EnsureNotSelfApproval`, `EnsureDistinctApprover` and `Apply`, and `DisclaimerPolicy.Evaluate` calls `AddAcceptanceReasons`, `AddUserReasons` and `AddEnvironmentReasons`. Reason order, message text, parse behaviour and command guards are unchanged. |
-| S2365 | 1, `ApproversViewModel.cs` | `VerifiedApprovers` is a method, so no property copies the collection. `RecipientSummary` also reads the list once instead of three times. |
-| S1643 | 1, `SettingsViewModel.cs` | `AddCustomProvider` no longer appends `-copy` to the id in a loop. `FreeProviderId` returns the first free `-copy-N` id, so no string grows by `+`. The copy statement in `SqliteStore` also moved into `CopyTableSql`, so its `NOSONAR` note is gone. |
-| S107 | 8 constructors and methods | Grouped inputs: `SettingsViewModel.SettingsServices`, `ApproversViewModel.ApprovalCollaboration`, `DeploymentViewModel.DeploymentServices`, `ApprovalMailBuilder.MailParts`, `DecisionNote` and the audit chain's `AuditLink`. `AppServices` no longer has a 20-argument constructor: the composition root sets required properties in one initialiser. The `GovernanceWorkspace` constructor now takes one `WorkspaceServices` record, `SqliteStore.AuditHash` takes one `AuditHashInput` record, and the local helpers in `ModuleCatalog`, `DriftDetector` and `BrownfieldAssessment` take the rule, comparison or debt record. |
-| CA1861 | 4 test files | Named `static readonly` arrays replace repeated constant arrays. |
-| S3267 | 1, `SqliteStore.cs` | The schema and column reads use `reader.Cast<IDataRecord>().Select(...)`, so no loop just adds one projected value. The table copy loop stays because each pass sends one statement to SQLite, and a `Select` would only build text. No suppression is used. `EncryptExistingDatabaseTests` now covers that copy on any host: schema, rows, null and real values, and the index survive into the encrypted file. |
+| S8949 | 31: 24 closed, 7 open | Every async call on the Deployment page passes a token. The 7 open rows at 871 to 966 are closed in code too. |
+| S3218 | 3: 1 closed, 2 open | `ThemeManager` implements `IThemeController.Apply` explicitly. The two `LearnReferenceCatalog` rows are still open. |
+| S6444 and SYSLIB1045 | 9 closed, 27 open | The `ApprovalReplyParser` patterns are generated and carry a 250 ms match timeout. The 27 test-file regex rows are still open. |
+| S8969 | 8: 1 closed, 7 open | The closed row lost a null-forgiving operator. Seven remain, in four files. |
+| S1192 | 17: 4 closed, 13 open | Named constants for `"planned"`, `"ApprovalDecisionRefused"`, `$tenant` and `$payload`. Thirteen repeated literals remain. |
+| S3358 | 18: 5 closed, 13 open | Three ternaries in `ApproversViewModel` (3), `SettingsViewModel` and `ThemeManager` became `if`/`return` code. Thirteen nested ternaries remain, one of them in `scripts/Compare-AnalysisRows.py`. |
+| S6580 | 1: closed | Inbox dates parse with an invariant provider. |
+| S4487 | 3: all open | The `_loop` field in `ApprovalLinkListener` is gone. Three unread fields remain, in `OfflineSetupService`, `ObjectBackupService` and `SettingsViewModel`. |
+| S3878 | 3: 2 closed, 1 open | Header values pass directly, not in one-element arrays. One array creation remains in `AuditLogInsights`. |
+| S1075 | 3: all open | The loopback redirect and the mock origin are built or taken from the cloud profile. The three fixed URIs in `CloudProfiles` remain. |
+| S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. Twenty-eight members can still be static. |
+| S3776 | 23: 6 closed, 17 open | The closed rows call named steps: `DeploymentGate.Evaluate`, `LearnReferenceCatalog.Validate`, `DspmReadiness.Assess`, `AuditLogImport.ReadJsonEventsAsync`, `BrownfieldAssessment.FindDebt`, `DeploymentViewModel` command wiring and `ApprovalWorkflow.Decide`. Seventeen methods are still over, including `ModuleCatalog.Build` at 124. |
+| S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
+| S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
+| S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). |
+| CA1861 | 5 closed across 4 test files; the rest open | Named `static readonly` arrays replace repeated constant arrays. The bulk of the CA1861 rows, mostly in `ModuleCatalog` and `StandardModule`, are still open. |
+| S3267 | 2: 1 closed, 1 open | The closed row in `SqliteStore` uses `Cast<IDataRecord>().Select(...)`. The open row is the `Where` loop in `UserRoleClaims` at line 58. |
 
 ## Open
 
