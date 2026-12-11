@@ -31,6 +31,60 @@ public class ScoringAndModuleTests
         Assert.Equal(1, audit.Failed);
     }
 
+    /// <summary>
+    /// Pins the whole ScoreSet for one fixed set of findings, with and without weights. The values
+    /// came from the pre-split engine and the split engine produced the same ones.
+    /// </summary>
+    [Fact]
+    public void Compute_PinsTheScoresForAFixedSetOfFindings()
+    {
+        var findings = new[]
+        {
+            Make("AUD-01", ModuleKey.Audit, FindingStatus.Pass, Severity.High),
+            Make("AUD-02", ModuleKey.Audit, FindingStatus.Warning, Severity.Medium),
+            Make("AUD-03", ModuleKey.Audit, FindingStatus.Fail, Severity.Critical),
+            Make("DLP-01", ModuleKey.DataLossPrevention, FindingStatus.Pass, Severity.High),
+            Make("DLP-02", ModuleKey.DataLossPrevention, FindingStatus.Pass, Severity.Low),
+            Make("DSPM-01", ModuleKey.Dspm, FindingStatus.NotAssessed, Severity.Low),
+            Make("AI-01", ModuleKey.AiGovernance, FindingStatus.Warning, Severity.High),
+            Make("IP-01", ModuleKey.InformationProtection, FindingStatus.Fail, Severity.Low)
+        };
+
+        var scores = ScoringEngine.Compute(findings);
+
+        Assert.Equal(53.33, scores.Overall);
+        Assert.Equal(51.11, scores.Security);
+        Assert.Equal(60, scores.Governance);
+        Assert.Equal(76.66, scores.Compliance);
+        Assert.Equal(53.33, scores.Maturity);
+        Assert.Equal(MaturityLevel.Defined, scores.MaturityLevel);
+        Assert.Equal(37.2, scores.Risk);
+        Assert.Equal(60, scores.AiGovernance);
+        Assert.Equal(71.11, scores.CopilotReadiness);
+
+        var audit = scores.Modules.Single(m => m.Module == ModuleKey.Audit);
+        Assert.Equal(53.33, audit.Score);
+        Assert.Equal(3, audit.Assessed);
+        Assert.Equal(1, audit.Passed);
+        Assert.Equal(1, audit.Warnings);
+        Assert.Equal(1, audit.Failed);
+
+        var weights = new Dictionary<ModuleKey, double>
+        {
+            [ModuleKey.Audit] = 2.0,
+            [ModuleKey.DataLossPrevention] = 0.5
+        };
+        var weighted = ScoringEngine.Compute(findings, weights);
+
+        Assert.Equal(48.15, weighted.Overall);
+        Assert.Equal(44.76, weighted.Security);
+        Assert.Equal(60, weighted.Governance);
+        Assert.Equal(62.66, weighted.Compliance);
+        Assert.Equal(48.15, weighted.Maturity);
+        Assert.Equal(MaturityLevel.Developing, weighted.MaturityLevel);
+        Assert.Equal(61.9, weighted.CopilotReadiness);
+    }
+
     [Fact]
     public void Compute_IgnoresNotAssessed_WhenScoring()
     {
