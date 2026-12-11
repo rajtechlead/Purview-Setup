@@ -46,6 +46,26 @@ public static class OfflineScenarios
     public static readonly DateTimeOffset SyntheticCollectedUtc =
         new(2026, 12, 3, 0, 0, 0, TimeSpan.Zero);
 
+    // Declared before All, because Build reads the names and static fields run in order.
+    private static readonly Dictionary<ModuleKey, string> DisplayNames = new()
+    {
+        [ModuleKey.InformationProtection] = "Information Protection",
+        [ModuleKey.SensitivityLabels] = "Sensitivity Labels",
+        [ModuleKey.AutoLabeling] = "Auto-labelling",
+        [ModuleKey.DataLossPrevention] = "Data Loss Prevention",
+        [ModuleKey.EndpointDlp] = "Endpoint DLP",
+        [ModuleKey.DataClassification] = "Data Classification",
+        [ModuleKey.RecordsManagement] = "Records Management",
+        [ModuleKey.DataLifecycle] = "Data Lifecycle",
+        [ModuleKey.InsiderRisk] = "Insider Risk",
+        [ModuleKey.CommunicationCompliance] = "Communication Compliance",
+        [ModuleKey.EDIscovery] = "eDiscovery",
+        [ModuleKey.Dspm] = "DSPM",
+        [ModuleKey.ComplianceManager] = "Compliance Manager",
+        [ModuleKey.AiGovernance] = "AI Governance",
+        [ModuleKey.CopilotGovernance] = "Copilot Governance",
+    };
+
     public static IReadOnlyList<OfflineScenario> All { get; } = Build();
 
     public static OfflineScenario? Find(string id) =>
@@ -315,23 +335,7 @@ public static class OfflineScenarios
         }
     }
 
-    internal static string DisplayName(ModuleKey module) => module switch
-    {
-        ModuleKey.InformationProtection => "Information Protection",
-        ModuleKey.SensitivityLabels => "Sensitivity Labels",
-        ModuleKey.AutoLabeling => "Auto-labelling",
-        ModuleKey.DataLossPrevention => "Data Loss Prevention",
-        ModuleKey.EndpointDlp => "Endpoint DLP",
-        ModuleKey.DataClassification => "Data Classification",
-        ModuleKey.RecordsManagement => "Records Management",
-        ModuleKey.DataLifecycle => "Data Lifecycle",
-        ModuleKey.InsiderRisk => "Insider Risk",
-        ModuleKey.CommunicationCompliance => "Communication Compliance",
-        ModuleKey.EDIscovery => "eDiscovery",
-        ModuleKey.Dspm => "DSPM",
-        ModuleKey.ComplianceManager => "Compliance Manager",
-        ModuleKey.AiGovernance => "AI Governance",
-        ModuleKey.CopilotGovernance => "Copilot Governance",
-        _ => module.ToString()
-    };
+
+    internal static string DisplayName(ModuleKey module) =>
+        DisplayNames.TryGetValue(module, out var name) ? name : module.ToString();
 }
