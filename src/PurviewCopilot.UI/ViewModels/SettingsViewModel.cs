@@ -562,7 +562,7 @@ public sealed class SettingsViewModel : PageViewModel
         try
         {
             var owners = ProvisionOwners
-                .Split(new[] { ';', ',', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                .Split([';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
             var result = await _authProvisioning.ProvisionAsync(
                 new ProvisioningRequest(
@@ -669,7 +669,7 @@ public sealed class SettingsViewModel : PageViewModel
         try
         {
             var owners = ProvisionOwners
-                .Split(new[] { ';', ',', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                .Split([';', ',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
             var request = _wizard.CreateRequest(new ProvisioningWizardInputs(
                 TenantId,
@@ -1025,7 +1025,7 @@ public sealed class SettingsViewModel : PageViewModel
     {
         var prices = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var entry in text.Split(new[] { ';', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        foreach (var entry in text.Split([';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             var parts = entry.Split('=', 2, StringSplitOptions.TrimEntries);
             if (parts.Length != 2 || string.IsNullOrWhiteSpace(parts[0]) ||

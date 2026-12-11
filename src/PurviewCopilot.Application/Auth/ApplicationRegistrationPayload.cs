@@ -12,6 +12,8 @@ public sealed record ApplicationPermissionRole(string Name, string Id);
 /// </summary>
 public static class ApplicationRegistrationPayload
 {
+    private static readonly string[] UserMemberType = { "User" };
+
     public static JsonElement Build(string displayName, IReadOnlyList<ApplicationPermissionRole> graphRoles)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
@@ -26,7 +28,7 @@ public static class ApplicationRegistrationPayload
                 id = role.Id,
                 displayName = role.DisplayName,
                 description = role.Description,
-                allowedMemberTypes = new[] { "User" },
+                allowedMemberTypes = UserMemberType,
                 isEnabled = true,
                 value = role.Value
             }).ToArray(),

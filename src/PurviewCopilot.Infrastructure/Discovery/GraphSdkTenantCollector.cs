@@ -42,14 +42,14 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             CountAsync(read, odataCount, name, warnings, cancellationToken);
 
         var organization = await Guard(
-            () => client.Organization.GetAsync(config => config.QueryParameters.Select = new[] { "id", "displayName" }, cancellationToken),
+            () => client.Organization.GetAsync(config => config.QueryParameters.Select = ["id", "displayName"], cancellationToken),
             "organization").ConfigureAwait(false);
         var tenant = organization?.Value?.FirstOrDefault();
         snapshot.TenantId = tenant?.Id ?? string.Empty;
         snapshot.TenantName = tenant?.DisplayName ?? string.Empty;
 
         var domains = await Guard(
-            () => client.Domains.GetAsync(config => config.QueryParameters.Select = new[] { "id", "isInitial" }, cancellationToken),
+            () => client.Domains.GetAsync(config => config.QueryParameters.Select = ["id", "isInitial"], cancellationToken),
             "domains").ConfigureAwait(false);
         snapshot.TenantDomain = domains?.Value?.FirstOrDefault(domain => domain.IsInitial == true)?.Id ?? string.Empty;
 
@@ -100,7 +100,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
         var policies = await Guard(
             () => beta.Identity.ConditionalAccess.Policies.GetAsync(config =>
             {
-                config.QueryParameters.Select = new[] { "id", "state", "grantControls" };
+                config.QueryParameters.Select = ["id", "state", "grantControls"];
                 config.QueryParameters.Top = 999;
             }, cancellationToken), "conditional access").ConfigureAwait(false);
 
@@ -163,7 +163,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
     {
         var skus = await GuardAsync(
             () => client.SubscribedSkus.GetAsync(config =>
-                config.QueryParameters.Select = new[] { "skuPartNumber", "consumedUnits", "prepaidUnits" },
+                config.QueryParameters.Select = ["skuPartNumber", "consumedUnits", "prepaidUnits"],
                 cancellationToken), "licenses", warnings, cancellationToken).ConfigureAwait(false);
 
         snapshot.Licenses = (skus?.Value ?? [])
@@ -216,7 +216,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
         var applications = await GuardAsync(
             () => client.Applications.GetAsync(config =>
             {
-                config.QueryParameters.Select = new[] { "id", "passwordCredentials" };
+                config.QueryParameters.Select = ["id", "passwordCredentials"];
                 config.QueryParameters.Top = 999;
             }, cancellationToken), "applications", warnings, cancellationToken).ConfigureAwait(false);
 
@@ -229,7 +229,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
         var principals = await GuardAsync(
             () => client.ServicePrincipals.GetAsync(config =>
             {
-                config.QueryParameters.Select = new[] { "id", "passwordCredentials" };
+                config.QueryParameters.Select = ["id", "passwordCredentials"];
                 config.QueryParameters.Top = 999;
             }, cancellationToken), "service principal secrets", warnings, cancellationToken).ConfigureAwait(false);
 

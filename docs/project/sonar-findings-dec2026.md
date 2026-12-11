@@ -31,7 +31,7 @@ text describes the closed rows only.
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
-| CA1861 | Every test row closed; the product rows stay open | Named `static readonly` arrays replace every constant array passed in test code: 45 sites in 23 desktop test files and 11 sites in 3 service test files. On `main` the test projects have no CA1861 row. The product rows, mostly `ModuleCatalog` and `StandardModule`, are still open. |
+| CA1861 | Every test row and the eight small product rows are closed; the bulk product rows stay open | Named `static readonly` arrays replace every constant array passed in test code: 45 sites in 23 desktop test files and 11 sites in 3 service test files. On `main` the test projects have no CA1861 row. The product rows, mostly `ModuleCatalog` and `StandardModule`, are still open. |
 | S3267 | 2: 1 closed, 1 open | The closed row in `SqliteStore` uses `Cast<IDataRecord>().Select(...)`. The open row is the `Where` loop in `UserRoleClaims` at line 58. |
 
 ## Open
@@ -42,7 +42,6 @@ The 10 December 2026 export brought new rows. These rows are still open:
 | --- | --- | --- |
 | S8969 | 4 | `ApproversViewModel` null-forgiving operators at lines 364, 449, 481 and 546. |
 | S2325 and CA1822 | 14 | Seven `GraphSdkTenantCollector` read methods do not touch instance data and can be static. |
-| CA1861 | 8 | `GraphSdkTenantCollector` (six sites), `SettingsViewModel` line 677 and `ApplicationRegistrationPayload`. The test rows are closed. |
 | CA1822 | 3 | `MockGraph.ServicePrincipals` and the two `MicrosoftWin32Stubs.ShowDialog` members. |
 | CA1859 | 1 | `ApplicationRoleManifest.Build` can return an array. |
 | SYSLIB1054 | 1 | `WindowsBrokerSignIn.GetForegroundWindow` uses `DllImport`; move it to `LibraryImport`. |
@@ -60,7 +59,7 @@ These rows were open in the export and are closed in code on `main`:
 | S1172 | 1 | `RefuseInvalidInvitationAsync` no longer takes the unused `actor`. |
 | S1481 | 2 | Removed the unused `source` and `comment` locals in `ApproverWorkflow`. |
 | S3358 | 1 | `scripts/Compare-AnalysisRows.py` uses `if`/`elif` instead of a nested conditional. |
-| CA1861 | 5, plus every test site on `main` | All test code passes named `static readonly` arrays: 45 sites in the desktop tests and 11 in the service tests. The first five were `E3Licence`, `ApplicationMemberTypes`, `UserMemberType` and the two role claim lists. |
+| CA1861 | 8, plus every test site on `main` | All test code passes named `static readonly` arrays: 45 sites in the desktop tests and 11 in the service tests. The eight product rows came next: the six `GraphSdkTenantCollector` selects use collection expressions, `ApplicationRegistrationPayload` uses `UserMemberType`, and the three `SettingsViewModel` splits use collection expressions. |
 | CA1826 | 1 | `ApproversViewModel` reads the first plan with the list indexer, and `HelpViewModel` takes `Topics[0]` after a count check instead of `FirstOrDefault()`. |
 
 None of these has a fresh export yet. A new run on `main` is the proof.
@@ -174,6 +173,9 @@ Two limits:
 | S4487 | `SettingsViewModel.cs` | 60 | The unread `_workspace` field and its parameter are gone. |
 | CA1826 | `HelpViewModel.cs` | 20 | The constructor checks the count, then reads `Topics[0]`. |
 | CA1861 | 23 desktop and 3 service test files | see the export | Every constant array passed in test code is now a `static readonly` field. 56 sites in all. |
+| CA1861 | `GraphSdkTenantCollector.cs` | 45, 52, 103, 166, 219, 232 | The six `Select` assignments take a collection expression. |
+| CA1861 | `SettingsViewModel.cs` | 565, 672, 1028 | The three `Split` calls take a collection expression. |
+| CA1861 | `ApplicationRegistrationPayload.cs` | 29 | The payload uses the `UserMemberType` field. |
 | CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | Named arrays replace the two literals. |
 | CA1861 | `ApproverWorkflowTests.cs` | 484, 500, 501, 502 | Named arrays replace the literals. |
 | CA1861 | `ApplicationRoleManifestTests.cs` | 62 | Named array `UserMemberType`. |
@@ -265,10 +267,9 @@ Two limits:
 | CA1869 | `AuditLogImport.cs`; `Cli/Program.cs`; `ReportExporters.cs` | 385; 89, 123; 128 | New `JsonSerializerOptions` per call. |
 | CA1861 | `ModuleCatalog.cs` | 62 to 373, about 100 rows | Every rule row still passes two literal arrays. |
 | CA1861 | `StandardModule.cs` | 110 to 140, 16 rows | Same. |
-| CA1861 | `GraphSdkTenantCollector.cs`; `WorkloadReportCsv.cs`; `ChangePlanBuilder.cs`; `ChangeExecutor.cs`; `ApplicationRegistrationPayload.cs`; `PowerShellDeploymentExecutor.cs` | 45, 52, 103, 166, 219, 232; 10; 64, 71; 67; 29; 68 | Literal arrays stay. |
+| CA1861 | `WorkloadReportCsv.cs`; `ChangePlanBuilder.cs`; `ChangeExecutor.cs`; `PowerShellDeploymentExecutor.cs` | 10; 64, 71; 67; 68 | Literal arrays stay. |
 | CA1861 | `Cli/Program.cs` | 134, 295 | Literal arrays stay. |
 | CA1861 | `20261127225012_InitialCreate.cs` | 138, 143, 149, 155 | Literal arrays stay. |
-| CA1861 | `SettingsViewModel.cs` | 570, 1034 | Literal arrays stay. |
 | CA1859 | Many files: `ApplicationRoleManifest`, `OfflineScenarios`, `ModuleCatalog`, `Program`, `DecisionPack`, `ApprovalWorkflow`, `Roles`, `OnboardingGuide`, `BrownfieldAssessment`, `AuditLogInsights`, `OfficeReportExporters`, `RestoreRehearsal`, `CisMappingTests`, `DesignGuidanceTests`, `AuditImportStoreTests` | 20 rows | Return types can be narrower. |
 | DUPLICATION | `20261127225012_InitialCreate.cs`; `HelpCatalog.cs`; `OfflineScenarios.cs` | 46 to 59; 13 to 33; 145 to 166 | The duplicated blocks stay. |
 
