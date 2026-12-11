@@ -55,6 +55,25 @@ public class OfficeReportTests
         Assert.Contains("/Type /Page", text, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Pins the first page header, the score lines and the page footer. The writer was split into
+    /// a page writer and one method per section, and this test fails if the text moves.
+    /// </summary>
+    [Fact]
+    public void Pdf_HeaderScoreAndFooterLinesAreUnchanged()
+    {
+        var text = Encoding.Latin1.GetString(new PdfReportExporter().RenderBytes(Context()));
+
+        Assert.Contains(
+            "BT /F2 19 Tf 50 792 Td (Purview Deployment & Governance Assistant) Tj ET",
+            text,
+            StringComparison.Ordinal);
+        Assert.Contains("BT /F1 10 Tf 50 707 Td (Overall 62", text, StringComparison.Ordinal);
+        Assert.Contains("BT /F1 9 Tf 50 694 Td (Security 70", text, StringComparison.Ordinal);
+        Assert.Contains("BT /F1 8 Tf 50 30 Td (Page 1 of 1", text, StringComparison.Ordinal);
+        Assert.Contains("Belle-Raja Corp", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Pdf_EscapesParenthesesInContent()
     {
