@@ -57,7 +57,6 @@ public sealed class AiProviderRow : ObservableObject
 
 public sealed class SettingsViewModel : PageViewModel
 {
-    private readonly GovernanceWorkspace _workspace;
     private readonly ISettingsStore _settingsStore;
     private readonly ICertificateService _certificates;
     private readonly ConnectionVerifier _verifier;
@@ -139,12 +138,8 @@ public sealed class SettingsViewModel : PageViewModel
         IAdministratorSignIn AdministratorSignIn,
         IThemeController ThemeController);
 
-    public SettingsViewModel(
-        GovernanceWorkspace workspace,
-        ISettingsStore settingsStore,
-        SettingsServices services)
+    public SettingsViewModel(ISettingsStore settingsStore, SettingsServices services)
     {
-        _workspace = workspace;
         _settingsStore = settingsStore;
         _certificates = services.Certificates;
         _verifier = services.Verifier;

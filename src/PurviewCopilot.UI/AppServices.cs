@@ -81,7 +81,7 @@ public sealed class AppServices
         var phasedDeployment = new PhasedDeploymentService(executor, backups, store, clock);
         var runner = new PowerShellRunner();
         var liveExecutor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: false);
-        var objectBackups = new ObjectBackupService(runner, backups, clock);
+        var objectBackups = new ObjectBackupService(runner, backups);
 
         var exporters = new IReportExporter[]
         {

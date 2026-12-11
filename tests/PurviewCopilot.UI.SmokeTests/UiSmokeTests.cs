@@ -595,7 +595,7 @@ public class UiSmokeTests
 
             var runner = new PowerShellRunner();
             LiveExecutor = new PowerShellDeploymentExecutor(runner, allowLiveExecution: false);
-            ObjectBackups = new ObjectBackupService(runner, Backups, Clock);
+            ObjectBackups = new ObjectBackupService(runner, Backups);
 
             var tokens = new EntraTokenProvider(Certificates);
             Verifier = new ConnectionVerifier(tokens, _http);
@@ -1026,7 +1026,7 @@ public class UiSmokeTests
         WithServices(services =>
         {
             var viewModel = new SettingsViewModel(
-                services.Workspace, services.Store,
+                services.Store,
                 new SettingsViewModel.SettingsServices(services.Certificates, services.Verifier, services.Store,
                     services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester,
                     services.AdministratorSignIn, new ThemeManager.Controller()));

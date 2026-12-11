@@ -64,7 +64,7 @@ public partial class App : System.Windows.Application
                 new ApproversViewModel(services.Workspace, services.Store, services.Store, services.Clock,
                     new ApproversViewModel.ApprovalCollaboration(services.TenantUserDirectory, services.ApprovalMailer,
                         services.ApprovalInbox, services.Approvers, services.Store)),
-                new SettingsViewModel(services.Workspace, services.Store,
+                new SettingsViewModel(services.Store,
                     new SettingsViewModel.SettingsServices(services.Certificates, services.Verifier, services.Store,
                         services.KeyVaultFactory, services.AuthProvisioning, services.ProviderTester,
                         services.AdministratorSignIn, new ThemeManager.Controller())),

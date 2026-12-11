@@ -13,7 +13,7 @@ public class ObjectBackupTests
     {
         var runner = new WritingRunner("""{"labels":[{"name":"Confidential"}],"dlpPolicies":[{"name":"PII"}]}""");
         var store = new Store();
-        var service = new ObjectBackupService(runner, new BackupService(store, new Clock()), new Clock());
+        var service = new ObjectBackupService(runner, new BackupService(store, new Clock()));
         var plan = Plan();
 
         var backup = await service.CaptureAsync(
@@ -31,7 +31,7 @@ public class ObjectBackupTests
     public async Task ObjectBackup_FailsWhenTheExportFails()
     {
         var runner = new WritingRunner(string.Empty, exitCode: 1);
-        var service = new ObjectBackupService(runner, new BackupService(new Store(), new Clock()), new Clock());
+        var service = new ObjectBackupService(runner, new BackupService(new Store(), new Clock()));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.CaptureAsync(
             new TenantSnapshot { TenantId = "t", TenantDomain = "contoso" }, Plan(), Auth(), "alice"));
@@ -40,7 +40,7 @@ public class ObjectBackupTests
     [Fact]
     public async Task ObjectBackup_RequiresCertificateAuthentication()
     {
-        var service = new ObjectBackupService(new WritingRunner("{}"), new BackupService(new Store(), new Clock()), new Clock());
+        var service = new ObjectBackupService(new WritingRunner("{}"), new BackupService(new Store(), new Clock()));
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => service.CaptureAsync(
             new TenantSnapshot { TenantId = "t" }, Plan(),

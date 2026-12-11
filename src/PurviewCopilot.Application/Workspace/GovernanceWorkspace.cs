@@ -67,7 +67,7 @@ public sealed class GovernanceWorkspace
         _audit = services.Audit;
         _clock = services.Clock;
         _offlineSetup = services.OfflineSetup ??
-            new OfflineSetupService(services.Assessment, services.PlanBuilder, services.Clock);
+            new OfflineSetupService(services.Assessment, services.PlanBuilder);
     }
 
     public TenantSnapshot? Tenant => _lastCollected;

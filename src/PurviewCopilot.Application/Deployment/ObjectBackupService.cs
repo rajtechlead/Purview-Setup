@@ -12,13 +12,11 @@ public sealed class ObjectBackupService
 {
     private readonly IPowerShellRunner _runner;
     private readonly BackupService _backups;
-    private readonly IClock _clock;
 
-    public ObjectBackupService(IPowerShellRunner runner, BackupService backups, IClock clock)
+    public ObjectBackupService(IPowerShellRunner runner, BackupService backups)
     {
         _runner = runner;
         _backups = backups;
-        _clock = clock;
     }
 
     public async Task<ConfigurationBackup> CaptureAsync(

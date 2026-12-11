@@ -32,7 +32,7 @@ public class OfflineSetupTests
             var clock = new SystemClock();
             var assessment = new AssessmentService(
                 new NeverCollects(), new ModuleRegistry(), store, store, clock);
-            var setup = new OfflineSetupService(assessment, new ChangePlanBuilder(clock), clock);
+            var setup = new OfflineSetupService(assessment, new ChangePlanBuilder(clock));
 
             var scenario = OfflineScenarios.Find(scenarioId);
             Assert.NotNull(scenario);

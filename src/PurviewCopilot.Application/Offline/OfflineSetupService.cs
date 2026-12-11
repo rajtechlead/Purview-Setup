@@ -34,13 +34,11 @@ public sealed class OfflineSetupService
 
     private readonly AssessmentService _assessment;
     private readonly ChangePlanBuilder _plans;
-    private readonly IClock _clock;
 
-    public OfflineSetupService(AssessmentService assessment, ChangePlanBuilder plans, IClock clock)
+    public OfflineSetupService(AssessmentService assessment, ChangePlanBuilder plans)
     {
         _assessment = assessment;
         _plans = plans;
-        _clock = clock;
     }
 
     public Task<OfflineSetupResult> RunAsync(

@@ -14,7 +14,7 @@ public class SettingsProviderTests
 {
     // Only the provider list is exercised; every other dependency stays unused.
     private static SettingsViewModel ViewModel() =>
-        new(null!, null!, new SettingsViewModel.SettingsServices(null!, null!, null!, null!, null!, null!, null!, new NoThemeSwitch()));
+        new(null!, new SettingsViewModel.SettingsServices(null!, null!, null!, null!, null!, null!, null!, new NoThemeSwitch()));
 
     private sealed class NoThemeSwitch : IThemeController
     {
