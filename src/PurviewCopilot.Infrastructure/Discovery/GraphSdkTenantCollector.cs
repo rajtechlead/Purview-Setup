@@ -159,7 +159,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
     private GraphServiceClient CreateClient(string token, string baseUrl) =>
         new(_http, new StaticTokenAuthenticationProvider(token), baseUrl);
 
-    private async Task ReadLicensesAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
+    private static async Task ReadLicensesAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
         var skus = await GuardAsync(
             () => client.SubscribedSkus.GetAsync(config =>
@@ -175,7 +175,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             .Sum(license => license.Consumed);
     }
 
-    private async Task ReadSecureScoreAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
+    private static async Task ReadSecureScoreAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
         var scores = await GuardAsync(
             () => client.Security.SecureScores.GetAsync(config => config.QueryParameters.Top = 1, cancellationToken),
@@ -185,7 +185,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             snapshot.SecureScorePercent = Math.Round((score.CurrentScore ?? 0) * 100.0 / score.MaxScore.Value, 1);
     }
 
-    private async Task ReadDefenderSignalsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
+    private static async Task ReadDefenderSignalsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
         var active = await CountIncidentsAsync(client, "status eq 'active'", "active incidents", warnings, cancellationToken).ConfigureAwait(false);
         if (active is null) return;
@@ -211,7 +211,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
                 config.QueryParameters.Count = true;
             }, cancellationToken), response => response.OdataCount, name, warnings, cancellationToken);
 
-    private async Task ReadApplicationsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
+    private static async Task ReadApplicationsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
         var applications = await GuardAsync(
             () => client.Applications.GetAsync(config =>
@@ -224,7 +224,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             .Count(application => application.PasswordCredentials?.Count > 0) ?? 0;
     }
 
-    private async Task ReadServicePrincipalSecretsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
+    private static async Task ReadServicePrincipalSecretsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
         var principals = await GuardAsync(
             () => client.ServicePrincipals.GetAsync(config =>
@@ -237,7 +237,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             .Count(principal => principal.PasswordCredentials?.Count > 0) ?? 0;
     }
 
-    private async Task ReadGlobalAdministratorsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
+    private static async Task ReadGlobalAdministratorsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
         var roles = await GuardAsync(
             () => client.DirectoryRoles.GetAsync(config =>
@@ -254,7 +254,7 @@ public sealed class GraphSdkTenantCollector : ITenantCollector
             }, cancellationToken), response => response.OdataCount, "global administrators", warnings, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task ReadWorkloadReportsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
+    private static async Task ReadWorkloadReportsAsync(GraphServiceClient client, TenantSnapshot snapshot, List<string> warnings, CancellationToken cancellationToken)
     {
         if (await ReadReportRowsAsync(
                 () => client.Reports.GetMailboxUsageDetailWithPeriod("D7").GetAsync(cancellationToken: cancellationToken),

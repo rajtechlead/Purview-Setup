@@ -26,7 +26,7 @@ text describes the closed rows only.
 | S4487 | 3: all closed | The `_loop` field in `ApprovalLinkListener` is gone. The three unread fields are also gone: `_clock` in `OfflineSetupService` and `ObjectBackupService`, and `_workspace` in `SettingsViewModel`. Each constructor lost its parameter too. |
 | S3878 | 3: 2 closed, 1 open | Header values pass directly, not in one-element arrays. One array creation remains in `AuditLogInsights`. |
 | S1075 | 3: all open | The loopback redirect and the mock origin are built or taken from the cloud profile. The three fixed URIs in `CloudProfiles` remain. |
-| S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. Twenty-eight members can still be static. |
+| S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. The seven `GraphSdkTenantCollector` read methods are static now. Twenty-one members can still be static. |
 | S3776 | 23: 6 closed, 17 open | The closed rows call named steps: `DeploymentGate.Evaluate`, `LearnReferenceCatalog.Validate`, `DspmReadiness.Assess`, `AuditLogImport.ReadJsonEventsAsync`, `BrownfieldAssessment.FindDebt`, `DeploymentViewModel` command wiring and `ApprovalWorkflow.Decide`. Seventeen methods are still over, including `ModuleCatalog.Build` at 124. Two rows from the earlier export now score about 0 and are not open: `DisclaimerPolicy.Evaluate` calls `CollectReasons` and `AllowOrRefuse`, and `ApprovalWorkflow.Decide` calls `ResolveActorName`, `EnsureDecisionAllowed` (three checks), `ResolveQuorum`, `EnsureDistinctApprover` and `Apply`. Neither body has a branch. A local CA1502 run with the threshold set to 2 flags only `ModuleCatalog.Build` (64) in the Application project, so neither method is near 15. |
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
@@ -41,7 +41,6 @@ The 10 December 2026 export brought new rows. These rows are still open:
 | Rule | Rows | Where |
 | --- | --- | --- |
 | S8969 | 4 | `ApproversViewModel` null-forgiving operators at lines 364, 449, 481 and 546. |
-| S2325 and CA1822 | 14 | Seven `GraphSdkTenantCollector` read methods do not touch instance data and can be static. |
 | CA1822 | 3 | `MockGraph.ServicePrincipals` and the two `MicrosoftWin32Stubs.ShowDialog` members. |
 | CA1859 | 1 | `ApplicationRoleManifest.Build` can return an array. |
 | SYSLIB1054 | 1 | `WindowsBrokerSignIn.GetForegroundWindow` uses `DllImport`; move it to `LibraryImport`. |
@@ -52,6 +51,7 @@ These rows were open in the export and are closed in code on `main`:
 
 | Rule | Rows | What changed |
 | --- | --- | --- |
+| S2325 and CA1822 | 7 | The seven `GraphSdkTenantCollector` read methods are static: `ReadLicensesAsync`, `ReadSecureScoreAsync`, `ReadDefenderSignalsAsync`, `ReadApplicationsAsync`, `ReadServicePrincipalSecretsAsync`, `ReadGlobalAdministratorsAsync` and `ReadWorkloadReportsAsync`. |
 | S2930 | 1 | `DeploymentViewModel` is `IDisposable` and disposes `_planBuild` and `_pageLifetime`. |
 | S8949 | 7 | The seven file writes and the import read pass `_pageLifetime.Token`. |
 | S1994 | 1 | `FreeProviderId` uses a `while` loop whose condition tests the candidate id. |
@@ -174,6 +174,7 @@ Two limits:
 | CA1826 | `HelpViewModel.cs` | 20 | The constructor checks the count, then reads `Topics[0]`. |
 | CA1861 | 23 desktop and 3 service test files | see the export | Every constant array passed in test code is now a `static readonly` field. 56 sites in all. |
 | CA1861 | `GraphSdkTenantCollector.cs` | 45, 52, 103, 166, 219, 232 | The six `Select` assignments take a collection expression. |
+| S2325 and CA1822 | `GraphSdkTenantCollector.cs` | 162, 178, 188, 214, 227, 240, 257 | The seven read methods are static; none touched instance data. |
 | CA1861 | `SettingsViewModel.cs` | 565, 672, 1028 | The three `Split` calls take a collection expression. |
 | CA1861 | `ApplicationRegistrationPayload.cs` | 29 | The payload uses the `UserMemberType` field. |
 | CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | Named arrays replace the two literals. |
