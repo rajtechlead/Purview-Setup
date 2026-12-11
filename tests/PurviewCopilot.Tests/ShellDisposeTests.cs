@@ -5,8 +5,8 @@ using Xunit;
 namespace PurviewCopilot.Tests;
 
 /// <summary>
-/// The pages live as long as the shell, so the shell is the one place that can release a page's
-/// tokens. The shell needs WPF types, so this test drives the helper its Dispose calls.
+/// The pages live as long as the shell, which hands each one to PageDisposer. The shell needs
+/// WPF types, so this test drives the helper directly with a page that records Dispose.
 /// </summary>
 public class ShellDisposeTests
 {
@@ -25,7 +25,7 @@ public class ShellDisposeTests
     }
 
     [Fact]
-    public void DisposingTheShellDisposesThePage()
+    public void PageDisposerDisposesAPageThatImplementsIDisposable()
     {
         var page = new DisposablePage();
         var plain = new PlainPage();

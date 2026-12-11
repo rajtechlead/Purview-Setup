@@ -55,16 +55,12 @@ public static class UserRoleClaims
             return true;
         }
 
-        foreach (var candidate in Enum.GetValues<UserRole>())
-        {
-            if (string.Equals(value, candidate.ToString(), StringComparison.OrdinalIgnoreCase))
-            {
-                role = candidate;
-                return true;
-            }
-        }
+        var match = Enum.GetValues<UserRole>()
+            .Where(candidate => string.Equals(value, candidate.ToString(), StringComparison.OrdinalIgnoreCase))
+            .Select(candidate => (UserRole?)candidate)
+            .FirstOrDefault();
 
-        role = default;
-        return false;
+        role = match ?? default;
+        return match is not null;
     }
 }

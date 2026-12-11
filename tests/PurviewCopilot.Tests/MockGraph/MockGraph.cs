@@ -155,7 +155,7 @@ public sealed class MockGraph : HttpMessageHandler
         };
     }
 
-    private HttpResponseMessage ServicePrincipals(string filter, string select)
+    private static HttpResponseMessage ServicePrincipals(string filter, string select)
     {
         if (filter.Contains("appId eq", StringComparison.OrdinalIgnoreCase))
         {

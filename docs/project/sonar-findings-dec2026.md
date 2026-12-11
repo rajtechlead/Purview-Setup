@@ -32,7 +32,7 @@ text describes the closed rows only.
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
 | CA1861 | Every test row, ModuleCatalog (98) and StandardModule (32) are closed; 11 product rows in 6 files stay open | Test code passes a collection expression at the call. Nine named fields stay, for an array read more than once or a long list. The eight small product rows are closed too. A build with `AnalysisMode=All` on `main` today reports 141 product rows: `ModuleCatalog` 98, `StandardModule` 32, the initial migration 4, `Cli/Program` 2, `ChangePlanBuilder` 2, and one each in `WorkloadReportCsv`, `ChangeExecutor` and `PowerShellDeploymentExecutor`.
-| S3267 | 2: 1 closed, 1 open | The closed row in `SqliteStore` uses `Cast<IDataRecord>().Select(...)`. The open row is the `Where` loop in `UserRoleClaims` at line 58. |
+| S3267 | 2: both closed | `SqliteStore` uses `Cast<IDataRecord>().Select(...)` and `UserRoleClaims.TryParseClaim` uses `Where` and `FirstOrDefault` instead of a loop. |
 
 ## Open
 
@@ -40,7 +40,7 @@ The 10 December 2026 export brought new rows. These rows are still open:
 
 | Rule | Rows | Where |
 | --- | --- | --- |
-| CA1822 | 3 | `MockGraph.ServicePrincipals` and the two `MicrosoftWin32Stubs.ShowDialog` members. |
+| CA1822 | 1: 1 closed, 2 stay | `MockGraph.ServicePrincipals` is static now. The two `MicrosoftWin32Stubs.ShowDialog` members stay instance members: the dialogs are created as objects and the call is `dialog.ShowDialog()`, which a static member cannot serve. |
 | CA1859 | 1 | `ApplicationRoleManifest.Build` can return an array. |
 | SYSLIB1054 | 1 | `WindowsBrokerSignIn.GetForegroundWindow` uses `DllImport`; move it to `LibraryImport`. |
 
@@ -274,7 +274,6 @@ Two limits:
 | S1871 | `CollaborationDbContext.cs` | 112 | Two cases are identical. |
 | S2342 | `Roles.cs` | 19 | The enum name does not match the pattern. |
 | S4136 | `SqliteStore.cs` | 439 | The `SaveAsync` overloads are apart. |
-| S3267 | `UserRoleClaims.cs` | 58 | The loop stays. |
 | SYSLIB1054 | `WindowsBrokerSignIn.cs`; `DpapiSecretProtector.cs` | 19; 118, 129, 140 | `DllImport` stays in four places. |
 | CA1875 and SYSLIB1045 | `TrackerIntegrityTests.cs` | 241, 290, 355, 392, 412, 422, 433, 465, 467, 536 | Regex calls stay. |
 | SYSLIB1045 | `SecurityAssuranceDocsTests.cs` | 24, 107, 125, 157, 255, 271, 272, 278, 280 | Regex calls stay. |
