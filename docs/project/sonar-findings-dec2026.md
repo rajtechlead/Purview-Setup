@@ -51,7 +51,7 @@ These rows were open in the export and are closed in code on `main`:
 | Rule | Rows | What changed |
 | --- | --- | --- |
 | S2325 and CA1822 | 7 | The seven `GraphSdkTenantCollector` read methods are static: `ReadLicensesAsync`, `ReadSecureScoreAsync`, `ReadDefenderSignalsAsync`, `ReadApplicationsAsync`, `ReadServicePrincipalSecretsAsync`, `ReadGlobalAdministratorsAsync` and `ReadWorkloadReportsAsync`. |
-| S2930 | 1 | `DeploymentViewModel` is `IDisposable` and disposes `_planBuild` and `_pageLifetime`. |
+| S2930 | 1 | `DeploymentViewModel` is `IDisposable` and disposes `_planBuild` and `_pageLifetime`. `ShellViewModel.Dispose` disposes every page that is `IDisposable`, and `App.xaml.cs` calls it from `window.Closed` (line 81). |
 | S8949 | 7 | The seven file writes and the import read pass `_pageLifetime.Token`. |
 | S1994 | 1 | `FreeProviderId` uses a `while` loop whose condition tests the candidate id. |
 | S108 | 1 | Removed an empty `try` block that took and released the assessment gate around nothing. |
@@ -157,7 +157,7 @@ Two limits:
 | Rule | File | Export rows | What closed it |
 | --- | --- | --- | --- |
 | S8949 | `DeploymentViewModel.cs` | about 30 `N/A` rows plus 871, 894, 915, 942, 943, 944, 966 | Every file call now passes `_pageLifetime.Token`. All those lines are stale. |
-| S2930 | `DeploymentViewModel.cs` | 82 | The view model is `IDisposable` and disposes both tokens. The field is still near line 82; the export line is nearly right. |
+| S2930 | `DeploymentViewModel.cs` | 82 | The view model is `IDisposable` and disposes both tokens. The shell disposes it at `ShellViewModel.cs:54`, called from `App.xaml.cs:81` on `window.Closed`. The field is still near line 82. |
 | S1994 | `SettingsViewModel.cs` | 1007 | `FreeProviderId` uses a `while` loop with a real stop test. |
 | S107 | `GovernanceWorkspace.cs` | 39 | The constructor takes one `WorkspaceServices` record. |
 | S107 | `SqliteStore.cs` | 677 | `AuditHash` takes one `AuditHashInput` record. |
