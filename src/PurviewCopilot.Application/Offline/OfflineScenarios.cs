@@ -335,7 +335,6 @@ public static class OfflineScenarios
         }
     }
 
-
     internal static string DisplayName(ModuleKey module) =>
         DisplayNames.TryGetValue(module, out var name) ? name : module.ToString();
 }
