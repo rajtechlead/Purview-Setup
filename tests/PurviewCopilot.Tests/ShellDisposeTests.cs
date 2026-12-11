@@ -34,4 +34,27 @@ public class ShellDisposeTests
 
         Assert.True(page.Disposed);
     }
+
+    /// <summary>
+    /// The shell type needs WPF, so the test above cannot build it. This one reads the shell source
+    /// and fails if Dispose stops handing the navigation pages to the disposer.
+    /// </summary>
+    [Fact]
+    public void ShellDisposeHandsTheNavigationPagesToTheDisposer()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "PurviewGovernanceCopilot.sln")))
+        {
+            root = root.Parent;
+        }
+
+        Assert.NotNull(root);
+        var source = File.ReadAllText(Path.Combine(
+            root!.FullName, "src", "PurviewCopilot.UI", "ViewModels", "ShellViewModel.cs"));
+
+        Assert.Contains(
+            "public void Dispose() => PageDisposer.DisposeAll(Navigation.Select(item => item.Page));",
+            source,
+            StringComparison.Ordinal);
+    }
 }
