@@ -23,32 +23,38 @@ public sealed class PdfReportExporter : IReportExporter
 
     public byte[] RenderBytes(ReportContext context)
     {
-        var pages = new List<string>();
-        var page = new StringBuilder();
-        var y = 792.0;
+        var writer = new PageWriter();
+        WriteHeader(writer, context);
+        WriteScores(writer, context);
+        WriteModules(writer, context);
+        WriteFrameworkCoverage(writer, context);
+        WriteFindings(writer, context);
+        WriteRecommendations(writer, context);
+        return BuildPdf(writer.Finish());
+    }
 
-        void Break()
+    /// <summary>Holds the pages and the cursor while the report is written.</summary>
+    private sealed class PageWriter
+    {
+        private readonly List<string> _pages = new();
+        private readonly StringBuilder _page = new();
+        private double _y = 792.0;
+
+        public void Put(string text, string font = "F1", double size = 9.5)
         {
-            pages.Add(page.ToString());
-            page.Clear();
-            y = 792.0;
+            if (_y < 55) Break();
+            _page.Append(FormattableString.Invariant(
+                $"BT /{font} {size:0.#} Tf 50 {_y:0.#} Td ({Escape(text)}) Tj ET\n"));
+            _y -= size + 3;
         }
 
-        void Put(string text, string font = "F1", double size = 9.5)
+        public void Heading(string text)
         {
-            if (y < 55) Break();
-            page.Append(FormattableString.Invariant(
-                $"BT /{font} {size:0.#} Tf 50 {y:0.#} Td ({Escape(text)}) Tj ET\n"));
-            y -= size + 3;
-        }
-
-        void Heading(string text)
-        {
-            y -= 7;
+            _y -= 7;
             Put(text, "F2", 13);
         }
 
-        void Wrapped(string text, string font = "F1", double size = 9)
+        public void Wrapped(string text, string font = "F1", double size = 9)
         {
             foreach (var line in WrapText(text, WrapWidth))
             {
@@ -56,86 +62,130 @@ public sealed class PdfReportExporter : IReportExporter
             }
         }
 
+        public void Space(double amount) => _y -= amount;
+
+        /// <summary>Adds the last page, the page numbers and an empty page if nothing was written.</summary>
+        public IReadOnlyList<string> Finish()
+        {
+            if (_page.Length > 0)
+            {
+                _pages.Add(_page.ToString());
+            }
+
+            if (_pages.Count == 0)
+            {
+                _pages.Add(string.Empty);
+            }
+
+            for (var i = 0; i < _pages.Count; i++)
+            {
+                _pages[i] += FormattableString.Invariant(
+                    $"BT /F1 8 Tf 50 30 Td (Page {i + 1} of {_pages.Count} — Belle-Raja Corp) Tj ET\n");
+            }
+
+            return _pages;
+        }
+
+        private void Break()
+        {
+            _pages.Add(_page.ToString());
+            _page.Clear();
+            _y = 792.0;
+        }
+    }
+
+    private static void WriteHeader(PageWriter writer, ReportContext context)
+    {
+        var assessment = context.Assessment;
+        writer.Put("Purview Deployment & Governance Assistant", "F2", 19);
+        writer.Put($"{context.ReportType} governance report — {context.OrganizationName}", "F2", 13);
+        writer.Put($"Generated {context.GeneratedUtc:yyyy-MM-dd HH:mm} UTC by {context.GeneratedBy}", "F1", 9);
+        writer.Put(
+            $"Tenant {context.Tenant.TenantName} · Assessment {assessment.Id} · {assessment.RuleCount} rules evaluated",
+            "F1", 9);
+    }
+
+    private static void WriteScores(PageWriter writer, ReportContext context)
+    {
         var assessment = context.Assessment;
         var scores = assessment.Scores;
-        var type = context.ReportType;
 
-        Put("Purview Deployment & Governance Assistant", "F2", 19);
-        Put($"{type} governance report — {context.OrganizationName}", "F2", 13);
-        Put($"Generated {context.GeneratedUtc:yyyy-MM-dd HH:mm} UTC by {context.GeneratedBy}", "F1", 9);
-        Put($"Tenant {context.Tenant.TenantName} · Assessment {assessment.Id} · {assessment.RuleCount} rules evaluated", "F1", 9);
+        writer.Heading("Scores");
+        writer.Put($"Overall {scores.Overall:0.#} · Maturity {scores.MaturityLevel} · Risk exposure {scores.Risk:0.#}", "F1", 10);
+        writer.Put($"Security {scores.Security:0.#} · Governance {scores.Governance:0.#} · Compliance {scores.Compliance:0.#}", "F1", 9);
+        writer.Put($"AI governance {scores.AiGovernance:0.#} · Copilot readiness {scores.CopilotReadiness:0.#}", "F1", 9);
+        writer.Put($"Findings {assessment.Findings.Count} · Recommendations {assessment.Recommendations.Count}", "F1", 9);
+    }
 
-        Heading("Scores");
-        Put($"Overall {scores.Overall:0.#} · Maturity {scores.MaturityLevel} · Risk exposure {scores.Risk:0.#}", "F1", 10);
-        Put($"Security {scores.Security:0.#} · Governance {scores.Governance:0.#} · Compliance {scores.Compliance:0.#}", "F1", 9);
-        Put($"AI governance {scores.AiGovernance:0.#} · Copilot readiness {scores.CopilotReadiness:0.#}", "F1", 9);
-        Put($"Findings {assessment.Findings.Count} · Recommendations {assessment.Recommendations.Count}", "F1", 9);
-
-        Heading("Module scores");
-        Put("Module                                  Score  Assessed   Pass   Warn   Fail", "F3", 8.5);
-        foreach (var module in scores.Modules.OrderByDescending(m => m.Assessed))
+    private static void WriteModules(PageWriter writer, ReportContext context)
+    {
+        writer.Heading("Module scores");
+        writer.Put("Module                                  Score  Assessed   Pass   Warn   Fail", "F3", 8.5);
+        foreach (var module in context.Assessment.Scores.Modules.OrderByDescending(m => m.Assessed))
         {
-            Put($"{Truncate(module.Module.ToString(), 38),-38} {module.Score,6:0.#} {module.Assessed,9} {module.Passed,6} {module.Warnings,6} {module.Failed,6}", "F3", 8.5);
+            writer.Put(
+                $"{Truncate(module.Module.ToString(), 38),-38} {module.Score,6:0.#} {module.Assessed,9} {module.Passed,6} {module.Warnings,6} {module.Failed,6}",
+                "F3", 8.5);
         }
+    }
 
-        Heading("Framework coverage");
+    private static void WriteFrameworkCoverage(PageWriter writer, ReportContext context)
+    {
+        writer.Heading("Framework coverage");
         if (context.Frameworks.Count == 0)
         {
-            Put("No framework-mapped findings in this assessment.", "F1", 9);
+            writer.Put("No framework-mapped findings in this assessment.", "F1", 9);
+            return;
         }
-        else
+
+        foreach (var framework in context.Frameworks)
         {
-            foreach (var framework in context.Frameworks)
+            writer.Put($"{framework.Framework}: {framework.Percent:0.#}% ({framework.CoveredControls}/{framework.TotalControls})", "F2", 9.5);
+            if (framework.Gaps.Count > 0)
             {
-                Put($"{framework.Framework}: {framework.Percent:0.#}% ({framework.CoveredControls}/{framework.TotalControls})", "F2", 9.5);
-                if (framework.Gaps.Count > 0)
-                {
-                    Wrapped($"Gaps: {string.Join("; ", framework.Gaps.Take(8))}{(framework.Gaps.Count > 8 ? "; …" : string.Empty)}", "F1", 8.5);
-                }
+                writer.Wrapped(
+                    $"Gaps: {string.Join("; ", framework.Gaps.Take(8))}{(framework.Gaps.Count > 8 ? "; …" : string.Empty)}",
+                    "F1", 8.5);
             }
         }
+    }
 
-        if (ReportProfile.IncludesFindings(type))
+    private static void WriteFindings(PageWriter writer, ReportContext context)
+    {
+        if (!ReportProfile.IncludesFindings(context.ReportType))
         {
-            Heading("Findings");
-            foreach (var finding in ReportProfile.Findings(assessment, type).Take(80))
+            return;
+        }
+
+        writer.Heading("Findings");
+        foreach (var finding in ReportProfile.Findings(context.Assessment, context.ReportType).Take(80))
+        {
+            writer.Put($"[{finding.Status}] {finding.Id} — {Truncate(finding.Title, 90)}", "F2", 8.5);
+            writer.Wrapped($"Evidence: {finding.Evidence}", "F1", 8);
+            if (!string.IsNullOrWhiteSpace(finding.Remediation))
             {
-                Put($"[{finding.Status}] {finding.Id} — {Truncate(finding.Title, 90)}", "F2", 8.5);
-                Wrapped($"Evidence: {finding.Evidence}", "F1", 8);
-                if (!string.IsNullOrWhiteSpace(finding.Remediation))
-                {
-                    Wrapped($"Remediation: {finding.Remediation}", "F1", 8);
-                }
-                y -= 2;
+                writer.Wrapped($"Remediation: {finding.Remediation}", "F1", 8);
             }
-        }
 
-        if (ReportProfile.IncludesRecommendations(type))
+            writer.Space(2);
+        }
+    }
+
+    private static void WriteRecommendations(PageWriter writer, ReportContext context)
+    {
+        if (!ReportProfile.IncludesRecommendations(context.ReportType))
         {
-            Heading("Recommendations");
-            foreach (var recommendation in ReportProfile.Recommendations(assessment, type).Take(40))
-            {
-                Put($"{recommendation.Priority} · {recommendation.Id} — {Truncate(recommendation.Title, 85)}", "F1", 8.5);
-                Wrapped($"Licences: {string.Join(", ", recommendation.RequiredLicenses)} · Change risk: {recommendation.ChangeRisk}", "F1", 8);
-            }
+            return;
         }
 
-        if (page.Length > 0)
+        writer.Heading("Recommendations");
+        foreach (var recommendation in ReportProfile.Recommendations(context.Assessment, context.ReportType).Take(40))
         {
-            pages.Add(page.ToString());
+            writer.Put($"{recommendation.Priority} · {recommendation.Id} — {Truncate(recommendation.Title, 85)}", "F1", 8.5);
+            writer.Wrapped(
+                $"Licences: {string.Join(", ", recommendation.RequiredLicenses)} · Change risk: {recommendation.ChangeRisk}",
+                "F1", 8);
         }
-
-        if (pages.Count == 0)
-        {
-            pages.Add(string.Empty);
-        }
-
-        for (var i = 0; i < pages.Count; i++)
-        {
-            pages[i] += FormattableString.Invariant($"BT /F1 8 Tf 50 30 Td (Page {i + 1} of {pages.Count} — Belle-Raja Corp) Tj ET\n");
-        }
-
-        return BuildPdf(pages);
     }
 
     private static byte[] BuildPdf(IReadOnlyList<string> pages)
