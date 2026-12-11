@@ -155,22 +155,9 @@ public sealed class AuditInsightsViewModel : PageViewModel
             var mapping = BuildMapping();
             _preview = await _workspace.PreviewAsync(FilePath, mapping).ConfigureAwait(true);
             PreviewSummary = _preview.Summary;
-            if (_preview.Mapping is { } detected)
-            {
-                if (string.IsNullOrWhiteSpace(MappingCreated)) MappingCreated = detected.CreationDateColumn;
-                if (string.IsNullOrWhiteSpace(MappingUser)) MappingUser = detected.UserColumn;
-                if (string.IsNullOrWhiteSpace(MappingOperation)) MappingOperation = detected.OperationColumn;
-                if (string.IsNullOrWhiteSpace(MappingWorkload)) MappingWorkload = detected.WorkloadColumn;
-                if (string.IsNullOrWhiteSpace(MappingIp)) MappingIp = detected.ClientIpColumn;
-                if (string.IsNullOrWhiteSpace(MappingAgent)) MappingAgent = detected.UserAgentColumn;
-                if (string.IsNullOrWhiteSpace(MappingObject)) MappingObject = detected.ObjectIdColumn;
-            }
-
-            AvailableColumns.Clear();
-            foreach (var column in _preview.Columns) AvailableColumns.Add(column);
-
-            PreviewEvents.Clear();
-            foreach (var item in _preview.Sample) PreviewEvents.Add(item);
+            FillEmptyMapping(_preview.Mapping);
+            Fill(AvailableColumns, _preview.Columns);
+            Fill(PreviewEvents, _preview.Sample);
 
             Status = $"{_preview.Format} file selected. Review the preview and mapping, then import.";
         }
@@ -183,6 +170,27 @@ public sealed class AuditInsightsViewModel : PageViewModel
             Busy = false;
             RaiseCommandStates();
         }
+    }
+
+    /// <summary>Fills only the mapping boxes the operator left empty, so a typed value wins.</summary>
+    private void FillEmptyMapping(AuditColumnMapping? detected)
+    {
+        if (detected is not { } mapping) return;
+
+        if (string.IsNullOrWhiteSpace(MappingCreated)) MappingCreated = mapping.CreationDateColumn;
+        if (string.IsNullOrWhiteSpace(MappingUser)) MappingUser = mapping.UserColumn;
+        if (string.IsNullOrWhiteSpace(MappingOperation)) MappingOperation = mapping.OperationColumn;
+        if (string.IsNullOrWhiteSpace(MappingWorkload)) MappingWorkload = mapping.WorkloadColumn;
+        if (string.IsNullOrWhiteSpace(MappingIp)) MappingIp = mapping.ClientIpColumn;
+        if (string.IsNullOrWhiteSpace(MappingAgent)) MappingAgent = mapping.UserAgentColumn;
+        if (string.IsNullOrWhiteSpace(MappingObject)) MappingObject = mapping.ObjectIdColumn;
+    }
+
+    /// <summary>Replaces a list with the previewed items, in the order the file gives them.</summary>
+    private static void Fill<T>(ObservableCollection<T> target, IEnumerable<T> items)
+    {
+        target.Clear();
+        foreach (var item in items) target.Add(item);
     }
 
     private async Task ImportAsync()
