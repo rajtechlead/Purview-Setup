@@ -27,11 +27,11 @@ text describes the closed rows only.
 | S3878 | 3: 2 closed, 1 open | Header values pass directly, not in one-element arrays. One array creation remains in `AuditLogInsights`. |
 | S1075 | 3: all open | The loopback redirect and the mock origin are built or taken from the cloud profile. The three fixed URIs in `CloudProfiles` remain. |
 | S2325 and CA1822 | 31 S2325 rows: 3 closed, 28 open, plus the CA1822 pairs | `AboutViewModel.CompanyName`, `CompanyTagline` and `ApproversViewModel.Roles` are static. The seven `GraphSdkTenantCollector` read methods are static now. Twenty-one members can still be static. |
-| S3776 | 23: 6 closed, 17 open | The closed rows call named steps: `DeploymentGate.Evaluate`, `LearnReferenceCatalog.Validate`, `DspmReadiness.Assess`, `AuditLogImport.ReadJsonEventsAsync`, `BrownfieldAssessment.FindDebt`, `DeploymentViewModel` command wiring and `ApprovalWorkflow.Decide`. Seventeen methods are still over, including `ModuleCatalog.Build` at 124. Two rows from the earlier export now score about 0 and are not open: `DisclaimerPolicy.Evaluate` calls `CollectReasons` and `AllowOrRefuse`, and `ApprovalWorkflow.Decide` calls `ResolveActorName`, `EnsureDecisionAllowed` (three checks), `ResolveQuorum`, `EnsureDistinctApprover` and `Apply`. Neither body has a branch. A local CA1502 run with the threshold set to 2 flags only `ModuleCatalog.Build` (64) in the Application project, so neither method is near 15. |
+| S3776 | 23 export rows; 8 closed in code, 8 open on `main` by today's scan | The closed rows call named steps: `DeploymentGate.Evaluate`, `LearnReferenceCatalog.Validate`, `DspmReadiness.Assess`, `AuditLogImport.ReadJsonEventsAsync`, `BrownfieldAssessment.FindDebt`, `DeploymentViewModel` command wiring, `AuditLogImport.ArrayScan.ReadEvents`, `ModuleCatalog.Build`, `RestoreRehearsal.Rehearse` and `AuditInsightsViewModel.PreviewMappingAsync`. A source scan on `main` today finds eight methods at or above 15 branches; they are listed in the ledger. The scan counts `if`, `case`, loops, `catch`, `&&`, `||`, `??` and `?:` in each body. It is my count, not Sonar's score.
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
-| CA1861 | Every test row and the eight small product rows are closed; the bulk product rows stay open | Named `static readonly` arrays replace every constant array passed in test code: 45 sites in 23 desktop test files and 11 sites in 3 service test files. On `main` the test projects have no CA1861 row. The product rows, mostly `ModuleCatalog` and `StandardModule`, are still open. |
+| CA1861 | Every test row and eight small product rows are closed; 141 product rows in 8 files stay open | Test code passes a collection expression at the call. Nine named fields stay, for an array read more than once or a long list. The eight small product rows are closed too. A build with `AnalysisMode=All` on `main` today reports 141 product rows: `ModuleCatalog` 98, `StandardModule` 32, the initial migration 4, `Cli/Program` 2, `ChangePlanBuilder` 2, and one each in `WorkloadReportCsv`, `ChangeExecutor` and `PowerShellDeploymentExecutor`.
 | S3267 | 2: 1 closed, 1 open | The closed row in `SqliteStore` uses `Cast<IDataRecord>().Select(...)`. The open row is the `Where` loop in `UserRoleClaims` at line 58. |
 
 ## Open
@@ -58,7 +58,7 @@ These rows were open in the export and are closed in code on `main`:
 | S1172 | 1 | `RefuseInvalidInvitationAsync` no longer takes the unused `actor`. |
 | S1481 | 2 | Removed the unused `source` and `comment` locals in `ApproverWorkflow`. |
 | S3358 | 1 | `scripts/Compare-AnalysisRows.py` uses `if`/`elif` instead of a nested conditional. |
-| CA1861 | 8, plus every test site on `main` | All test code passes named `static readonly` arrays: 45 sites in the desktop tests and 11 in the service tests. The eight product rows came next: the six `GraphSdkTenantCollector` selects use collection expressions, `ApplicationRegistrationPayload` uses `UserMemberType`, and the three `SettingsViewModel` splits use collection expressions. |
+| CA1861 | 8, plus every test site on `main` | Test code passes a collection expression at each call, so a build with `AnalysisMode=All` reports no CA1861 row in the tests. Nine fields stay: `PrioritiesInOrder`, `AbOrder`, `AllProviderIds`, `ExpectedDebtIds`, `StepKeys`, `FileExtensions`, `SeverityOrder`, `AuditChecklist` and `ApplicationMemberTypes`. The eight product rows came next: the six `GraphSdkTenantCollector` selects use collection expressions, `ApplicationRegistrationPayload` uses `UserMemberType`, and the three `SettingsViewModel` splits use collection expressions. |
 | CA1826 | 1 | `ApproversViewModel` reads the first plan with the list indexer, and `HelpViewModel` takes `Topics[0]` after a count check instead of `FirstOrDefault()`. |
 
 None of these has a fresh export yet. A new run on `main` is the proof.
@@ -167,27 +167,28 @@ Two limits:
 | S3776 | `ModuleCatalog.cs` | 41 (score 124) | `Build` now chains 16 group methods, one per module. Today it is at line 41, and each group is a short method. |
 | S3776 | `AuditLogImport.cs` | 143 (score 22) | `ReadEvents` reads the stream and calls `ReadToken`, which calls `AddEvent`. |
 | S3776 | `RestoreRehearsal.cs` | 234 (score 23) | `Rehearse` calls `ApplyForward`, `RevertBack` and `CompareWithOriginal`. |
+| S3776 | `AuditInsightsViewModel.cs` | 148 (score 19) | `PreviewMappingAsync` calls `FillEmptyMapping` and `Fill`; it now has about 2 branches. Today it is at line 148. |
 | S4487 | `OfflineSetupService.cs` | 37 | The unread `_clock` field and its parameter are gone. |
 | S4487 | `ObjectBackupService.cs` | 15 | Same. |
 | S4487 | `SettingsViewModel.cs` | 60 | The unread `_workspace` field and its parameter are gone. |
 | CA1826 | `HelpViewModel.cs` | 20 | The constructor checks the count, then reads `Topics[0]`. |
-| CA1861 | 23 desktop and 3 service test files | see the export | Every constant array passed in test code is now a `static readonly` field. 56 sites in all. |
+| CA1861 | 23 desktop and 3 service test files | see the export | Most test calls pass an inline collection expression, for example `Assert.Equal(["E3"], licenses)`. Nine named fields stay, where the array is read more than once or the name explains a long list. |
 | CA1861 | `GraphSdkTenantCollector.cs` | 45, 52, 103, 166, 219, 232 | The six `Select` assignments take a collection expression. |
 | S2325 and CA1822 | `GraphSdkTenantCollector.cs` | 162, 178, 188, 214, 227, 240, 257 | The seven read methods are static; none touched instance data. |
 | S8969 | `ApproversViewModel.cs` | 364, 449, 481, 546 | The three sends and the link accept read a checked local value, so the `!` is gone. |
 | CA1861 | `SettingsViewModel.cs` | 565, 672, 1028 | The three `Split` calls take a collection expression. |
 | CA1861 | `ApplicationRegistrationPayload.cs` | 29 | The payload uses the `UserMemberType` field. |
-| CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | Named arrays replace the two literals. |
-| CA1861 | `ApproverWorkflowTests.cs` | 484, 500, 501, 502 | Named arrays replace the literals. |
-| CA1861 | `ApplicationRoleManifestTests.cs` | 62 | Named array `UserMemberType`. |
-| CA1861 | `DeploymentPlanBuildTests.cs` | 66 | Named array `E3Licence`. |
-| CA1861 | `GraphAuthenticationProvisionerWireTests.cs` | 173 | Named array `ApplicationMemberTypes`. |
-| CA1861 | `MockGraph.cs` | 78, 115 | Named arrays replace the literals. |
+| CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | The two calls pass a collection expression. |
+| CA1861 | `ApproverWorkflowTests.cs` | 484, 500, 501, 502 | The calls pass a collection expression. |
+| CA1861 | `ApplicationRoleManifestTests.cs` | 62 | The call passes `["User"]`. |
+| CA1861 | `DeploymentPlanBuildTests.cs` | 66 | The call passes `["E3"]`. |
+| CA1861 | `GraphAuthenticationProvisionerWireTests.cs` | 173 | The object initializer keeps the `ApplicationMemberTypes` field, because an inline array there still warns. |
+| CA1861 | `MockGraph.cs` | 78, 115 | Two named fields, `MultiFactorControl` and `ApplicationMemberType`, replace the literals. |
 | S3776 | `DspmReadiness.cs` | `N/A` | Already closed in the export; the method calls named steps. |
 | S3776 | `DeploymentGate.cs` | `N/A` | Already closed in the export. |
 | S3776 | `BrownfieldAssessment.cs` | `N/A` | Already closed in the export. |
 | S3776 | `LearnReferenceCatalog.cs` | `N/A` | Already closed in the export. |
-| S3776 | `AuditLogImport.cs` | `N/A` (score 36) | Already closed in the export. A new row at 143 is still open; see below. |
+| S3776 | `AuditLogImport.cs` | `N/A` (score 36) | Already closed in the export. |
 | S2325 and CA1822 | `AboutViewModel.cs` (CompanyName, CompanyTagline), `ApproversViewModel.cs` (Roles) | 3 members, `N/A` | Static members, read by the XAML with `x:Static`. |
 | CA1869 | `TenantProfileTests.cs` | `N/A` | Closed in the export. |
 | CA1861 | `UserRoleClaimsTests.cs` | `N/A` (two rows) | Closed in the export. |
@@ -196,14 +197,14 @@ Two limits:
 
 | Rule | File | Export rows | Today |
 | --- | --- | --- | --- |
-| S3776 | `AuditInsightsViewModel.cs` | 148 (score 19) | About 148. |
-| S3776 | `PluginModuleLoader.cs` | 24 (score 20) | 24. |
-| S3776 | `GraphAppRoleCatalog.cs` | 14 (score 21) | 14. |
-| S3776 | `Service/Program.cs` | `N/A` (score 26) | The top-level file is still one flow. |
-| S3776 | `OfficeReportExporters.cs` | 24 (score 28), 202 (score 17) | Both methods are still long. |
-| S3776 | `AiFailoverOrchestrator.cs` | 60 (score 16) | 60. |
-| S3776 | `PlatformSupport.cs` | 69 (score 21) | 69. |
-| S3776 | `GraphTenantCollector.cs` | 29 (score 19) | 29. |
+| S3776 | `AuditLogInsights.cs` | 288 | 288. `Parse` has about 50 branches. |
+| S3776 | `LearnReferenceCatalog.cs` | 237 | 237. `Contains` has about 22 branches. |
+| S3776 | `PlatformSupport.cs` | 69 | 69. `Evaluate` has about 21 branches. |
+| S3776 | `OfficeReportExporters.cs` | 408 | 408. `Render` has about 19 branches. |
+| S3776 | `GraphTenantCollector.cs` | 29 | 29. `CollectAsync` has about 18 branches. |
+| S3776 | `LicenseOptimizer.cs` | 19 | 19. `Analyze` has about 17 branches. |
+| S3776 | `AuditLogImport.cs` | 50 | 50. `Matches` has about 17 branches. |
+| S3776 | `Cli/Program.cs` | 154 | 154. `AssessAsync` has about 15 branches. |
 | S2365 | `LearnReferenceCatalog.cs` | 84 | 84. `ModulesWithReferences` still copies. |
 | S2365 | `Models.cs` | 71 | 70. `IrreversibleOperationIds` still copies. |
 | S3218 | `LearnReferenceCatalog.cs` | 270, 274 | The nested record still shadows the outer names. |
@@ -266,8 +267,8 @@ Two limits:
 | CA1846 | `XamlAccessibilityTests.cs` | 257 | `Substring` stays. |
 | CA1834 | `OfficeReportExporters.cs` | 186 | `Append` takes a one-character string. |
 | CA1869 | `AuditLogImport.cs`; `Cli/Program.cs`; `ReportExporters.cs` | 385; 89, 123; 128 | New `JsonSerializerOptions` per call. |
-| CA1861 | `ModuleCatalog.cs` | 62 to 373, about 100 rows | Every rule row still passes two literal arrays. |
-| CA1861 | `StandardModule.cs` | 110 to 140, 16 rows | Same. |
+| CA1861 | `ModuleCatalog.cs` | 65 to 406, 98 rows | Every rule still passes two literal arrays. |
+| CA1861 | `StandardModule.cs` | 110 to 140, 32 rows | Two literal arrays per rule. |
 | CA1861 | `WorkloadReportCsv.cs`; `ChangePlanBuilder.cs`; `ChangeExecutor.cs`; `PowerShellDeploymentExecutor.cs` | 10; 64, 71; 67; 68 | Literal arrays stay. |
 | CA1861 | `Cli/Program.cs` | 134, 295 | Literal arrays stay. |
 | CA1861 | `20261127225012_InitialCreate.cs` | 138, 143, 149, 155 | Literal arrays stay. |
