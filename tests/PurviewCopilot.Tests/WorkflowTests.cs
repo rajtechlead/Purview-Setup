@@ -166,6 +166,38 @@ public class WorkflowTests
         Assert.NotEmpty(plan.Impact.ValidationSteps);
     }
 
+    /// <summary>
+    /// The validation and rollback steps moved from inline arrays to named fields. This test keeps
+    /// the wording fixed, so a future edit to a field cannot change the change-management pack.
+    /// </summary>
+    [Fact]
+    public void ChangePlan_CarriesTheFixedValidationAndRollbackSteps()
+    {
+        var plan = new ChangePlanBuilder(new TestClock()).Build(
+            DemoTenant.Create(),
+            DeploymentMode.GuidedDeployment,
+            new[] { MakeRecommendation("REC-1") },
+            "operator");
+
+        string[] validation =
+        [
+            "Re-run the assessment and confirm the targeted findings move to Pass or Warning.",
+            "Verify policy state in the Purview portal and with Get-DlpCompliancePolicy / Get-LabelPolicy.",
+            "Confirm audit events for the change are retrievable with Search-UnifiedAuditLog.",
+            "Spot-check user experience with a pilot account for each affected workload."
+        ];
+        string[] rollback =
+        [
+            "Restore the pre-change configuration backup captured automatically by the executor.",
+            "Re-import label and policy definitions from the backup and republish.",
+            "Verify each rolled-back object in the portal and re-run validation.",
+            "Record the rollback in the approval history and risk register."
+        ];
+
+        Assert.Equal(validation, plan.Impact.ValidationSteps);
+        Assert.Equal(rollback, plan.Impact.RollbackSteps);
+    }
+
     [Fact]
     public void ChangePlan_RejectsEmptySelection()
     {
