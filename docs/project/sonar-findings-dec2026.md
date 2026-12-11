@@ -65,6 +65,10 @@ None of these has a fresh export yet. A new run on `main` is the proof.
 
 ## How to re-check
 
+The export lives at `docs/project/analysis/pur.csv`. Run
+`python3 scripts/Compare-AnalysisRows.py docs/project/analysis/pur.csv` to get the per-rule row
+counts from the file, and use those numbers when you edit this page.
+
 No workflow runs this. GitHub Actions stays disabled. You run the scanner from a
 Windows shell on `main`, then export the issues to CSV.
 
