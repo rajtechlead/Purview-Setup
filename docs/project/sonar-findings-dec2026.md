@@ -228,7 +228,7 @@ Two limits:
 | Rule | File | Export rows | Today |
 | --- | --- | --- | --- |
 | S3776 | `PlatformSupport.cs` | 69 | 69. `Evaluate` scores 11 after the split; `CheckWindows10Esu` at 131 scores 5. |
-| S3776 | `ScoringEngine.cs` | `N/A` | 45. `Compute` scores 2 and calls `ScoreModule` at 67 (score 6), `Weighted` and `MaturityFor` at 121 (score 6). |
+| S3776 | `ScoringEngine.cs` | `N/A` | 45. `Compute` scores 2 and calls `ScoreModule` at 67 (score 6), `Weighted` at 95 (score 5) and `MaturityFor` at 121 (score 6). |
 | S3776 | `OfflineScenarios.cs` | `N/A` | 339. `DisplayName` scores 2 and reads a name table. |
 | S3776 | `LicenseOptimizer.cs` | 19 | 19. `Analyze` scores 16. |
 | S3776 | `OfficeReportExporters.cs` | 408 | 24. `RenderBytes` scores 1 and only calls the section methods. Line 408 is now `Escape` at 292 (score 11). |
