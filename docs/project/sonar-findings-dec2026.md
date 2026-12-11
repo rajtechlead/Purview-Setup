@@ -30,7 +30,7 @@ text describes the closed rows only.
 | S3776 | 23: 6 closed, 17 open | The closed rows call named steps: `DeploymentGate.Evaluate`, `LearnReferenceCatalog.Validate`, `DspmReadiness.Assess`, `AuditLogImport.ReadJsonEventsAsync`, `BrownfieldAssessment.FindDebt`, `DeploymentViewModel` command wiring and `ApprovalWorkflow.Decide`. Seventeen methods are still over, including `ModuleCatalog.Build` at 124. |
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
-| S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). |
+| S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
 | CA1861 | 5 closed across 4 test files; the rest open | Named `static readonly` arrays replace repeated constant arrays. The bulk of the CA1861 rows, mostly in `ModuleCatalog` and `StandardModule`, are still open. |
 | S3267 | 2: 1 closed, 1 open | The closed row in `SqliteStore` uses `Cast<IDataRecord>().Select(...)`. The open row is the `Where` loop in `UserRoleClaims` at line 58. |
 
