@@ -75,9 +75,17 @@ It reads the source with Roslyn and counts cyclomatic complexity as 1 plus each 
 `if`, `case`, switch arm, `while`, `do`, `for`, `foreach`, `catch`, `?:`, `&&`, `||`, `??` and `??=`.
 The output is the score, the file, today's line and the method name, highest first.
 
-The export lives at `docs/project/analysis/pur.csv`. Run
-`python3 scripts/Compare-AnalysisRows.py docs/project/analysis/pur.csv` to get the per-rule row
-counts from the file, and use those numbers when you edit this page.
+The owner keeps the export and passes it as an attachment when a count needs re-checking. It is
+not stored in the repo. `scripts/Compare-AnalysisRows.py` still reads a saved copy if you have one:
+
+```
+python3 scripts/Compare-AnalysisRows.py <path to pur.csv>
+```
+
+The export records the state at the time it was taken. A row it shows as `OPEN` may be closed in
+code since, so read it with the closed tables above: the export gives the row and its line, and the
+closed table says what changed. Counts taken from the export: 23 S3776 rows of which 14 open,
+28 S2325 rows of which 3 closed, 30 CA1822 rows, 8 S8969 rows, 7 S8949 rows, 2 S3267 rows.
 
 No workflow runs this. GitHub Actions stays disabled. You run the scanner from a
 Windows shell on `main`, then export the issues to CSV.
