@@ -84,10 +84,10 @@ public static class BrownfieldAssessmentBuilder
     {
         if (!s.UnifiedAuditEnabled && (s.SensitivityLabelCount > 0 || s.DlpPolicyCount > 0 || s.RetentionPolicyCount > 0))
         {
-            Add(debt, "BRD-01", ModuleKey.Audit, Severity.Critical,
+            debt.Add(new ConfigurationDebt("BRD-01", ModuleKey.Audit, Severity.Critical,
                 "Purview is configured while the unified audit log is off",
                 $"{s.SensitivityLabelCount} label(s), {s.DlpPolicyCount} DLP policy/policies, {s.RetentionPolicyCount} retention policy/policies",
-                "Enable the unified audit log before changing anything else; there is no evidence trail today.");
+                "Enable the unified audit log before changing anything else; there is no evidence trail today."));
         }
     }
 
@@ -95,17 +95,17 @@ public static class BrownfieldAssessmentBuilder
     {
         if (s.DlpPolicyCount > 0 && s.DlpEnforcedCount == 0)
         {
-            Add(debt, "BRD-02", ModuleKey.DataLossPrevention, Severity.Critical,
+            debt.Add(new ConfigurationDebt("BRD-02", ModuleKey.DataLossPrevention, Severity.Critical,
                 "Every DLP policy is still in test mode",
                 $"{s.DlpPolicyCount} policy/policies, 0 enforcing",
-                "Move the highest-volume policy to enforce with a documented exception process.");
+                "Move the highest-volume policy to enforce with a documented exception process."));
         }
         else if (s.DlpEnforcedCount > 0 && s.DlpEnforcedCount < s.DlpPolicyCount)
         {
-            Add(debt, "BRD-03", ModuleKey.DataLossPrevention, Severity.High,
+            debt.Add(new ConfigurationDebt("BRD-03", ModuleKey.DataLossPrevention, Severity.High,
                 "Only some DLP policies enforce",
                 $"{s.DlpEnforcedCount} of {s.DlpPolicyCount} enforce",
-                "Review the remaining policies for blockers, then enforce or retire them.");
+                "Review the remaining policies for blockers, then enforce or retire them."));
         }
     }
 
@@ -113,18 +113,18 @@ public static class BrownfieldAssessmentBuilder
     {
         if (s.SensitivityLabelCount > 0 && s.LabelPolicyCount == 0)
         {
-            Add(debt, "BRD-04", ModuleKey.SensitivityLabels, Severity.High,
+            debt.Add(new ConfigurationDebt("BRD-04", ModuleKey.SensitivityLabels, Severity.High,
                 "Labels exist but no label policy publishes them",
                 $"{s.SensitivityLabelCount} label(s), 0 policies",
-                "Publish the taxonomy to the intended workloads before asking users to label.");
+                "Publish the taxonomy to the intended workloads before asking users to label."));
         }
 
         if (s.SensitivityLabelCount > 0 && s.AutoLabelingRuleCount == 0 && s.TrainableClassifierCount > 0)
         {
-            Add(debt, "BRD-05", ModuleKey.AutoLabeling, Severity.Medium,
+            debt.Add(new ConfigurationDebt("BRD-05", ModuleKey.AutoLabeling, Severity.Medium,
                 "Classifiers are trained but nothing auto-labels",
                 $"{s.TrainableClassifierCount} classifier(s), 0 rules",
-                "Add auto-labelling for at least the highest-risk classifier.");
+                "Add auto-labelling for at least the highest-risk classifier."));
         }
     }
 
@@ -132,18 +132,18 @@ public static class BrownfieldAssessmentBuilder
     {
         if (s.RetentionPolicyCount > 0 && !s.RetentionCoversAllLocations)
         {
-            Add(debt, "BRD-06", ModuleKey.RecordsManagement, Severity.High,
+            debt.Add(new ConfigurationDebt("BRD-06", ModuleKey.RecordsManagement, Severity.High,
                 "Retention does not cover every workload",
                 $"{s.RetentionPolicyCount} policy/policies, coverage is partial",
-                "Extend the retention policy to the remaining locations or record why they are excluded.");
+                "Extend the retention policy to the remaining locations or record why they are excluded."));
         }
 
         if (s.RetentionLabelCount > 0 && !s.DispositionReviewEnabled)
         {
-            Add(debt, "BRD-07", ModuleKey.RecordsManagement, Severity.Medium,
+            debt.Add(new ConfigurationDebt("BRD-07", ModuleKey.RecordsManagement, Severity.Medium,
                 "Retention labels dispose without review",
                 $"{s.RetentionLabelCount} label(s), disposition review off",
-                "Enable disposition review where regulatory obligations require a human decision.");
+                "Enable disposition review where regulatory obligations require a human decision."));
         }
     }
 
@@ -151,28 +151,19 @@ public static class BrownfieldAssessmentBuilder
     {
         if (s.DlpPolicyCount > 0 && !s.EndpointDlpEnabled)
         {
-            Add(debt, "BRD-08", ModuleKey.EndpointDlp, Severity.High,
+            debt.Add(new ConfigurationDebt("BRD-08", ModuleKey.EndpointDlp, Severity.High,
                 "DLP stops at the cloud boundary",
                 $"{s.DlpPolicyCount} DLP policy/policies, endpoint DLP off",
-                "Onboard devices and enable endpoint DLP, or document the accepted gap.");
+                "Onboard devices and enable endpoint DLP, or document the accepted gap."));
         }
 
         if (s.EdiscoveryCaseCount > 0 && !s.EdiscoveryPremiumEnabled)
         {
-            Add(debt, "BRD-09", ModuleKey.EDIscovery, Severity.Low,
+            debt.Add(new ConfigurationDebt("BRD-09", ModuleKey.EDIscovery, Severity.Low,
                 "Cases exist without premium eDiscovery",
                 $"{s.EdiscoveryCaseCount} case(s)",
-                "Confirm standard eDiscovery meets the legal team's hold and review needs.");
+                "Confirm standard eDiscovery meets the legal team's hold and review needs."));
         }
     }
 
-    private static void Add(
-        List<ConfigurationDebt> debt,
-        string id,
-        ModuleKey module,
-        Severity severity,
-        string title,
-        string evidence,
-        string remediation) =>
-        debt.Add(new ConfigurationDebt(id, module, severity, title, evidence, remediation));
 }
