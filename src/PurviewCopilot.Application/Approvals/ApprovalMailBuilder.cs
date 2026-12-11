@@ -74,7 +74,7 @@ public static class ApprovalMailBuilder
             var changes = ApprovalLinks.Decide(decisionBaseUrl, token, plan.Id, ApprovalDecision.RequestChanges);
 
             var mail = new MailParts(
-                plan, planHash, recipient, organisation, approve, deny, changes, approval);
+                plan, planHash, recipient, organisation, new MailLinks(approve, deny, changes), approval);
             var text = TextBody(mail);
             var html = HtmlBody(mail);
 
@@ -94,20 +94,21 @@ public static class ApprovalMailBuilder
         return messages;
     }
 
+    /// <summary>The three decision links, which always travel together.</summary>
+    private sealed record MailLinks(string Approve, string Deny, string Changes);
+
     /// <summary>The inputs both mail bodies read, so neither needs a long parameter list.</summary>
     private sealed record MailParts(
         ChangePlan Plan,
         string PlanHash,
         ApproverInvitation Recipient,
         string Organisation,
-        string ApproveUrl,
-        string DenyUrl,
-        string ChangesUrl,
+        MailLinks Links,
         ApprovalRequest? Approval);
 
     private static string TextBody(MailParts mail)
     {
-        var (plan, planHash, recipient, organisation, approve, deny, changes, approval) = mail;
+        var (plan, planHash, recipient, organisation, links, approval) = mail;
 
         var text = new StringBuilder();
         text.AppendLine($"Hello {recipient.DisplayName},");
@@ -141,13 +142,13 @@ public static class ApprovalMailBuilder
         text.AppendLine($"Plan {plan.Id} · hash {Short(planHash)} · created {plan.CreatedUtc:u} by {plan.CreatedBy}");
         text.AppendLine();
         text.AppendLine("APPROVE");
-        text.AppendLine(approve);
+        text.AppendLine(links.Approve);
         text.AppendLine();
         text.AppendLine("DENY");
-        text.AppendLine(deny);
+        text.AppendLine(links.Deny);
         text.AppendLine();
         text.AppendLine("REQUEST CHANGES");
-        text.AppendLine(changes);
+        text.AppendLine(links.Changes);
         text.AppendLine();
         text.AppendLine("If the buttons do not work, reply to this message with approved or denied in the first"
                         + " line and keep the original text: the reply is matched to this request.");
@@ -156,7 +157,7 @@ public static class ApprovalMailBuilder
 
     private static string HtmlBody(MailParts mail)
     {
-        var (plan, planHash, recipient, organisation, approve, deny, changes, approval) = mail;
+        var (plan, planHash, recipient, organisation, links, approval) = mail;
 
         var operations = new StringBuilder();
         foreach (var operation in plan.Operations.Take(15))
@@ -184,9 +185,9 @@ public static class ApprovalMailBuilder
                         $"Compliance {E(plan.Impact.ComplianceImpact)}</p>");
         html.AppendLine($"<p class=\"muted\">Plan {plan.Id} · hash {Short(planHash)} · created {plan.CreatedUtc:u} by {E(plan.CreatedBy)}</p>");
         html.AppendLine("<p class=\"actions\">" +
-                        $"<a class=\"button ok\" href=\"{E(approve)}\">Approve</a>" +
-                        $"<a class=\"button bad\" href=\"{E(deny)}\">Deny</a>" +
-                        $"<a class=\"button\" href=\"{E(changes)}\">Request changes</a></p>");
+                        $"<a class=\"button ok\" href=\"{E(links.Approve)}\">Approve</a>" +
+                        $"<a class=\"button bad\" href=\"{E(links.Deny)}\">Deny</a>" +
+                        $"<a class=\"button\" href=\"{E(links.Changes)}\">Request changes</a></p>");
         html.AppendLine("<p class=\"muted\">If the buttons do not work, reply to this message with approved or denied in the " +
                         "first line and keep the original text: the reply is matched to this request.</p>");
 
