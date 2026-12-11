@@ -255,8 +255,31 @@ public static class RestoreRehearsal
 
         var exported = ReadExportedObjects(backup, errors);
         var available = handlers ?? DefaultHandlers;
-
         var ordered = plan.Operations.Where(o => o.Action != OperationAction.Validate).ToArray();
+
+        ApplyForward(ordered, available, state, steps, errors);
+        if (errors.Count > 0)
+        {
+            return Failed("The rollback could not be rehearsed.", errors);
+        }
+
+        RevertBack(ordered, available, exported, state, steps, errors);
+        if (errors.Count > 0)
+        {
+            return Failed("The rollback could not be rehearsed.", errors);
+        }
+
+        return CompareWithOriginal(before, state, steps, errors, ordered.Length);
+    }
+
+    /// <summary>Applies each operation with its handler, and records a step or an error.</summary>
+    private static void ApplyForward(
+        IReadOnlyList<ChangeOperation> ordered,
+        IReadOnlyList<IObjectReversalHandler> available,
+        Dictionary<string, string> state,
+        List<string> steps,
+        List<string> errors)
+    {
         foreach (var operation in ordered)
         {
             if (operation.Reversibility == Reversibility.Irreversible)
@@ -292,12 +315,17 @@ public static class RestoreRehearsal
                 errors.Add(ex.Message);
             }
         }
+    }
 
-        if (errors.Count > 0)
-        {
-            return Failed("The rollback could not be rehearsed.", errors);
-        }
-
+    /// <summary>Reverses the operations in reverse order, back to the captured state.</summary>
+    private static void RevertBack(
+        IReadOnlyList<ChangeOperation> ordered,
+        IReadOnlyList<IObjectReversalHandler> available,
+        IReadOnlyDictionary<string, JsonElement> exported,
+        Dictionary<string, string> state,
+        List<string> steps,
+        List<string> errors)
+    {
         foreach (var operation in ordered.Reverse())
         {
             var handler = available.First(h =>
@@ -322,12 +350,16 @@ public static class RestoreRehearsal
                 errors.Add(ex.Message);
             }
         }
+    }
 
-        if (errors.Count > 0)
-        {
-            return Failed("The rollback could not be rehearsed.", errors);
-        }
-
+    /// <summary>The result, or a failure that names every target the rehearsal left changed.</summary>
+    private static RestoreRehearsalResult CompareWithOriginal(
+        IReadOnlyDictionary<string, string> before,
+        IReadOnlyDictionary<string, string> state,
+        IReadOnlyList<string> steps,
+        List<string> errors,
+        int operationCount)
+    {
         var mismatched = before.Keys.Concat(state.Keys).Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(key => !JsonEquals(before.GetValueOrDefault(key), state.GetValueOrDefault(key)))
             .ToArray();
@@ -338,7 +370,7 @@ public static class RestoreRehearsal
         }
 
         return new RestoreRehearsalResult(true,
-            $"Rollback rehearsed in memory across {ordered.Length} operation(s); all state restored.",
+            $"Rollback rehearsed in memory across {operationCount} operation(s); all state restored.",
             steps, errors, state);
     }
 
