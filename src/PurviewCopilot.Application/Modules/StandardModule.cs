@@ -102,42 +102,59 @@ public sealed class StandardModule : IModule
 /// <summary>Module registry: the single place that knows which modules exist and how they are weighted.</summary>
 public sealed class ModuleRegistry
 {
+    private static readonly string[] Licenses1 = ["E3"];
+    private static readonly string[] Frameworks1 = ["ISO 27001", "GDPR"];
+    private static readonly string[] Frameworks2 = ["ISO 27001"];
+    private static readonly string[] Licenses2 = ["E5"];
+    private static readonly string[] Frameworks3 = ["NIST", "GDPR"];
+    private static readonly string[] Frameworks4 = ["PCI-DSS", "GDPR", "HIPAA"];
+    private static readonly string[] Frameworks5 = ["CIS", "ISO 27001"];
+    private static readonly string[] Frameworks6 = ["NIST", "SOC 2"];
+    private static readonly string[] Frameworks7 = ["ISO 27001", "SOC 2"];
+    private static readonly string[] Frameworks8 = ["GDPR", "SOC 2"];
+    private static readonly string[] Frameworks9 = ["SOC 2", "HIPAA"];
+    private static readonly string[] Frameworks10 = ["SOC 2"];
+    private static readonly string[] Frameworks11 = ["NIST", "ISO 42001"];
+    private static readonly string[] Frameworks12 = ["ISO 42001", "NIST AI RMF", "OWASP LLM"];
+    private static readonly string[] Licenses3 = ["Microsoft 365 Copilot"];
+    private static readonly string[] Frameworks13 = ["ISO 42001", "NIST AI RMF"];
+
     public ModuleRegistry(IEnumerable<IModule>? plugins = null)
     {
         var descriptors = new[]
         {
             new ModuleDescriptor(ModuleKey.InformationProtection, "Information Protection",
-                "Label taxonomy, protection settings and encryption.", new[] { "E3" }, new[] { "ISO 27001", "GDPR" }),
+                "Label taxonomy, protection settings and encryption.", Licenses1, Frameworks1),
             new ModuleDescriptor(ModuleKey.SensitivityLabels, "Sensitivity Labels",
-                "Label design, publishing and user experience.", new[] { "E3" }, new[] { "ISO 27001" }),
+                "Label design, publishing and user experience.", Licenses1, Frameworks2),
             new ModuleDescriptor(ModuleKey.AutoLabeling, "Auto Labelling",
-                "Service-side and client-side automatic classification.", new[] { "E5" }, new[] { "NIST", "GDPR" }),
+                "Service-side and client-side automatic classification.", Licenses2, Frameworks3),
             new ModuleDescriptor(ModuleKey.DataLossPrevention, "Data Loss Prevention",
-                "Policy design, simulation and enforcement across workloads.", new[] { "E3" }, new[] { "PCI-DSS", "GDPR", "HIPAA" }),
+                "Policy design, simulation and enforcement across workloads.", Licenses1, Frameworks4),
             new ModuleDescriptor(ModuleKey.EndpointDlp, "Endpoint DLP",
-                "Device onboarding and endpoint egress controls.", new[] { "E5" }, new[] { "CIS", "ISO 27001" }),
+                "Device onboarding and endpoint egress controls.", Licenses2, Frameworks5),
             new ModuleDescriptor(ModuleKey.DataClassification, "Data Classification",
-                "Sensitive information types and trainable classifiers.", new[] { "E5" }, new[] { "NIST", "SOC 2" }),
+                "Sensitive information types and trainable classifiers.", Licenses2, Frameworks6),
             new ModuleDescriptor(ModuleKey.RecordsManagement, "Records Management",
-                "File plan, retention labels and disposition.", new[] { "E5" }, new[] { "ISO 27001", "SOC 2" }),
+                "File plan, retention labels and disposition.", Licenses2, Frameworks7),
             new ModuleDescriptor(ModuleKey.DataLifecycle, "Data Lifecycle",
-                "Retention policies across workloads.", new[] { "E3" }, new[] { "GDPR", "SOC 2" }),
+                "Retention policies across workloads.", Licenses1, Frameworks8),
             new ModuleDescriptor(ModuleKey.Audit, "Audit",
-                "Audit ingestion, retention and alerting.", new[] { "E3" }, new[] { "ISO 27001", "SOC 2" }),
+                "Audit ingestion, retention and alerting.", Licenses1, Frameworks7),
             new ModuleDescriptor(ModuleKey.InsiderRisk, "Insider Risk",
-                "Insider risk policies, indicators and adaptive protection.", new[] { "E5" }, new[] { "ISO 27001", "SOC 2" }),
+                "Insider risk policies, indicators and adaptive protection.", Licenses2, Frameworks7),
             new ModuleDescriptor(ModuleKey.CommunicationCompliance, "Communication Compliance",
-                "Supervisory review of communications.", new[] { "E5" }, new[] { "SOC 2", "HIPAA" }),
+                "Supervisory review of communications.", Licenses2, Frameworks9),
             new ModuleDescriptor(ModuleKey.EDIscovery, "eDiscovery",
-                "Case management, holds and export.", new[] { "E3" }, new[] { "SOC 2" }),
+                "Case management, holds and export.", Licenses1, Frameworks10),
             new ModuleDescriptor(ModuleKey.Dspm, "DSPM",
-                "Data security posture and AI visibility.", new[] { "E5" }, new[] { "NIST", "ISO 42001" }),
+                "Data security posture and AI visibility.", Licenses2, Frameworks11),
             new ModuleDescriptor(ModuleKey.ComplianceManager, "Compliance Manager",
-                "Compliance posture, identity controls and improvement actions.", new[] { "E3" }, new[] { "ISO 27001", "SOC 2" }),
+                "Compliance posture, identity controls and improvement actions.", Licenses1, Frameworks7),
             new ModuleDescriptor(ModuleKey.AiGovernance, "AI Governance",
-                "AI usage policy, prompt protection and AI inventory.", new[] { "E5" }, new[] { "ISO 42001", "NIST AI RMF", "OWASP LLM" }),
+                "AI usage policy, prompt protection and AI inventory.", Licenses2, Frameworks12),
             new ModuleDescriptor(ModuleKey.CopilotGovernance, "Microsoft 365 Copilot Governance",
-                "Readiness controls for Copilot rollout.", new[] { "Microsoft 365 Copilot" }, new[] { "ISO 42001", "NIST AI RMF" })
+                "Readiness controls for Copilot rollout.", Licenses3, Frameworks13)
         };
 
         var modules = descriptors

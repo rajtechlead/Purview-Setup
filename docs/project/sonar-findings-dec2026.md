@@ -31,7 +31,7 @@ text describes the closed rows only.
 | S2365 | 2: all open | `ApproversViewModel.VerifiedApprovers` is a method. The two rows in `LearnReferenceCatalog` and `Models` still copy collections. |
 | S1643 | 2: 1 closed, 1 open | `FreeProviderId` no longer appends `-copy` in a loop. The loop in `OfficeReportExporters` remains. |
 | S107 | 5: 1 closed, 4 open | The `AuditChain` row is closed. Four rows remain open: `GovernanceWorkspace` (fixed in code later), `SqliteStore`, `ModuleCatalog` and `DriftDetector` (all three fixed in code later). The export has no row for `ApprovalMailBuilder.MailParts`, but that record took eight fields, one over the limit. It now takes six, because the three decision links moved into a `MailLinks` record. |
-| CA1861 | Every test row and eight small product rows are closed; 141 product rows in 8 files stay open | Test code passes a collection expression at the call. Nine named fields stay, for an array read more than once or a long list. The eight small product rows are closed too. A build with `AnalysisMode=All` on `main` today reports 141 product rows: `ModuleCatalog` 98, `StandardModule` 32, the initial migration 4, `Cli/Program` 2, `ChangePlanBuilder` 2, and one each in `WorkloadReportCsv`, `ChangeExecutor` and `PowerShellDeploymentExecutor`.
+| CA1861 | Every test row, ModuleCatalog (98) and StandardModule (32) are closed; 11 product rows in 6 files stay open | Test code passes a collection expression at the call. Nine named fields stay, for an array read more than once or a long list. The eight small product rows are closed too. A build with `AnalysisMode=All` on `main` today reports 141 product rows: `ModuleCatalog` 98, `StandardModule` 32, the initial migration 4, `Cli/Program` 2, `ChangePlanBuilder` 2, and one each in `WorkloadReportCsv`, `ChangeExecutor` and `PowerShellDeploymentExecutor`.
 | S3267 | 2: 1 closed, 1 open | The closed row in `SqliteStore` uses `Cast<IDataRecord>().Select(...)`. The open row is the `Where` loop in `UserRoleClaims` at line 58. |
 
 ## Open
@@ -194,6 +194,8 @@ Two limits:
 | S8969 | `PowerShellDeploymentExecutor.cs` | 83 | The thumbprint falls back to an empty string instead of a null-forgiving operator. |
 | S8969 | `AssessmentViewModel.cs` | 26 | `OwnerText` matches the owner with a pattern and checks it for blank text. |
 | CA1861 | `SettingsViewModel.cs` | 565, 672, 1028 | The three `Split` calls take a collection expression. |
+| CA1861 | `ModuleCatalog.cs` | 65 to 406, 98 rows | Each rule names its framework and licence lists as a field (`Frameworks01` to `Frameworks51`, `Licenses01` to `Licenses06`). The rule order and text are the same. |
+| CA1861 | `StandardModule.cs` | 110 to 140, 32 rows | The module descriptors name their lists as a field (`Frameworks01` to `Frameworks13`, `Licenses01` to `Licenses03`). |
 | CA1861 | `ApplicationRegistrationPayload.cs` | 29 | The payload uses the `UserMemberType` field. |
 | CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | The two calls pass a collection expression. |
 | CA1861 | `ApproverWorkflowTests.cs` | 484, 500, 501, 502 | The calls pass a collection expression. |
@@ -283,8 +285,6 @@ Two limits:
 | CA1846 | `XamlAccessibilityTests.cs` | 257 | `Substring` stays. |
 | CA1834 | `OfficeReportExporters.cs` | 186 | `Append` takes a one-character string. |
 | CA1869 | `AuditLogImport.cs`; `Cli/Program.cs`; `ReportExporters.cs` | 385; 89, 123; 128 | New `JsonSerializerOptions` per call. |
-| CA1861 | `ModuleCatalog.cs` | 65 to 406, 98 rows | Every rule still passes two literal arrays. |
-| CA1861 | `StandardModule.cs` | 110 to 140, 32 rows | Two literal arrays per rule. |
 | CA1861 | `WorkloadReportCsv.cs`; `ChangePlanBuilder.cs`; `ChangeExecutor.cs`; `PowerShellDeploymentExecutor.cs` | 10; 64, 71; 67; 68 | Literal arrays stay. |
 | CA1861 | `Cli/Program.cs` | 134, 295 | Literal arrays stay. |
 | CA1861 | `20261127225012_InitialCreate.cs` | 138, 143, 149, 155 | Literal arrays stay. |
