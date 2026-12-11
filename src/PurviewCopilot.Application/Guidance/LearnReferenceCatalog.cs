@@ -65,7 +65,7 @@ public static class LearnReferenceCatalog
 
     /// <summary>Modules a reference may point at: every assessable module plus the platform and licensing facets.</summary>
     public static IReadOnlyList<string> Modules { get; } = Enum.GetNames<ModuleKey>()
-        .Concat(new[] { "Platform", "Licensing" })
+        .Concat(["Platform", "Licensing"])
         .OrderBy(name => name, StringComparer.Ordinal)
         .ToArray();
 

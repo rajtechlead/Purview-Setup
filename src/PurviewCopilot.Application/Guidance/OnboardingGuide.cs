@@ -101,34 +101,31 @@ public static class OnboardingGuideBuilder
     {
         new LabExercise("1", "Read a demo tenant end to end",
             "Learn what the assessment actually collects before touching a real tenant.",
-            new[]
-            {
+            [
                 "Run `pgc assess --demo` and open the generated report.",
                 "In the desktop app, open the Assessment page and read each module score from highest risk down.",
                 "Pick three failing controls and read their remediation text in the Findings list."
-            },
+            ],
             "The assessment report and your three chosen findings, with the module each belongs to.",
             "Uses the built-in demo snapshot only: no Graph or PowerShell call and no tenant change."),
 
         new LabExercise("2", "Interrogate one recommendation",
             "Practise answering what, why, prerequisites, role, licence, impact, risk, evidence and recovery.",
-            new[]
-            {
+            [
                 "Run `pgc decision-pack --demo` to generate the decision pack for the demo tenant.",
                 "Choose the recommendation with the highest risk and read all nine answers.",
                 "Check the licence and role answers against the tenant snapshot; note anything you could not explain to an approver."
-            },
+            ],
             "The decision pack plus a short written rationale for the recommendation you chose.",
             "Read-only: generating the pack does not build, approve or apply a plan, so no tenant change is made."),
 
         new LabExercise("3", "Build a plan you would refuse to approve",
             "Recognise an unsafe plan by its targets, reversibility and missing rollback.",
-            new[]
-            {
+            [
                 "From the demo assessment, create a change plan containing at least one update to existing configuration.",
                 "Inspect each operation's target and reversibility, then run simulation mode and read the predicted effect.",
                 "Write down the backup and rollback steps you would require, and leave the plan unapproved."
-            },
+            ],
             "The simulated plan, its operation list and your written rollback requirements.",
             "Stop before approval: the lab never applies a change, no tenant change is made, and it can be repeated safely in demo mode.")
     };
