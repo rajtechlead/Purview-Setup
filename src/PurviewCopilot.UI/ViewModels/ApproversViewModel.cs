@@ -352,7 +352,8 @@ public sealed class ApproversViewModel : PageViewModel
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(_settings.ApprovalMailboxUpn))
+            var mailbox = _settings.ApprovalMailboxUpn;
+            if (string.IsNullOrWhiteSpace(mailbox))
             {
                 StatusMessage = $"{result.Message} Set the sending mailbox before the invitation mail can be sent.";
                 return;
@@ -362,7 +363,7 @@ public sealed class ApproversViewModel : PageViewModel
                 result.Invitation, result.Token, baseUri,
                 _workspace.Tenant?.TenantName ?? "the tenant");
 
-            await _mailer.SendAsync(_settings.Auth, _settings.ApprovalMailboxUpn!, mail).ConfigureAwait(true);
+            await _mailer.SendAsync(_settings.Auth, mailbox, mail).ConfigureAwait(true);
             StatusMessage = $"{result.Message} Invitation mailed to {result.Invitation.Upn}.";
             await ReloadAsync().ConfigureAwait(true);
         }
@@ -422,7 +423,8 @@ public sealed class ApproversViewModel : PageViewModel
     {
         if (_plan is null) return;
 
-        if (string.IsNullOrWhiteSpace(_settings.ApprovalMailboxUpn))
+        var mailbox = _settings.ApprovalMailboxUpn;
+        if (string.IsNullOrWhiteSpace(mailbox))
         {
             StatusMessage = "Set the mailbox the registered application sends approval mail from.";
             return;
@@ -447,7 +449,7 @@ public sealed class ApproversViewModel : PageViewModel
 
             foreach (var message in messages)
             {
-                await _mailer.SendAsync(_settings.Auth, _settings.ApprovalMailboxUpn!, message).ConfigureAwait(true);
+                await _mailer.SendAsync(_settings.Auth, mailbox, message).ConfigureAwait(true);
             }
 
             await _workflow.RecordRequestSentAsync(_plan, planHash, recipients, Environment.UserName).ConfigureAwait(true);
@@ -469,7 +471,8 @@ public sealed class ApproversViewModel : PageViewModel
 
     private async Task CheckRepliesAsync()
     {
-        if (string.IsNullOrWhiteSpace(_settings.ApprovalMailboxUpn))
+        var mailbox = _settings.ApprovalMailboxUpn;
+        if (string.IsNullOrWhiteSpace(mailbox))
         {
             StatusMessage = "Set the mailbox the application reads approval replies from.";
             return;
@@ -479,7 +482,7 @@ public sealed class ApproversViewModel : PageViewModel
         try
         {
             var since = _clock.UtcNow.AddDays(-7);
-            var messages = await _inbox.ListAsync(_settings.Auth, _settings.ApprovalMailboxUpn!, since).ConfigureAwait(true);
+            var messages = await _inbox.ListAsync(_settings.Auth, mailbox, since).ConfigureAwait(true);
             var recorded = 0;
             var ignored = 0;
 
@@ -542,9 +545,9 @@ public sealed class ApproversViewModel : PageViewModel
     {
         var tenantId = await TenantIdAsync().ConfigureAwait(false);
 
-        if (!string.IsNullOrWhiteSpace(request.InvitationToken))
+        if (request.InvitationToken is { Length: > 0 } invitationToken)
         {
-            var accepted = await _workflow.AcceptAsync(tenantId, request.InvitationToken!, "approval link")
+            var accepted = await _workflow.AcceptAsync(tenantId, invitationToken, "approval link")
                 .ConfigureAwait(false);
             await ReloadAsync().ConfigureAwait(false);
             return accepted.Message;

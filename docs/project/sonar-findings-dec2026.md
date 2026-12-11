@@ -19,7 +19,7 @@ text describes the closed rows only.
 | S8949 | 31: 24 closed, 7 open | Every async call on the Deployment page passes a token. The 7 open rows at 871 to 966 are closed in code too. |
 | S3218 | 3: 1 closed, 2 open | `ThemeManager` implements `IThemeController.Apply` explicitly. The two `LearnReferenceCatalog` rows are still open. |
 | S6444 and SYSLIB1045 | 9 closed, 27 open | The `ApprovalReplyParser` patterns are generated and carry a 250 ms match timeout. The 27 test-file regex rows are still open. |
-| S8969 | 8: 1 closed, 7 open | The closed row lost a null-forgiving operator. Seven remain, in four files. |
+| S8969 | 8: 5 closed, 3 open | The closed rows lost their null-forgiving operators, including the four in `ApproversViewModel`. Three remain, in three files. |
 | S1192 | 17: 4 closed, 13 open | Named constants for `"planned"`, `"ApprovalDecisionRefused"`, `$tenant` and `$payload`. Thirteen repeated literals remain. |
 | S3358 | 18: 5 closed, 13 open | Three ternaries in `ApproversViewModel` (3), `SettingsViewModel` and `ThemeManager` became `if`/`return` code. Thirteen nested ternaries remain, one of them in `scripts/Compare-AnalysisRows.py`. |
 | S6580 | 1: closed | Inbox dates parse with an invariant provider. |
@@ -40,7 +40,6 @@ The 10 December 2026 export brought new rows. These rows are still open:
 
 | Rule | Rows | Where |
 | --- | --- | --- |
-| S8969 | 4 | `ApproversViewModel` null-forgiving operators at lines 364, 449, 481 and 546. |
 | CA1822 | 3 | `MockGraph.ServicePrincipals` and the two `MicrosoftWin32Stubs.ShowDialog` members. |
 | CA1859 | 1 | `ApplicationRoleManifest.Build` can return an array. |
 | SYSLIB1054 | 1 | `WindowsBrokerSignIn.GetForegroundWindow` uses `DllImport`; move it to `LibraryImport`. |
@@ -175,6 +174,7 @@ Two limits:
 | CA1861 | 23 desktop and 3 service test files | see the export | Every constant array passed in test code is now a `static readonly` field. 56 sites in all. |
 | CA1861 | `GraphSdkTenantCollector.cs` | 45, 52, 103, 166, 219, 232 | The six `Select` assignments take a collection expression. |
 | S2325 and CA1822 | `GraphSdkTenantCollector.cs` | 162, 178, 188, 214, 227, 240, 257 | The seven read methods are static; none touched instance data. |
+| S8969 | `ApproversViewModel.cs` | 364, 449, 481, 546 | The three sends and the link accept read a checked local value, so the `!` is gone. |
 | CA1861 | `SettingsViewModel.cs` | 565, 672, 1028 | The three `Split` calls take a collection expression. |
 | CA1861 | `ApplicationRegistrationPayload.cs` | 29 | The payload uses the `UserMemberType` field. |
 | CA1861 | `UserRoleAlignmentTests.cs` | 40, 41 | Named arrays replace the two literals. |
