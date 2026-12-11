@@ -51,7 +51,7 @@ These rows were open in the export and are closed in code on `main`:
 | Rule | Rows | What changed |
 | --- | --- | --- |
 | S2325 and CA1822 | 7 | The seven `GraphSdkTenantCollector` read methods are static: `ReadLicensesAsync`, `ReadSecureScoreAsync`, `ReadDefenderSignalsAsync`, `ReadApplicationsAsync`, `ReadServicePrincipalSecretsAsync`, `ReadGlobalAdministratorsAsync` and `ReadWorkloadReportsAsync`. |
-| S2930 | 1 | `DeploymentViewModel` is `IDisposable` and disposes `_planBuild` and `_pageLifetime`. `ShellViewModel.Dispose` disposes every page that is `IDisposable`, and `App.xaml.cs` calls it from `window.Closed` (line 81). |
+| S2930 | 1 | `DeploymentViewModel` is `IDisposable` and disposes `_planBuild` and `_pageLifetime`. `ShellViewModel.Dispose` disposes every page that is `IDisposable`, and `App.xaml.cs` calls it from `window.Closed` (line 81). `ShellDisposeTests` guards the call without a Windows run. |
 | S8949 | 7 | The seven file writes and the import read pass `_pageLifetime.Token`. |
 | S1994 | 1 | `FreeProviderId` uses a `while` loop whose condition tests the candidate id. |
 | S108 | 1 | Removed an empty `try` block that took and released the assessment gate around nothing. |

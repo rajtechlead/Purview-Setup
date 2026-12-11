@@ -49,13 +49,7 @@ public sealed class ShellViewModel : ObservableObject, IDisposable
     /// Releases the page tokens. The pages live as long as the shell, so this runs when the window
     /// closes; a page that holds a timer or a cancellation source disposes it here.
     /// </summary>
-    public void Dispose()
-    {
-        foreach (var page in Navigation.Select(item => item.Page).OfType<IDisposable>())
-        {
-            page.Dispose();
-        }
-    }
+    public void Dispose() => PageDisposer.DisposeAll(Navigation.Select(item => item.Page));
 
     public async Task ShowModuleHelpAsync(string? module)
     {
