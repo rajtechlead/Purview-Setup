@@ -71,13 +71,26 @@ public static class DisclaimerPolicy
         string currentUser,
         DateTimeOffset now)
     {
-        var reasons = new List<string>();
+        var reasons = CollectReasons(acceptance, environment, productionConfirmed, currentUser, now);
+        return AllowOrRefuse(reasons);
+    }
 
+    /// <summary>Every reason the decision reads, collected in the order the page has always shown.</summary>
+    private static List<string> CollectReasons(
+        DisclaimerAcceptance? acceptance,
+        TenantEnvironment environment,
+        bool productionConfirmed,
+        string currentUser,
+        DateTimeOffset now)
+    {
+        var reasons = new List<string>();
         AddAcceptanceReasons(reasons, acceptance, currentUser, now);
         AddEnvironmentReasons(reasons, environment, productionConfirmed, acceptance);
-
-        return new ProductionUseDecision(reasons.Count == 0, reasons);
+        return reasons;
     }
+
+    private static ProductionUseDecision AllowOrRefuse(List<string> reasons) =>
+        new(reasons.Count == 0, reasons);
 
     private static void AddAcceptanceReasons(
         List<string> reasons,
