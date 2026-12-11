@@ -314,36 +314,51 @@ public static class AuditLogImporter
         {
             while (reader.Read())
             {
-                if (reader.TokenType == JsonTokenType.PropertyName)
-                {
-                    _lastProperty = reader.GetString();
-                    continue;
-                }
-
-                if (IsArrayStart(ref reader))
-                {
-                    _arrayDepth = reader.CurrentDepth;
-                    _targetObjectDepth = _arrayDepth + 1;
-                    continue;
-                }
-
-                if (IsEventStart(ref reader))
-                {
-                    using var document = JsonDocument.ParseValue(ref reader);
-                    var item = AuditLogReader.ParseJsonRow(document.RootElement);
-                    if (item is not null) events.Add(item);
-                    if (maxEvents > 0 && events.Count >= maxEvents) return true;
-                    continue;
-                }
-
-                if (reader.TokenType == JsonTokenType.EndArray && reader.CurrentDepth == _arrayDepth)
-                {
-                    _arrayDepth = -1;
-                    _targetObjectDepth = -1;
-                }
+                if (ReadToken(ref reader, events, maxEvents)) return true;
             }
 
             return false;
+        }
+
+        /// <summary>Handles one token. Returns true when the event limit is reached.</summary>
+        private bool ReadToken(ref Utf8JsonReader reader, List<AuditEvent> events, int maxEvents)
+        {
+            if (reader.TokenType == JsonTokenType.PropertyName)
+            {
+                _lastProperty = reader.GetString();
+                return false;
+            }
+
+            if (IsArrayStart(ref reader))
+            {
+                _arrayDepth = reader.CurrentDepth;
+                _targetObjectDepth = _arrayDepth + 1;
+                return false;
+            }
+
+            if (IsEventStart(ref reader)) return AddEvent(ref reader, events, maxEvents);
+
+            if (reader.TokenType == JsonTokenType.EndArray && reader.CurrentDepth == _arrayDepth)
+            {
+                Reset();
+            }
+
+            return false;
+        }
+
+        /// <summary>Parses one event object and adds it. Returns true when the limit is reached.</summary>
+        private static bool AddEvent(ref Utf8JsonReader reader, List<AuditEvent> events, int maxEvents)
+        {
+            using var document = JsonDocument.ParseValue(ref reader);
+            var item = AuditLogReader.ParseJsonRow(document.RootElement);
+            if (item is not null) events.Add(item);
+            return maxEvents > 0 && events.Count >= maxEvents;
+        }
+
+        private void Reset()
+        {
+            _arrayDepth = -1;
+            _targetObjectDepth = -1;
         }
 
         private bool IsArrayStart(ref Utf8JsonReader reader) =>
